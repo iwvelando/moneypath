@@ -660,18 +660,19 @@ shocks:                         # optional; laid over every active scenario
     `investments` (every investment on the path when the list is left out) grows at
     `annualReturnRate`, an APR like its own rate (see Conventions), in place of its own
     rate. It may be negative. The investments' tax rates are unchanged.
-  - **`inflation`** — in each month of the effect, prices rise at `inflationRate` a
+  - **`inflation`** — in each month of the effect, prices change at `inflationRate` a
     year, a yearly change like `simulation.inflationRate`, in place of the plan's rate.
-    Everything that follows inflation (see Growth) follows the higher prices from then
+    Everything that follows inflation (see Growth) follows the shocked prices from then
     on: an amount steps to them on the plan's anniversaries, an asset that appreciates
     with inflation drifts with them month by month, and the shocked path reads in
-    today's dollars at its own prices (chapter 04 §12). Prices do not fall back when
-    the effect ends; they rise at the plan's rate again from their higher level.
-    Amounts that grow at their own rate, loan rates and payments, returns and the cash
-    rate are unchanged, so they lose value against prices while the effect lasts. A
-    shock has at most one `inflation` effect. An `inflationRate` equal to the plan's
-    changes nothing. With no plan rate, or a rate of 0, amounts that follow inflation
-    rise only during the effect.
+    today's dollars at its own prices (chapter 04 §12). Prices do not return to the
+    plan's when the effect ends; they rise at the plan's rate again from the level they
+    reached. Amounts that grow at their own rate, loan rates and payments, returns and
+    the cash rate are unchanged, so they lose value against prices while the effect
+    lasts when its rate is above the plan's, and gain when it is below. A shock has at
+    most one `inflation` effect. An `inflationRate` equal to the plan's changes nothing.
+    With no plan rate, or a rate of 0, amounts that follow inflation change only during
+    the effect.
 - `percent`, `drop`, `annualReturnRate` and `inflationRate` are percentages, as every
   rate is.
 - `events` lists cash-flow events, `contributions` and `investments` list investments,

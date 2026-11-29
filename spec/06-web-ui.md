@@ -129,9 +129,9 @@ The app covers, at a coarse grain:
   A problem with an effect as a whole is shown at the top of the effect. The help
   says that a fall comes after the month's growth, that effects run from the start
   month, that a returns change is an APR, that a cost's growth counts from the plan's
-  start, that an inflation change raises everything that follows inflation and leaves
-  prices higher when it ends, and that a shock changes no guardrail and is not
-  optimized.
+  start, that an inflation change moves everything that follows inflation and leaves
+  prices at the level they reach when it ends, and that a shock changes no guardrail
+  and is not optimized.
 - **Choices** (chapter 03, "Choices") — each choice is a section holding its options.
   An option is an entry like any other: collapsed, it says what it adds, changes and
   removes and which scenarios pick it, so its reach is known before it is edited. Open,
