@@ -104,6 +104,24 @@ describe('a scenario’s shocks', () => {
     expect(host.innerHTML).toBe('');
   });
 
+  it('says, in today’s dollars, that a path with an inflation change is read at its own prices', async () => {
+    const run = results([[shock('Surge', [holds])]]);
+    const note = 'In today’s dollars, a shock with an inflation change is read at its own prices, not the plan’s.';
+    await act(async () => {
+      render(<Shocks results={run} scenario={0} todaysDollars changesInflation />, host);
+    });
+    expect(host.querySelector('.shocks .results__section-heading')?.textContent).toContain(note);
+    for (const [todaysDollars, changesInflation] of [
+      [false, true],
+      [true, false],
+    ]) {
+      await act(async () => {
+        render(<Shocks results={run} scenario={0} todaysDollars={todaysDollars} changesInflation={changesInflation} />, host);
+      });
+      expect(host.textContent).not.toContain('read at its own prices');
+    }
+  });
+
   it('says in words which effects name nothing on the path', () => {
     const s = shock('s', [], [0, 2]);
     expect(unreachedText(s, 3)).toBe('Effects 1 and 3 name nothing on this path.');

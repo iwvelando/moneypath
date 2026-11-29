@@ -32,6 +32,10 @@ interface ShocksProps {
   scenario: number;
   /** How many effects each of the plan's shocks has, in its order, when known. */
   effectCounts?: readonly number[];
+  /** Whether the results are read in today's dollars. */
+  todaysDollars?: boolean;
+  /** Whether a shock of the plan has an inflation change. */
+  changesInflation?: boolean;
 }
 
 /**
@@ -40,7 +44,7 @@ interface ShocksProps {
  * chosen shock makes over time. Every figure is the engine's. Left out when
  * the plan has no shocks.
  */
-export function Shocks({ results, scenario, effectCounts = [] }: ShocksProps) {
+export function Shocks({ results, scenario, effectCounts = [], todaysDollars = false, changesInflation = false }: ShocksProps) {
   const base = useId();
   const [chosen, setChosen] = useState(0);
   const metrics = results.metrics[scenario];
@@ -65,6 +69,9 @@ export function Shocks({ results, scenario, effectCounts = [] }: ShocksProps) {
           {scenarioName} as it is, and again with each shock of the plan laid over it. The guardrails are the same on
           every row, and nothing here changes the plan.
         </p>
+        {todaysDollars && changesInflation ? (
+          <p>In today’s dollars, a shock with an inflation change is read at its own prices, not the plan’s.</p>
+        ) : null}
       </div>
       <div class="figures__wrap">
         <table class="figures-table guardrails-table shocks-table" role="table">

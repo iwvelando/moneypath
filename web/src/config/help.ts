@@ -128,7 +128,7 @@ export const HELP = {
   ),
   effectKind: tiered(
     'What this effect changes, from the shock’s start month.',
-    'An events change moves named income, spending and contributions by a percent. A cost is an expense of its own. A market fall takes a percent off investments, and assets you tick, in one month. A returns change gives investments another rate for a while. A shock changes no guardrail and is not optimized: each scenario runs as it is, with the optimizer’s values, and then with the shock.',
+    'An events change moves named income, spending and contributions by a percent. A cost is an expense of its own. A market fall takes a percent off investments, and assets you tick, in one month. A returns change gives investments another rate for a while. An inflation change raises prices for a while. A shock changes no guardrail and is not optimized: each scenario runs as it is, with the optimizer’s values, and then with the shock.',
   ),
   effectEvents: tiered(
     'The events that change. Each scenario changes the ones it has by these names.',
@@ -171,6 +171,10 @@ export const HELP = {
   returnsInvestments: tiered(
     'The investments that earn this rate. Leave every box unticked for every investment a scenario has.',
     'Each ticked investment earns it in place of its own rate in every month this lasts.',
+  ),
+  inflationShockRate: tiered(
+    'Required. The yearly inflation rate while this lasts, in place of the plan’s. More than -100.',
+    'Everything that follows inflation follows these prices: amounts step to them on the plan’s anniversaries, and assets drift with them. Prices stay higher after it ends, then rise at the plan’s rate. Amounts with their own growth rate, loan rates, returns and the cash rate do not change. In today’s dollars, the shocked path is read at its own prices. With no plan rate, amounts that follow inflation rise only during it.',
   ),
   effectUnused: tiered(
     'This setting from the plan you loaded has no effect, because this kind of effect does not use it.',

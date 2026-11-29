@@ -922,6 +922,15 @@ describe('the app', () => {
           { ...emptyEffect(), kind: 'boom' },
         ],
       },
+      {
+        ...emptyShock(),
+        name: 'Prices',
+        effects: [
+          { ...emptyEffect(), kind: 'inflation', inflationRate: -100, months: 0 },
+          { ...emptyEffect(), kind: 'inflation' },
+          { ...emptyEffect(), kind: 'returns', annualReturnRate: 0, months: 1, investments: [fund.name], inflationRate: 8 },
+        ],
+      },
     ];
 
     const stay = emptyOption('Same');

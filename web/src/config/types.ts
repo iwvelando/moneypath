@@ -209,7 +209,7 @@ export interface GuardrailModel {
 }
 
 /** The kinds of effect a shock can have (spec/03, Shocks). */
-export type EffectKind = 'events' | 'cost' | 'marketFall' | 'returns';
+export type EffectKind = 'events' | 'cost' | 'marketFall' | 'returns' | 'inflation';
 
 /**
  * One change a shock makes from its start month. `kind` is kept as written,
@@ -229,6 +229,7 @@ export interface EffectModel {
   growth: GrowthModel;
   drop: number | null;
   annualReturnRate: number | null;
+  inflationRate: number | null;
   months: number | null;
 }
 
@@ -336,6 +337,7 @@ export function emptyEffect(): EffectModel {
     growth: emptyGrowth(),
     drop: null,
     annualReturnRate: null,
+    inflationRate: null,
     months: null,
   };
 }

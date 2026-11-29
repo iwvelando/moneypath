@@ -1031,7 +1031,13 @@ describe('the Shocks section', () => {
     await mount(config);
     const section = container.querySelector<HTMLElement>('#section-shocks')!;
     const kind = field('Kind', section) as HTMLSelectElement;
-    expect(Array.from(kind.options, (option) => option.textContent)).toEqual(['Events change', 'Cost', 'Market fall', 'Returns change']);
+    expect(Array.from(kind.options, (option) => option.textContent)).toEqual([
+      'Events change',
+      'Cost',
+      'Market fall',
+      'Returns change',
+      'Inflation change',
+    ]);
     await choose(kind, 'marketFall');
     expect(labels(section)).toEqual(expect.arrayContaining(['Drop', 'Investments', 'Assets']));
     expect(section.querySelector('[data-path="shocks.0.effects.0.investments"]')?.textContent).toContain(
@@ -1055,6 +1061,28 @@ describe('the Shocks section', () => {
     await choose(kind, 'cost');
     expect(labels(section)).toEqual(expect.arrayContaining(['Amount', 'Growth', 'Months']));
     expect(section.querySelector('.editor-card__summary')?.textContent).toBe('Cost');
+  });
+
+  it('enters an inflation change: its rate and months, with help, and nothing else', async () => {
+    const config = plan();
+    config.shocks = [{ ...emptyShock(), name: 'Surge', effects: [emptyEffect()] }];
+    await mount(config);
+    const section = container.querySelector<HTMLElement>('#section-shocks')!;
+    await choose(field('Kind', section) as HTMLSelectElement, 'inflation');
+    const own = labels(section.querySelector('.shock-effect')!);
+    expect(own).toEqual(expect.arrayContaining(['Inflation rate', 'Months']));
+    for (const other of ['Change', 'Amount', 'Drop', 'Return rate', 'Events', 'Investments', 'Assets', 'Growth']) {
+      expect(own).not.toContain(other);
+    }
+    await type(field('Inflation rate', section) as HTMLInputElement, '8');
+    await type(field('Months', section) as HTMLInputElement, '36');
+    expect(latest.shocks[0]!.effects[0]).toMatchObject({ kind: 'inflation', inflationRate: 8, months: 36 });
+    expect(section.querySelector('.editor-card__summary')?.textContent).toBe('Inflation change');
+    expect(container.querySelector('button[aria-label="Help: Inflation rate"]')).not.toBeNull();
+
+    // A rate a returns change is given stays, with its warning's place, until taken away.
+    await choose(field('Kind', section) as HTMLSelectElement, 'returns');
+    expect(section.querySelector('[data-path="shocks.0.effects.0.inflationRate"]')?.textContent).toContain('Take away');
   });
 
   it('adds and removes effects, and duplicates and removes a shock', async () => {

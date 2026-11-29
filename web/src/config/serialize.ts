@@ -201,6 +201,7 @@ export function serializeEffect(effect: EffectModel): JsonObject {
   put(out, 'growth', serializeGrowth(effect.growth));
   put(out, 'drop', effect.drop);
   put(out, 'annualReturnRate', effect.annualReturnRate);
+  put(out, 'inflationRate', effect.inflationRate);
   put(out, 'months', effect.months);
   return out;
 }
@@ -500,6 +501,7 @@ export function parseEffect(value: unknown): EffectModel {
   effect.growth = parseGrowth(value['growth']);
   effect.drop = readNumber(value['drop']);
   effect.annualReturnRate = readNumber(value['annualReturnRate']);
+  effect.inflationRate = readNumber(value['inflationRate']);
   effect.months = readNumber(value['months']);
   return effect;
 }

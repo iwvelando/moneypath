@@ -20,6 +20,7 @@ export const EFFECT_KINDS = [
   { value: 'cost', label: 'Cost' },
   { value: 'marketFall', label: 'Market fall' },
   { value: 'returns', label: 'Returns change' },
+  { value: 'inflation', label: 'Inflation change' },
 ] as const;
 
 /** The reader's name for an effect's kind, or the kind as written. */
@@ -28,7 +29,7 @@ export function effectKindLabel(kind: string): string {
 }
 
 type NameList = 'events' | 'contributions' | 'investments' | 'assets';
-type Setting = 'percent' | 'amount' | 'drop' | 'annualReturnRate' | 'months';
+type Setting = 'percent' | 'amount' | 'drop' | 'annualReturnRate' | 'inflationRate' | 'months';
 
 /** The settings each kind uses; anything else it is given is shown as unused. */
 const USES: Record<string, ReadonlySet<string>> = {
@@ -36,6 +37,7 @@ const USES: Record<string, ReadonlySet<string>> = {
   cost: new Set(['amount', 'growth', 'months']),
   marketFall: new Set(['investments', 'assets', 'drop']),
   returns: new Set(['investments', 'annualReturnRate', 'months']),
+  inflation: new Set(['inflationRate', 'months']),
 };
 
 const LIST_LABELS: Record<NameList, string> = {
@@ -50,6 +52,7 @@ const SETTING_LABELS: Record<Setting, string> = {
   amount: 'Amount',
   drop: 'Drop',
   annualReturnRate: 'Return rate',
+  inflationRate: 'Inflation rate',
   months: 'Months',
 };
 
@@ -74,7 +77,7 @@ function EffectFields({ effect, index, names, onChange, onRemove }: EffectFields
   const unusedLists = (['events', 'contributions', 'investments', 'assets'] as const).filter(
     (key) => uses !== undefined && !uses.has(key) && effect[key] !== null,
   );
-  const unusedSettings = (['percent', 'amount', 'drop', 'annualReturnRate', 'months'] as const).filter(
+  const unusedSettings = (['percent', 'amount', 'drop', 'annualReturnRate', 'inflationRate', 'months'] as const).filter(
     (key) => uses !== undefined && !uses.has(key) && effect[key] !== null,
   );
 
@@ -168,6 +171,30 @@ function EffectFields({ effect, index, names, onChange, onRemove }: EffectFields
                 suffix="% a year"
                 placeholder="0"
                 onChange={(annualReturnRate) => patch({ annualReturnRate })}
+              />
+              <NumberField
+                field="months"
+                label="Months"
+                help={HELP.effectMonths}
+                value={effect.months}
+                step={1}
+                suffix="months"
+                onChange={(months) => patch({ months })}
+              />
+            </>
+          ) : null}
+          {effect.kind === 'inflation' ? (
+            <>
+              <NumberField
+                field="inflationRate"
+                label="Inflation rate"
+                help={HELP.inflationShockRate}
+                value={effect.inflationRate}
+                step={0.5}
+                signed
+                suffix="% a year"
+                placeholder="8"
+                onChange={(inflationRate) => patch({ inflationRate })}
               />
               <NumberField
                 field="months"
