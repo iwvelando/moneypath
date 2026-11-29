@@ -232,7 +232,11 @@ describe('editor state persistence', () => {
     const outcome = decodeEditorState(JSON.stringify(draft));
     expect(outcome.source).toBe('restored');
     expect(outcome.config.shocks).toMatchObject([
-      { name: 'Job', startDate: '', effects: [{ kind: 'events', percent: -100, events: null, months: null, growth: { mode: 'fixed' } }] },
+      {
+        name: 'Job',
+        startDate: '',
+        effects: [{ kind: 'events', percent: -100, events: null, months: null, inflationRate: null, growth: { mode: 'fixed' } }],
+      },
       { name: '', startDate: '', effects: [] },
     ]);
   });

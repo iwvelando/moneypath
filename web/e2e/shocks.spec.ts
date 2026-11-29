@@ -36,6 +36,7 @@ test('an uploaded plan reports what each shock does, in both readings, and keeps
     'Five flat years',
     'New roof',
     'Recession before retiring',
+    'Inflation surge',
   ]);
   // Path, lowest cash, ending total, ending net worth, then the three guardrails.
   expect(table[0]![2]).toBe('$5,161,784.08');
@@ -45,6 +46,11 @@ test('an uploaded plan reports what each shock does, in both readings, and keeps
   // The roof follows inflation: 1.03^8 times what a fixed 40,000 costs by the end.
   expect(table[4]![2]).toBe('$5,031,571.21');
   expect(table[4]!.slice(4).every((cell) => cell.startsWith('Holds'))).toBe(true);
+  // Prices rise 8 % a year for three years from 2030-01.
+  expect(table[6]![2]).toBe('$4,015,824.62');
+  expect(table[6]!.slice(4).every((cell) => cell.startsWith('Holds'))).toBe(true);
+  const note = 'In today’s dollars, a shock with an inflation change is read at its own prices';
+  await expect(shocks).not.toContainText(note);
 
   const pick = shocks.getByRole('combobox', { name: 'Difference with' });
   await pick.selectOption({ label: 'New roof' });
@@ -56,6 +62,9 @@ test('an uploaded plan reports what each shock does, in both readings, and keeps
   const today = await rows(shocks);
   expect(today[1]![2]).not.toBe(table[1]![2]);
   expect(today[1]![4]).toMatch(/^Breaks in 2030-06 Tightest 2030-12, /);
+  await expect(shocks.locator('.results__section-heading')).toContainText(note);
+  // At its own prices, the surge's ending cash in today's dollars.
+  expect(today[6]![2]).not.toBe(table[6]![2]);
 
   const written = await downloadConfig(page);
   const source = parse(readFileSync(SHOCKS_EXAMPLE, 'utf8')) as Record<string, unknown>;
@@ -88,6 +97,7 @@ test('a shock with an effect of each kind, built in the editor, is refused until
     { label: 'Cost', fill: [['Amount', '-2000']] },
     { label: 'Market fall', fill: [['Drop', '35']] },
     { label: 'Returns change', fill: [['Return rate', '0'], ['Months', '12']] },
+    { label: 'Inflation change', fill: [['Inflation rate', '8'], ['Months', '12']] },
   ];
   for (const [j, kind] of kinds.entries()) {
     await section.getByRole('button', { name: 'Add effect' }).click();
@@ -97,7 +107,7 @@ test('a shock with an effect of each kind, built in the editor, is refused until
       await effect.getByRole('textbox', { name: label, exact: true }).fill(value!);
     }
   }
-  await expect(section.locator('.editor-card__summary')).toHaveText('Events change, cost, market fall, returns change');
+  await expect(section.locator('.editor-card__summary')).toHaveText('Events change, cost, market fall, returns change, inflation change');
 
   await runForecast(page);
   const table = await rows(page.locator('#panel-results .shocks').first());

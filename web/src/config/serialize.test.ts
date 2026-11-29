@@ -309,6 +309,7 @@ describe('shocks', () => {
           { kind: 'marketFall', investments: ['Fund'], assets: ['House'], drop: 35 },
           { kind: 'returns', annualReturnRate: -5, months: 24 },
           { kind: 'cost', amount: -400, growth: 'inflation', months: 3 },
+          { kind: 'inflation', inflationRate: 8, months: 36 },
         ],
       },
       { name: 'Roof', effects: [{ kind: 'cost', amount: -1000 }] },
@@ -327,10 +328,12 @@ describe('shocks', () => {
     const effects = (doc['shocks'] as { effects: object[] }[])[0]!.effects;
     expect(Object.keys(effects[0]!)).toEqual(['kind', 'events', 'contributions', 'percent', 'months']);
     expect(Object.keys(effects[3]!)).toEqual(['kind', 'amount', 'growth', 'months']);
+    expect(Object.keys(effects[4]!)).toEqual(['kind', 'inflationRate', 'months']);
+    expect(read.shocks[0]!.effects[4]).toMatchObject({ kind: 'inflation', inflationRate: 8, months: 36 });
   });
 
   it('keeps a kind it cannot use and the settings a kind does not use, for the engine to report', () => {
-    const odd = { kind: 'inflation', events: [], percent: 3, drop: 0, months: 2 };
+    const odd = { kind: 'hyperinflation', events: [], percent: 3, drop: 0, inflationRate: 4, months: 2 };
     const read = fromConfigDocument({ ...written, shocks: [{ name: 'Odd', startDate: '2030-01', effects: [odd] }] });
     expect(toConfigDocument(read)['shocks']).toEqual([{ name: 'Odd', startDate: '2030-01', effects: [odd] }]);
   });

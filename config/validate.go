@@ -62,6 +62,7 @@ func Check(cfg *Config, now Month) []Problem {
 		c.fail("simulation.cashInterestRate", "The cash interest rate must be at least 0.")
 	}
 	c.inflation = sim.InflationRate
+	c.inflationShock = changesInflation(cfg.Shocks)
 	if !(sim.InflationRate > -100) || math.IsInf(sim.InflationRate, 0) {
 		c.fail("simulation.inflationRate", "The inflation rate must be more than -100.")
 	}
@@ -187,6 +188,9 @@ type checker struct {
 	// inflation is the plan's inflation rate, which a growth of inflation
 	// follows.
 	inflation float64
+	// inflationShock says a shock of the plan changes inflation, which a
+	// growth of inflation then follows on that shock's paths.
+	inflationShock bool
 	// origin is where each loan and asset is written, for the rules that
 	// hold on a whole path (assetPaths).
 	origin map[any]entryOrigin
@@ -237,6 +241,8 @@ func (c *checker) growth(g *Growth, path, label, unused string) {
 		c.fail(path, "The yearly %s must be more than -100.", yearly)
 	case unused != "":
 		c.warn(path, "%s", unused)
+	case g.inflation && c.inflation == 0 && c.inflationShock:
+		c.warn(path, "This follows the plan’s inflation rate, which is 0, so it stays the same, except under a shock that raises inflation.")
 	case g.inflation && c.inflation == 0:
 		c.warn(path, "This follows the plan’s inflation rate, which is 0, so it stays the same.")
 	}

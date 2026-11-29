@@ -221,6 +221,9 @@ func simulateScenario(cfg *config.Config, sc *config.Scenario, emMonths float64,
 	// with those its selected options add, then common as those options
 	// change it. The shared list is the scenario's own, not one for the plan.
 	own, shared := sc.Resolved, sc.ResolvedShared
+	// A shock's inflation effect, which every amount that follows inflation
+	// follows (§13); nil for none.
+	prices := ov.priceLevel()
 
 	events := make([]*config.Event, 0, len(own.Events)+len(shared.Events))
 	events = append(events, own.Events...)
@@ -233,6 +236,7 @@ func simulateScenario(cfg *config.Config, sc *config.Scenario, emMonths float64,
 		as := newAssetSim(a, end)
 		as.fall, as.falls = ov.assetFall(a, start, end)
 		as.fallAt = ov.startOr0()
+		as.prices = prices
 		assets = append(assets, as)
 		sale[a.Name] = as.sale
 	}
@@ -243,7 +247,7 @@ func simulateScenario(cfg *config.Config, sc *config.Scenario, emMonths float64,
 		if l.Asset == "" || !secured {
 			s = -1
 		}
-		loans = append(loans, buildLoanSchedule(l, start, end, s))
+		loans = append(loans, buildLoanSchedule(l, start, end, s, prices))
 	}
 
 	var invs []*invSim
@@ -255,6 +259,7 @@ func simulateScenario(cfg *config.Config, sc *config.Scenario, emMonths float64,
 	}
 	for _, iv := range invs {
 		iv.shock = ov.investment(iv.inv)
+		iv.prices = prices
 	}
 
 	sr.Owed = make(map[string][]float64, len(loans))
@@ -289,8 +294,8 @@ func simulateScenario(cfg *config.Config, sc *config.Scenario, emMonths float64,
 		negEvents := 0.0
 		for _, ev := range events {
 			if ev.OccursAt(m) {
-				// Grown from the plan's start (§2.1).
-				amount := ov.event(ev, m, ev.AmountAt(start, m))
+				// Grown from the plan's start (§2.1), at a shock's prices.
+				amount := ov.event(ev, m, prices.grown(ev.Growth, start, m, ev.AmountAt(start, m)))
 				eventDelta += amount
 				if amount < 0 {
 					negEvents += -amount
@@ -300,7 +305,7 @@ func simulateScenario(cfg *config.Config, sc *config.Scenario, emMonths float64,
 		if ov != nil {
 			for _, e := range ov.costs {
 				if e.ActiveAt(ov.start, m) {
-					amount := *e.Amount * e.Growth.Factor(start, m)
+					amount := prices.grown(e.Growth, start, m, *e.Amount*e.Growth.Factor(start, m))
 					eventDelta += amount
 					negEvents += -amount
 				}

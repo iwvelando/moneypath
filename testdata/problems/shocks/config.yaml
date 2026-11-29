@@ -16,7 +16,7 @@ shocks:
   - name: Kinds
     effects:
       - {amount: -100}
-      - {kind: inflation, inflationRate: 8, months: 3}
+      - {kind: windfall, amount: 100}
   - name: Events
     effects:
       - {kind: events, months: 2}
@@ -52,8 +52,17 @@ shocks:
   - name: Unused keys
     startDate: 2030-12
     effects:
-      - {kind: cost, amount: -100, drop: 5, events: [Nope], severity: high}
+      - {kind: cost, amount: -100, drop: 5, events: [Nope], severity: high, inflationRate: 4}
       - {kind: events, events: [Salary], percent: -10, months: 1, growth: 3, annualReturnRate: 1}
+  - name: Inflation
+    effects:
+      - {kind: inflation}
+      - {kind: inflation, inflationRate: -100, months: 0, percent: 5, investments: [Brokerage]}
+  - name: Prices
+    startDate: 2027-01
+    effects:
+      - {kind: inflation, inflationRate: 6, months: 24}
+      - {kind: cost, amount: -100, growth: inflation}
 common:
   events:
     - {name: Salary, amount: 3000}

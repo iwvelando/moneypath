@@ -83,6 +83,17 @@ shocks:
         annualReturnRate: 0
         months: 24
 
+  # Prices rise 8 % a year for three years, then at the plan's 3 % again from
+  # their higher level. Living costs, Social Security, escrow, the 401k's
+  # withdrawals, the house and the cushion follow them; the salary's own
+  # raise does not.
+  - name: Inflation surge
+    startDate: 2030-01
+    effects:
+      - kind: inflation
+        inflationRate: 8
+        months: 36
+
 common:
   events:
     - name: Salary

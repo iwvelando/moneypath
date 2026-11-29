@@ -23,6 +23,7 @@ shocks:
       - {kind: marketFall, assets: [House], drop: 35}
       - {kind: returns, annualReturnRate: -5, months: 24, investments: [Brokerage]}
       - {kind: cost, months: 3, growth: inflation, amount: -400}
+      - {months: 36, inflationRate: 8, kind: inflation}
   - name: One-off
     effects:
       - {kind: cost, amount: -1000}
@@ -63,7 +64,7 @@ func TestShocksResolve(t *testing.T) {
 	if got := oneOff.ResolvedStart.String(); got != "2026-01" {
 		t.Errorf("a shock with no start month starts at %s, want the plan's 2026-01", got)
 	}
-	for i, want := range []int{9, 1, 24, 3} {
+	for i, want := range []int{9, 1, 24, 3, 36} {
 		if got := recession.Effects[i].ResolvedMonths; got != want {
 			t.Errorf("effect %d lasts %d months, want %d", i+1, got, want)
 		}
@@ -102,6 +103,7 @@ func TestShockCanonicalForm(t *testing.T) {
 		"- kind: marketFall\nassets:\n- House\ndrop: 35\n",
 		"- kind: returns\ninvestments:\n- Brokerage\nannualReturnRate: -5\nmonths: 24\n",
 		"- kind: cost\namount: -400\ngrowth: inflation\nmonths: 3\n",
+		"- kind: inflation\ninflationRate: 8\nmonths: 36\n",
 		"- name: One-off\neffects:\n- kind: cost\namount: -1000\ncommon:\n",
 	} {
 		if !strings.Contains(text, want) {
@@ -168,6 +170,41 @@ func TestShockProblemsNameTheirField(t *testing.T) {
 		{"a start before the plan",
 			"[{name: Early, startDate: 2024-12, effects: [{kind: cost, amount: -1}]}]",
 			"shocks.0.startDate", "Shock “Early”", "starts before the simulation does (2025-01)", LevelWarning},
+		{"an inflation change",
+			"[{name: Prices, effects: [{kind: inflation, inflationRate: 8, months: 12}]}]",
+			"", "", "", ""},
+		{"inflation just above -100",
+			"[{name: Prices, effects: [{kind: inflation, inflationRate: -99.5, months: 12}]}]",
+			"", "", "", ""},
+		{"inflation of -100",
+			"[{name: Prices, effects: [{kind: inflation, inflationRate: -100, months: 12}]}]",
+			"shocks.0.effects.0.inflationRate", "Shock “Prices”, effect 1", "The inflation rate must be more than -100.", LevelError},
+		{"inflation that is not a number",
+			"[{name: Prices, effects: [{kind: inflation, inflationRate: .nan, months: 12}]}]",
+			"shocks.0.effects.0.inflationRate", "Shock “Prices”, effect 1", "The inflation rate must be more than -100.", LevelError},
+		{"inflation without a rate",
+			"[{name: Prices, effects: [{kind: inflation, months: 12}]}]",
+			"shocks.0.effects.0.inflationRate", "Shock “Prices”, effect 1", "The inflation rate is required.", LevelError},
+		{"inflation without months",
+			"[{name: Prices, effects: [{kind: inflation, inflationRate: 8}]}]",
+			"shocks.0.effects.0.months", "Shock “Prices”, effect 1", "The number of months is required.", LevelError},
+		{"inflation changed twice in one shock",
+			"[{name: Prices, effects: [{kind: inflation, inflationRate: 8, months: 12}, {kind: inflation, inflationRate: 5, months: 24}]}]",
+			"shocks.0.effects.1", "Shock “Prices”, effect 2", "A shock can have only one inflation change.", LevelError},
+		{"inflation changed in two shocks",
+			"[{name: Prices, effects: [{kind: inflation, inflationRate: 8, months: 12}]}, {name: Later, effects: [{kind: inflation, inflationRate: 5, months: 24}]}]",
+			"", "", "", ""},
+		{"an inflation rate on a returns change",
+			"[{name: Flat, effects: [{kind: returns, annualReturnRate: 0, months: 3, inflationRate: 8}]}]",
+			"shocks.0.effects.0.inflationRate", "Shock “Flat”, effect 1", "A returns change does not use an inflation rate, so this has no effect.", LevelWarning},
+		{"a cost that follows a rate of 0, under a shock that raises inflation",
+			"[{name: Prices, effects: [{kind: inflation, inflationRate: 8, months: 12}, {kind: cost, amount: -1, growth: inflation}]}]",
+			"shocks.0.effects.1.growth", "Shock “Prices”, effect 2",
+			"This follows the plan’s inflation rate, which is 0, so it stays the same, except under a shock that raises inflation.", LevelWarning},
+		{"a cost that follows a rate of 0, with no shock that raises inflation",
+			"[{name: Bill, effects: [{kind: cost, amount: -1, growth: inflation}]}]",
+			"shocks.0.effects.0.growth", "Shock “Bill”, effect 1",
+			"This follows the plan’s inflation rate, which is 0, so it stays the same.", LevelWarning},
 		{"a fraction of a month",
 			"[{name: Job, effects: [{kind: events, events: [Salary], percent: -100, months: 2.5}]}]",
 			"shocks.0.effects.0.months", "Shock “Job”, effect 1", "whole number", LevelError},
@@ -209,7 +246,7 @@ func TestShockProblemTextIsPlain(t *testing.T) {
 	}
 	seen := 0
 	for _, p := range problemsOf(t, string(data)) {
-		if strings.HasPrefix(p.Message, "“inflation” is not a kind of effect.") {
+		if strings.HasPrefix(p.Message, "“windfall” is not a kind of effect.") {
 			continue
 		}
 		seen++

@@ -58,8 +58,10 @@ func yamlList(names []string) string {
 
 // Spec chapter 04 §13, over every conformance plan: a shock of each kind at
 // the middle of the plan, naming every entry it can, leaves every month
-// before it bit-identical to the scenario, and a change of 0 % leaves every
-// month identical. The plan's CSV is the same with the shocks as without.
+// before it bit-identical to the scenario (and an inflation shock its start
+// month too), and a change of 0 %, or inflation at the plan's own rate,
+// leaves every month identical. The plan's CSV is the same with the shocks
+// as without.
 func TestShocksChangeNothingBeforeTheyStart(t *testing.T) {
 	root := filepath.Join("..", "testdata", "conformance")
 	entries, err := os.ReadDir(root)
@@ -116,6 +118,7 @@ func TestShocksChangeNothingBeforeTheyStart(t *testing.T) {
 			}
 			effects = append(effects, fall+"}")
 			effects = append(effects, "{kind: returns, annualReturnRate: -30, months: 6}")
+			effects = append(effects, "{kind: inflation, inflationRate: 11, months: 14}")
 
 			var shocks strings.Builder
 			shocks.WriteString("shocks:\n")
@@ -126,6 +129,8 @@ func TestShocksChangeNothingBeforeTheyStart(t *testing.T) {
 				nothing := strings.Replace(effects[0], "percent: -60, months: 12", fmt.Sprintf("percent: 0, months: %d", n), 1)
 				fmt.Fprintf(&shocks, "  - name: nothing\n    startDate: %s\n    effects: [%s]\n", start, nothing)
 			}
+			planRate := strconv.FormatFloat(cfg.Simulation.InflationRate, 'g', -1, 64)
+			fmt.Fprintf(&shocks, "  - name: nothing at the plan's rate\n    startDate: %s\n    effects: [{kind: inflation, inflationRate: %s, months: %d}]\n", start, planRate, n)
 			doc := strings.Replace(string(cdata), "\nscenarios:", "\n"+shocks.String()+"scenarios:", 1)
 			shocked, _, err := config.Parse([]byte(doc))
 			if err != nil {
@@ -141,8 +146,12 @@ func TestShocksChangeNothingBeforeTheyStart(t *testing.T) {
 			for _, sr := range res.Scenarios {
 				for _, sh := range sr.Shocks {
 					upTo := int(mid - start)
-					if sh.Name == "nothing" {
+					switch {
+					case strings.HasPrefix(sh.Name, "nothing"):
 						upTo = n
+					case sh.Name == fmt.Sprintf("shock %d", len(effects)-1):
+						// The inflation shock: prices first differ the month after it starts.
+						upTo = int(mid-start) + 1
 					}
 					runs++
 					for _, pair := range []struct {

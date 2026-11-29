@@ -112,14 +112,16 @@ The app covers, at a coarse grain:
   guardrails, each an entry like any other. A new shock has a name, an optional start
   month ("Simulation start" when blank) and one effect, an events change, with nothing
   entered. "Add effect" adds another, and each effect can be removed. An effect's kind
-  is a dropdown of "Events change", "Cost", "Market fall" and "Returns change", and
+  is a dropdown of "Events change", "Cost", "Market fall", "Returns change" and
+  "Inflation change", and
   the effect shows the fields its kind uses: for an events change, the plan's events
   and the investments whose contributions change, as checkboxes, a "Change" in
   percent, which may be negative, and its months; for a cost, its amount, growth and
   optional months; for a market fall, its drop and the investments and assets it
   falls on, as checkboxes, every investment when none is ticked and no asset unless
   ticked; for a returns change, its rate, its months and the investments it reaches,
-  every investment when none is ticked. The checkboxes offer each name written
+  every investment when none is ticked; for an inflation change, its yearly rate and
+  its months. The checkboxes offer each name written
   anywhere in the plan, once, as a guardrail's do. Collapsed, a shock lists its
   effects' kinds and its start month. A kind the editor cannot offer is shown as
   written with its error, and settings the kind does not use, such as those left
@@ -127,7 +129,9 @@ The app covers, at a coarse grain:
   A problem with an effect as a whole is shown at the top of the effect. The help
   says that a fall comes after the month's growth, that effects run from the start
   month, that a returns change is an APR, that a cost's growth counts from the plan's
-  start, and that a shock changes no guardrail and is not optimized.
+  start, that an inflation change moves everything that follows inflation and leaves
+  prices at the level they reach when it ends, and that a shock changes no guardrail
+  and is not optimized.
 - **Choices** (chapter 03, "Choices") — each choice is a section holding its options.
   An option is an entry like any other: collapsed, it says what it adds, changes and
   removes and which scenarios pick it, so its reach is known before it is edited. Open,
@@ -247,7 +251,9 @@ The app covers, at a coarse grain:
   its month, the ending total, the ending net worth when the path owes or holds
   something, and a column per guardrail worded as the Guardrails table words them. A
   shock whose effects name nothing on the path says so under its name ("Effect 2
-  names nothing on this path"). Beneath it, a dropdown chooses a shock, the first at
+  names nothing on this path"). Read in today's dollars, when a shock of the plan has
+  an inflation change, the section says that such a shock is read at its own prices,
+  not the plan's. Beneath it, a dropdown chooses a shock, the first at
   first, and a chart draws its difference from the scenario over time for cash,
   total and net worth when the path has a balance, with the difference chart's month
   readout and no break-even months. The comparison of scenarios ends with a second

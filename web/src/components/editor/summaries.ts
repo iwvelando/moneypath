@@ -131,6 +131,7 @@ const EFFECT_WORDS: Record<string, string> = {
   cost: 'cost',
   marketFall: 'market fall',
   returns: 'returns change',
+  inflation: 'inflation change',
 };
 
 /** When the shock starts and what it does, as entered. */

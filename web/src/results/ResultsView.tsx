@@ -436,7 +436,13 @@ export function ResultsView({
             />
           </div>
 
-          <Shocks results={shown} scenario={index} effectCounts={shocks.map((shock) => shock.effects.length)} />
+          <Shocks
+            results={shown}
+            scenario={index}
+            effectCounts={shocks.map((shock) => shock.effects.length)}
+            todaysDollars={reading === 'today' && today !== null}
+            changesInflation={shocks.some((shock) => shock.effects.some((effect) => effect.kind === 'inflation'))}
+          />
 
           {flip && flipOf ? (
             <Flip

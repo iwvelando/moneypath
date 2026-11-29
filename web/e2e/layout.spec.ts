@@ -1113,6 +1113,6 @@ test('the shocks editor and table never scroll sideways', async ({ page }) => {
   await page.getByRole('tab', { name: 'Planning Workspace' }).click();
   const section = page.locator('#section-shocks');
   await section.getByRole('button', { name: 'Edit Recession before retiring' }).click();
-  await section.locator('.shock-effect').last().scrollIntoViewIfNeeded();
+  await section.locator('.shock-effect:visible').last().scrollIntoViewIfNeeded();
   expect(await overflow(page), 'an open shock').toBeLessThanOrEqual(0);
 });
