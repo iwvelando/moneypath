@@ -109,8 +109,9 @@ Each entry has:
   a choice is `scenarios.<i>.select.<j>`, where `j` is the choice's position in `choices`.
   A problem with a baseline entry as an option changes it is placed under that change's
   `set` (`choices.<i>.options.<j>.change.loans.<k>.set.term`), whether or not `set` lists
-  the field. `path` names the entry or list when no single field is at fault, and is
-  empty when the problem is with the document as a whole.
+  the field. A problem with an effect of a shock is placed under it
+  (`shocks.<i>.effects.<j>.percent`). `path` names the entry or list when no single
+  field is at fault, and is empty when the problem is with the document as a whole.
 - `where` — the same place in words a reader of the app knows (`common` is "Baseline"; an
   entry is named, or numbered from 1 when it has no name). Empty when `path` is.
 - `message` — one complete sentence that states the rule without repeating the place.
@@ -156,6 +157,17 @@ Each entry has:
         "originalDisplay": "…", "valueDisplay": "…",
         "floor": 0.0, "minimumCash": 0.0, "headroom": 0.0,
         "iterations": 0, "converged": true, "notes": ["…"]}
+     ],
+     "shocks": [
+       {"name": "Lose my job",
+        "keyFigures": {…},
+        "guardrails": [{"name": "Cushion", "kind": "cashFloor", "result": "breaks",
+                        "firstBreachDate": "2030-06", "tightestDate": "2030-12",
+                        "margin": -51888.47}, …],
+        "cash": {"difference": [0.0, …]},
+        "total": {"difference": [0.0, …]},
+        "netWorth": {"difference": [0.0, …]},
+        "unreached": [1]}
      ]}
   ],
   "comparisons": [
@@ -219,6 +231,18 @@ debt is cleared and `marginMonths` the whole months to spare (negative when late
 are present when the path has a cleared month, and `owed`, the amount owed at the first
 breach, is present when the result is `breaks`. A `debtFree` never has `margin`. Dates
 are `YYYY-MM` strings, and `margin` and `owed` are in currency, unrounded.
+
+`shocks` (chapter 04 §13) is index-aligned with the plan's `shocks` list and is present
+for every scenario when the plan has at least one shock; it is absent when the plan has
+none. Each entry describes the scenario's shocked path for that shock: the shock's
+`name`; its `keyFigures`, in the shape above; `guardrails`, in the shape of
+`metrics[].guardrails` and present under the same rule; and `cash`, `total` and
+`netWorth`, each with a `difference` index-aligned with `rows`, shocked path minus
+scenario. There are no break-even months. `unreached` lists, in ascending order, the
+positions in the shock's `effects` of the effects that reach nothing on the path, and
+is absent when every effect reaches something. A shocked path's notes and emergency
+fund are not reported, and it adds nothing to `rows`, `csv`, `comparisons`, `flip` or
+`earliest`.
 
 `comparisons` (chapter 04 §9) holds one entry for every ordered pair of distinct
 scenarios, `scenario` minus `against`, both given as indexes into `scenarios`. Entries
@@ -299,7 +323,9 @@ converts: `liquid`, `total`, `assets`, `liabilities`, `netWorth` and `equity`, e
 `difference`, the
 `keyFigures` (with
 `lowestCashDate` read from the converted series), a guardrail's `margin` and `owed`, and
-an optimization's `floor`, `minimumCash` and `headroom`.
+an optimization's `floor`, `minimumCash` and `headroom`. The same holds for each entry
+of `metrics[].shocks`, whose `difference` is the converted shocked path less the
+converted scenario.
 
 ## Determinism (normative)
 

@@ -76,7 +76,9 @@ func Check(cfg *Config, now Month) []Problem {
 		cfg.ResolvedEmergencyFundMonths = n
 	}
 
-	c.guardrails(cfg.Guardrails, entryNames(cfg))
+	plan := entryNames(cfg)
+	c.guardrails(cfg.Guardrails, plan)
+	c.shocks(cfg.Shocks, plan)
 
 	// Scenarios.
 	if len(cfg.Scenarios) == 0 {
@@ -258,13 +260,24 @@ func (c *checker) month(path, label, s string) (Month, bool) {
 	return m, true
 }
 
-// planNames is every loan and investment name written anywhere in the plan:
-// in common, an option's added entries, or a scenario's own, active or not.
-type planNames struct{ loans, investments map[string]bool }
+// planNames is every event, loan, investment and asset name written anywhere
+// in the plan: in common, an option's added entries, or a scenario's own,
+// active or not.
+type planNames struct{ events, loans, investments, assets map[string]bool }
 
 func entryNames(cfg *Config) planNames {
-	names := planNames{loans: map[string]bool{}, investments: map[string]bool{}}
+	names := planNames{events: map[string]bool{}, loans: map[string]bool{}, investments: map[string]bool{}, assets: map[string]bool{}}
 	add := func(s *Section) {
+		for _, ev := range s.Events {
+			if ev != nil && ev.Name != "" {
+				names.events[ev.Name] = true
+			}
+		}
+		for _, a := range s.Assets {
+			if a != nil && a.Name != "" {
+				names.assets[a.Name] = true
+			}
+		}
 		for _, l := range s.Loans {
 			if l != nil {
 				names.loans[l.Name] = true

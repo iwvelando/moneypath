@@ -4,7 +4,8 @@
 native↔WASM parity. See SPEC.md.*
 
 The web app's "Download CSV" serves this text exactly as the engine renders it (chapter
-02): the forecast of every active scenario, month by month.
+02): the forecast of every active scenario, month by month. It carries no shocked path
+(chapter 04 §13): a plan's CSV is the same with its shocks as without them.
 
 ## Format (normative — conformance fixtures match byte-for-byte)
 

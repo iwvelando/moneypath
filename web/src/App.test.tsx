@@ -7,12 +7,14 @@ import { fromConfigDocument } from './config/serialize';
 import { starterConfig } from './config/starter';
 import {
   emptyChoice,
+  emptyEffect,
   emptyEvent,
   emptyGuardrail,
   emptyInvestment,
   emptyLoan,
   emptyAsset,
   emptyOption,
+  emptyShock,
   newId,
   type ConfigModel,
 } from './config/types';
@@ -207,6 +209,48 @@ describe('the app', () => {
 
     const scenarioTabs = container.querySelectorAll('[role="tablist"][aria-label="Scenarios"] [role="tab"]');
     expect(scenarioTabs.length).toBeGreaterThan(1);
+  });
+
+  it('reports what each shock does to a scenario, in both readings, and leaves the scenario as it is', async () => {
+    const config = starterConfig();
+    config.simulation.inflationRate = 3;
+    config.shocks = [
+      {
+        ...emptyShock(),
+        name: 'Pay stops',
+        startDate: addMonths(config.simulation.startDate || '2026-01', 3)!,
+        effects: [{ ...emptyEffect(), events: ['Take-home pay'], percent: -100, months: 6 }],
+      },
+    ];
+    seedPlan(config);
+    await act(async () => {
+      render(<App />, container);
+    });
+    await settle();
+    await act(async () => {
+      button('Run Forecast').click();
+    });
+    await settle(500);
+
+    const table = () =>
+      Array.from(container.querySelectorAll('#panel-results .shocks-table tbody tr'), (row) =>
+        Array.from(row.querySelectorAll('th, td'), (cell) => cell.textContent?.replace(/\s+/g, ' ').trim() ?? ''),
+      );
+    const nominal = table();
+    expect(nominal.map((row) => row[0])).toEqual(['As it is', 'Pay stops']);
+    // Six months without 5,200 of pay leave the shocked path far behind.
+    expect(nominal[1]![2]).not.toBe(nominal[0]![2]);
+    expect(container.querySelector('#panel-results .shocks .chart')).not.toBeNull();
+
+    const today = Array.from(container.querySelectorAll<HTMLInputElement>('.results__reading input')).find(
+      (input) => input.value === 'today',
+    )!;
+    await act(async () => {
+      today.click();
+    });
+    const converted = table();
+    expect(converted.map((row) => row[0])).toEqual(['As it is', 'Pay stops']);
+    expect(converted[1]![2]).not.toBe(nominal[1]![2]);
   });
 
   it('runs a forecast from a Ctrl+Enter anywhere on the page', async () => {
@@ -857,6 +901,27 @@ describe('the app', () => {
       { ...emptyGuardrail(), name: 'Backwards', amount: 1, startDate: '2040-01', endDate: '2039-01' },
       { ...emptyGuardrail(), name: 'Grows oddly', amount: 1, growth: { mode: 'inflaton', rate: null } },
       { ...emptyGuardrail(), name: 'Shrinks away', kind: 'lasts', investments: [fund.name], amount: 1, growth: { mode: 'rate', rate: -100 } },
+    ];
+    // Shocks: every rule about one and its effects.
+    config.shocks = [
+      { ...emptyShock(), effects: [{ ...emptyEffect(), events: ['Salry', 'Salry'], percent: -101, months: 0 }] },
+      { ...emptyShock(), name: 'Twice', startDate: 'soon', effects: [] },
+      {
+        ...emptyShock(),
+        name: 'Twice',
+        effects: [
+          { ...emptyEffect(), kind: '' },
+          { ...emptyEffect(), kind: 'cost', amount: 5, growth: { mode: 'odd', rate: null }, months: 0 },
+          { ...emptyEffect(), kind: 'marketFall', drop: 0, investments: [], assets: ['Yacht'] },
+          { ...emptyEffect(), kind: 'marketFall', drop: 10 },
+          { ...emptyEffect(), kind: 'marketFall', drop: 10, investments: [fund.name] },
+          { ...emptyEffect(), kind: 'returns' },
+          { ...emptyEffect(), kind: 'returns', annualReturnRate: 0, months: 1 },
+          { ...emptyEffect(), kind: 'events', contributions: ['Nowhere'], percent: 0, months: 1 },
+          { ...emptyEffect(), kind: 'events', percent: 0, months: 1 },
+          { ...emptyEffect(), kind: 'boom' },
+        ],
+      },
     ];
 
     const stay = emptyOption('Same');

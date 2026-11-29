@@ -631,8 +631,8 @@ final forecast on the adjusted config.
 ## 10. Guardrails
 
 Every guardrail of the plan (chapter 03, Guardrails) is checked on every path the
-engine reports: each active scenario's forecast and the flipped path (chapter 02,
-Results JSON). Like the key figures (§8), a guardrail is read from the recorded series
+engine reports: each active scenario's forecast, each shocked path (§13) and the
+flipped path (chapter 02, Results JSON). Like the key figures (§8), a guardrail is read from the recorded series
 (§1) and adds nothing to the simulation, so the same rule evaluates any path the
 engine simulates. With the optimizer (§7), it describes the final forecast on the
 adjusted config. An optimizer target is held to a guardrail only when it names one (§7);
@@ -837,6 +837,9 @@ whose rate is absent or 0 has no today's-dollars reading.
   guardrail's tightest month. For a target held to the emergency fund, it is the earliest
   month of the suffix whose `liquid` equals `minCash` (over every month when the floor
   is never reached).
+- **Shocked paths** (§13) are converted as a scenario is, month by month with the same
+  `D`. A shocked path's difference from its scenario is its converted figure less the
+  scenario's converted figure in each month.
 
 **What is decided once, in nominal dollars.** Guardrail results, first breaches,
 tightest months, cleared months and `marginMonths`; break-even months; the optimizer's
@@ -859,3 +862,83 @@ What follows from the rule, each deliberate:
 - A one-month plan has only `start`, where `D` is 1: both readings are the same.
 - The months a comparison, a guardrail or the earliest month names are the same in
   both readings; only the amounts beside them differ.
+
+## 13. Shocks
+
+Every shock of the plan (chapter 03, Shocks) is laid over every active scenario, each
+on its own, and each pair is simulated as a **shocked path**: the scenario as it is
+run, with the shock's effects changing the months they cover. The scenario's own
+forecast is simulated and reported as if the plan had no shocks, and nothing else the
+run reports reads a shocked path: not the CSV (chapter 05), the comparisons (§9), the
+flip or the earliest month (§11). A shock is not laid over a flipped path or over an
+earliest-month candidate. Inactive scenarios are not shocked.
+
+**The plan as run.** A shocked path is simulated from the scenario's two resolved lists
+(§1), after its options, so a shock can change the scenario's own entries, those its
+options add, and `common` as its options change it. With the optimizer (§7), the
+shocked path keeps the values the optimizer chose for the scenario and is not
+optimized again: it asks whether the plan as chosen survives the shock, not what would
+be chosen knowing it.
+
+**Active months.** Let `s` be the shock's start month (its `startDate`, or `start`).
+An effect with `months` `n` is **active** in month `m` when `s ≤ m < s + n`. A month
+outside `start`–`end` is not simulated, so an effect is clipped to the plan without a
+rule of its own. A `marketFall` happens in `s` alone, and only when `s` is a simulated
+month.
+
+**Reaching entries.** On a path, an effect reaches each entry of the path whose name
+it lists, in the list of that kind (chapter 03), and an `investments` list that is
+left out reaches every investment of the path. An effect **reaches nothing** on a path
+when none of its lists reach an entry there; a `cost` always reaches a path. An effect
+that reaches nothing changes nothing.
+
+**The effects.** Each changes one step of §1 or §4, in the months it is active, and
+nothing else:
+
+- **`events`** — in §1 step 1, an occurrence (§2) in an active month of a listed event
+  moves `amount · G(m) · (1 + percent/100)` in place of `amount · G(m)`. In §4 step 2,
+  a contribution occurrence in an active month to a listed investment adds
+  `amount · G(m) · (1 + percent/100)` to `c`. Occurrences and growth are as written
+  (§2, §2.1). `percent: -100` moves nothing, and a contribution that is not drawn from
+  cash then adds nothing to the investment.
+- **`cost`** — in §1 step 1, `amount · G(m)` joins `eventDelta` in every active month,
+  after the events, with `G` from the effect's `growth` counted from `start` as an
+  event's is (§2.1). It counts as an event of that amount everywhere an event does.
+- **`marketFall`** — in month `s`, after §4 step 1's growth and before its step 2,
+  each reached investment loses `loss = value · drop/100`: `value −= loss` and
+  `growthBalance −= loss`, and when `growthBalance` goes negative the deficit is
+  shifted to `basis` as in step 1. No tax is charged on the loss. A reached asset held
+  in `s` (its first month is `s` or earlier, and it is not sold before `s`) is worth
+  `value[m] · (1 − drop/100)` in every month `m` from `s` on (§1.2), and a sale in `s`
+  or later is at that price (§3.5). An asset whose first month is after `s` is not
+  changed. Steps 3–6 of §1 read the investments and assets after the fall, so a
+  threshold payoff (§3.5) that `fundLoanPayoffs` investments would fund sees the lower
+  values.
+- **`returns`** — in §4 step 1 of an active month, a reached investment's `r` is the
+  monthly rate from the effect's `annualReturnRate` in place of its own. Its tax rates
+  are unchanged, so a negative `g` is handled as step 1 handles any.
+
+A shocked path's amounts are unrounded like every other, and its decisions round to
+cents as the preamble says. It is computed with the same operations as the scenario,
+so every build computes the same bits.
+
+What follows from the rule, each deliberate:
+
+- **Nothing changes before `s`.** Every recorded value of a shocked path in a month
+  before `s` is bit-identical to the scenario's in that month.
+- **Nothing is nothing.** An `events` effect with `percent: 0` leaves the path
+  bit-identical to the scenario in every month. So would a `marketFall` with a drop of
+  0 and a `cost` of 0, which validation refuses (chapter 03) but a solver that starts
+  from them can rely on. That is why a fall comes after the month's growth rather
+  than in its place.
+- The same shock at another start month can give a very different answer, and a shock
+  with several effects can be far worse than the sum of its effects alone.
+
+**What is reported.** For each active scenario and each shock, in the plan's order of
+shocks: the shocked path's key figures (§8), read from its own series; every
+guardrail's result on it (§10), by the same rules, and with the guardrails unchanged:
+no shock changes a guardrail; its difference from the scenario in `liquid`, `total`
+and `netWorth`, shocked path minus scenario, month by month and unrounded, with no
+break-even months; and the effects that reach nothing on the path, by their position
+in the shock. A shocked path's notes and emergency fund are not reported. Like the
+key figures, these add nothing to the simulation of the scenario.

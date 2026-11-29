@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openApp, overflow, runForecast, uploadAndRun, uploadChoices } from './helpers';
+import { SHOCKS_EXAMPLE, openApp, overflow, runForecast, uploadAndRun, uploadChoices } from './helpers';
 
 // Runs in the `phone` project (360 px wide). Every view and state is visited
 // before measuring, because an overflow only counts if a reader can reach it.
@@ -7,7 +7,7 @@ test('no view scrolls sideways on a narrow phone', async ({ page }) => {
   await openApp(page);
   expect(await overflow(page), 'workspace').toBeLessThanOrEqual(0);
 
-  for (const id of ['section-simulation', 'section-guardrails', 'section-common', 'section-choices', 'section-scenarios']) {
+  for (const id of ['section-simulation', 'section-guardrails', 'section-shocks', 'section-common', 'section-choices', 'section-scenarios']) {
     await page.locator(`#${id}`).scrollIntoViewIfNeeded();
     expect(await overflow(page), id).toBeLessThanOrEqual(0);
   }
@@ -234,6 +234,8 @@ test('workbar disclosures support keyboard navigation and direct common-settings
   await expect(page.getByRole('button', { name: 'Simulation', exact: true })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Guardrails', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Shocks', exact: true })).toBeFocused();
   await page.keyboard.press('Tab');
   const common = page.getByRole('button', { name: 'Baseline', exact: true });
   await expect(common).toBeFocused();
@@ -1101,4 +1103,16 @@ test('each reading is drawn as a button, and the chosen one stands out', async (
   }
   expect(chosen!.background).not.toBe(other!.background);
   expect(chosen!.borderColor).not.toBe(other!.borderColor);
+});
+
+test('the shocks editor and table never scroll sideways', async ({ page }) => {
+  await openApp(page);
+  await uploadAndRun(page, SHOCKS_EXAMPLE);
+  await page.locator('#panel-results .shocks-table').scrollIntoViewIfNeeded();
+  expect(await overflow(page), 'the shocks table').toBeLessThanOrEqual(0);
+  await page.getByRole('tab', { name: 'Planning Workspace' }).click();
+  const section = page.locator('#section-shocks');
+  await section.getByRole('button', { name: 'Edit Recession before retiring' }).click();
+  await section.locator('.shock-effect').last().scrollIntoViewIfNeeded();
+  expect(await overflow(page), 'an open shock').toBeLessThanOrEqual(0);
 });

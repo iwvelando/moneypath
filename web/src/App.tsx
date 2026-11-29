@@ -579,6 +579,7 @@ export function App() {
                 }
                 earliest={ranConfig.current ? { plan: ranConfig.current, run: runEarliest } : undefined}
                 guardrails={ranConfig.current?.guardrails}
+                shocks={ranConfig.current?.shocks}
                 reading={reading}
                 onReadingChange={setReading}
                 now={ranNow.current}

@@ -15,6 +15,11 @@ type assetSim struct {
 	drift *Deflator
 	// sale is the month the asset is sold inside the plan, or -1.
 	sale config.Month
+	// fall is the drop, in percent, a shock's market fall gives it from
+	// fallAt on; falls says it has one (spec chapter 04 §13).
+	fall   float64
+	fallAt config.Month
+	falls  bool
 }
 
 func newAssetSim(a *config.Asset, end config.Month) *assetSim {
@@ -25,12 +30,17 @@ func newAssetSim(a *config.Asset, end config.Month) *assetSim {
 	return as
 }
 
-// grownAt is value · A(m), what the asset is worth in m while it is held.
+// grownAt is value · A(m), what the asset is worth in m while it is held,
+// less a shock's fall from its month on.
 func (as *assetSim) grownAt(m config.Month) float64 {
-	if as.drift == nil {
-		return *as.a.Value
+	v := *as.a.Value
+	if as.drift != nil {
+		v *= as.drift.At(m)
 	}
-	return *as.a.Value * as.drift.At(m)
+	if as.falls && m >= as.fallAt {
+		v *= 1 - as.fall/100
+	}
+	return v
 }
 
 // valueAt is value[m]: 0 before the asset's first month and from its sale on.

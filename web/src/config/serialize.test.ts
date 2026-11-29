@@ -11,7 +11,7 @@ import {
   toConfigDocument,
   toConfigYaml,
 } from './serialize';
-import { emptyAsset, emptyEvent, emptyGuardrail, emptyInvestment, emptyLoan, type ConfigModel } from './types';
+import { emptyAsset, emptyEffect, emptyEvent, emptyGuardrail, emptyInvestment, emptyLoan, emptyShock, type ConfigModel } from './types';
 import { starterConfig } from './starter';
 
 function model(): ConfigModel {
@@ -292,6 +292,66 @@ describe('guardrails', () => {
     const config = model();
     config.guardrails = [{ ...emptyGuardrail(), name: ' Cushion ', amount: 0 }];
     expect(toConfigDocument(config)['guardrails']).toEqual([{ name: 'Cushion', kind: 'cashFloor', amount: 0 }]);
+  });
+});
+
+describe('shocks', () => {
+  const written = {
+    version: 2,
+    simulation: { startDate: '2026-01', endDate: '2031-01', startingCash: 20000 },
+    guardrails: [{ name: 'Cushion', kind: 'cashFloor', amount: 15000 }],
+    shocks: [
+      {
+        name: 'Recession',
+        startDate: '2027-06',
+        effects: [
+          { kind: 'events', events: ['Pay'], contributions: ['Fund'], percent: -100, months: 6 },
+          { kind: 'marketFall', investments: ['Fund'], assets: ['House'], drop: 35 },
+          { kind: 'returns', annualReturnRate: -5, months: 24 },
+          { kind: 'cost', amount: -400, growth: 'inflation', months: 3 },
+        ],
+      },
+      { name: 'Roof', effects: [{ kind: 'cost', amount: -1000 }] },
+    ],
+    common: { events: [{ name: 'Pay', amount: 100 }] },
+    scenarios: [{ name: 'a', active: true }],
+  };
+
+  it('reads them and writes them back as written, after guardrails and before common', () => {
+    const read = fromConfigDocument(written);
+    expect(read.shocks.map((s) => s.name)).toEqual(['Recession', 'Roof']);
+    expect(read.shocks[0]!.effects[0]).toMatchObject({ kind: 'events', events: ['Pay'], percent: -100, months: 6, investments: null });
+    const doc = toConfigDocument(read);
+    expect(Object.keys(doc)).toEqual(['version', 'simulation', 'guardrails', 'shocks', 'common', 'scenarios']);
+    expect(doc['shocks']).toEqual(written.shocks);
+    const effects = (doc['shocks'] as { effects: object[] }[])[0]!.effects;
+    expect(Object.keys(effects[0]!)).toEqual(['kind', 'events', 'contributions', 'percent', 'months']);
+    expect(Object.keys(effects[3]!)).toEqual(['kind', 'amount', 'growth', 'months']);
+  });
+
+  it('keeps a kind it cannot use and the settings a kind does not use, for the engine to report', () => {
+    const odd = { kind: 'inflation', events: [], percent: 3, drop: 0, months: 2 };
+    const read = fromConfigDocument({ ...written, shocks: [{ name: 'Odd', startDate: '2030-01', effects: [odd] }] });
+    expect(toConfigDocument(read)['shocks']).toEqual([{ name: 'Odd', startDate: '2030-01', effects: [odd] }]);
+  });
+
+  it('leaves them out of a plan that has none, and keeps a shock without effects', () => {
+    const read = fromConfigDocument({ ...written, shocks: undefined });
+    expect(read.shocks).toEqual([]);
+    expect(toConfigDocument(read)).not.toHaveProperty('shocks');
+    const empty = fromConfigDocument({ ...written, shocks: [{ name: 'Nothing yet' }] });
+    expect(toConfigDocument(empty)['shocks']).toEqual([{ name: 'Nothing yet', effects: [] }]);
+  });
+
+  it('writes a new shock with one events change and what has been entered', () => {
+    const config = model();
+    const shock = emptyShock();
+    shock.name = ' Job ';
+    shock.effects = [{ ...emptyEffect(), events: ['Salary'], percent: -100, months: 6 }];
+    config.shocks = [shock];
+    expect(toConfigDocument(config)['shocks']).toEqual([
+      { name: 'Job', effects: [{ kind: 'events', events: ['Salary'], percent: -100, months: 6 }] },
+    ]);
   });
 });
 

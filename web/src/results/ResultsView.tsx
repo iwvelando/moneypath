@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useState } from 'preact/hooks';
 import type { Adjustment, AdjustmentStatus } from '../config/adjustments';
 import { flipSubject } from '../config/choices';
 import { earliestSubject } from '../config/earliest';
-import type { ConfigModel, GuardrailModel } from '../config/types';
+import type { ConfigModel, GuardrailModel, ShockModel } from '../config/types';
 import type {
   EarliestAnswer,
   EarliestRequest,
@@ -27,6 +27,7 @@ import { HELP } from '../config/help';
 import { pathHasBalance, pathHolds } from './balance';
 import { inReading, readingLabel } from './reading';
 import { OverlaySparkline, Sparkline } from './Sparkline';
+import { Shocks } from './Shocks';
 
 /**
  * What an adjustment was held to, as the engine reported it: the floor, the
@@ -54,6 +55,8 @@ interface ResultsViewProps {
   earliest?: EarliestAccess;
   /** The guardrails of the plan these results came from, to word each result by what it checked. */
   guardrails?: readonly GuardrailModel[];
+  /** The shocks of the plan these results came from, to say which of their effects reach nothing. */
+  shocks?: readonly ShockModel[];
   /** How amounts are read; today's dollars only when the results carry them. */
   reading?: Reading;
   onReadingChange?: (reading: Reading) => void;
@@ -227,6 +230,7 @@ export function ResultsView({
   flip,
   earliest,
   guardrails = [],
+  shocks = [],
   reading = 'nominal',
   onReadingChange,
   now = '',
@@ -431,6 +435,8 @@ export function ResultsView({
               onApply={onApply}
             />
           </div>
+
+          <Shocks results={shown} scenario={index} effectCounts={shocks.map((shock) => shock.effects.length)} />
 
           {flip && flipOf ? (
             <Flip

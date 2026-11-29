@@ -208,10 +208,44 @@ export interface GuardrailModel {
   endDate: string;
 }
 
+/** The kinds of effect a shock can have (spec/03, Shocks). */
+export type EffectKind = 'events' | 'cost' | 'marketFall' | 'returns';
+
+/**
+ * One change a shock makes from its start month. `kind` is kept as written,
+ * as a guardrail's is, and so is every setting, whether or not the kind uses
+ * it: one it does not use stays, with the engine's warning, until the reader
+ * takes it away. A list is null when absent.
+ */
+export interface EffectModel {
+  id: string;
+  kind: EffectKind | (string & {});
+  events: string[] | null;
+  contributions: string[] | null;
+  investments: string[] | null;
+  assets: string[] | null;
+  percent: number | null;
+  amount: number | null;
+  growth: GrowthModel;
+  drop: number | null;
+  annualReturnRate: number | null;
+  months: number | null;
+}
+
+/** Something that could happen, laid over every scenario (spec/03, Shocks). */
+export interface ShockModel {
+  id: string;
+  name: string;
+  startDate: string;
+  effects: EffectModel[];
+}
+
 export interface ConfigModel {
   simulation: SimulationModel;
   /** Checked on every path; empty when the plan has none. */
   guardrails: GuardrailModel[];
+  /** Laid over every scenario; empty when the plan has none. */
+  shocks: ShockModel[];
   common: CommonModel;
   choices: ChoiceModel[];
   scenarios: ScenarioModel[];
@@ -286,6 +320,46 @@ export function cloneGuardrail(guardrail: GuardrailModel): GuardrailModel {
     investments: guardrail.investments ? [...guardrail.investments] : null,
     loans: guardrail.loans ? [...guardrail.loans] : null,
   };
+}
+
+/** A new effect is an events change with nothing entered yet. */
+export function emptyEffect(): EffectModel {
+  return {
+    id: newId('ef'),
+    kind: 'events',
+    events: null,
+    contributions: null,
+    investments: null,
+    assets: null,
+    percent: null,
+    amount: null,
+    growth: emptyGrowth(),
+    drop: null,
+    annualReturnRate: null,
+    months: null,
+  };
+}
+
+/** A blank shock, with no effects; the editor adds one when it adds a shock. */
+export function emptyShock(): ShockModel {
+  return { id: newId('sh'), name: '', startDate: '', effects: [] };
+}
+
+export function cloneEffect(effect: EffectModel): EffectModel {
+  const copy = (names: string[] | null) => (names ? [...names] : null);
+  return {
+    ...effect,
+    id: newId('ef'),
+    growth: { ...effect.growth },
+    events: copy(effect.events),
+    contributions: copy(effect.contributions),
+    investments: copy(effect.investments),
+    assets: copy(effect.assets),
+  };
+}
+
+export function cloneShock(shock: ShockModel): ShockModel {
+  return { ...shock, id: newId('sh'), effects: shock.effects.map(cloneEffect) };
 }
 
 export function emptyEvent(): EventModel {

@@ -119,6 +119,7 @@ describe('sections and navigation', () => {
     expect(links).toEqual([
       'Simulation',
       'Guardrails',
+      'Shocks',
       'Baseline',
       'Choices',
       'Housing',

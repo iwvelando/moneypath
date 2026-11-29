@@ -1,4 +1,4 @@
-import type { AssetModel, EventKind, EventModel, GuardrailModel, InvestmentModel, LoanModel, SimulationModel } from '../../config/types';
+import type { AssetModel, EventKind, EventModel, GuardrailModel, InvestmentModel, LoanModel, ShockModel, SimulationModel } from '../../config/types';
 import { monthIsError } from '../../config/month';
 import { formatMoney } from '../../util/format';
 import { growthLabel } from '../../config/choices';
@@ -123,5 +123,23 @@ export function guardrailSummary(guardrail: GuardrailModel): EditorSummary {
     attention: !guardrail.name.trim() || monthIsError(guardrail.startDate) || monthIsError(guardrail.endDate),
     primary,
     detail,
+  };
+}
+
+const EFFECT_WORDS: Record<string, string> = {
+  events: 'events change',
+  cost: 'cost',
+  marketFall: 'market fall',
+  returns: 'returns change',
+};
+
+/** When the shock starts and what it does, as entered. */
+export function shockSummary(shock: ShockModel): EditorSummary {
+  const effects = shock.effects.map((effect) => EFFECT_WORDS[effect.kind] ?? (effect.kind.trim() || 'kind not set'));
+  const what = effects.length === 0 ? 'No effects yet' : effects.join(', ');
+  return {
+    attention: !shock.name.trim() || shock.effects.length === 0 || monthIsError(shock.startDate),
+    primary: what.charAt(0).toUpperCase() + what.slice(1),
+    detail: shock.startDate ? `From ${shock.startDate}` : 'From the start of the plan',
   };
 }

@@ -76,6 +76,15 @@ export function IconShield() {
 }
 
 /** Calendar with a marked day — dated cash events. */
+/** A lightning bolt — a shock laid over every path. */
+export function IconBolt() {
+  return (
+    <Icon>
+      <path d="M9.2 1.6 L3.6 9 H7.6 L6.8 14.4 L12.4 7 H8.4 Z" />
+    </Icon>
+  );
+}
+
 /** A fork in the path: one way in, two ways on. */
 export function IconChoice() {
   return (

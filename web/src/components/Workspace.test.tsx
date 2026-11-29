@@ -4,13 +4,16 @@ import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { defaultOptimize } from '../config/optimize';
 import {
+  emptyAsset,
   emptyChoice,
+  emptyEffect,
   emptyEvent,
   emptyGuardrail,
   emptyInvestment,
   emptyLoan,
   emptyOption,
   emptyScenario,
+  emptyShock,
   type ConfigModel,
   type EventModel,
   type OptimizeField,
@@ -28,6 +31,7 @@ function makeConfig(commonEvents: EventModel[], scenarios: ScenarioModel[]): Con
   return {
     simulation: { startDate: '', endDate: '2030-12', startingCash: 0, cashInterestRate: null, inflationRate: null, emergencyFundMonths: null },
     guardrails: [],
+    shocks: [],
     common: { events: commonEvents, loans: [], investments: [], assets: [] },
     choices: [],
     scenarios,
@@ -639,7 +643,7 @@ describe('the section navigation', () => {
     expect(container.querySelector('.sectionnav__panel')).toBeNull();
     await click('Jump to section');
     const links = Array.from(container.querySelectorAll('.sectionnav__link')).map((el) => el.textContent);
-    expect(links).toEqual(['Simulation', 'Guardrails', 'Baseline', 'Choices', 'Scenarios', 'plan a', 'plan b']);
+    expect(links).toEqual(['Simulation', 'Guardrails', 'Shocks', 'Baseline', 'Choices', 'Scenarios', 'plan a', 'plan b']);
     expect(container.querySelector('.sectionnav__children')?.closest('li')?.textContent)
       .toBe('Scenariosplan aplan b');
   });
@@ -947,5 +951,154 @@ describe('growth', () => {
     expect(latest.guardrails[0]!.growth.mode).toBe('inflation');
     expect(container.querySelector('[data-path="guardrails.1.growth"]')).toBeNull();
     expect(container.querySelector('[data-path="guardrails.2.growth"]')).not.toBeNull();
+  });
+});
+
+describe('the Shocks section', () => {
+  function field(label: string, scope: ParentNode = container): HTMLInputElement | HTMLSelectElement {
+    const found = Array.from(scope.querySelectorAll('label')).find((element) => element.textContent?.trim() === label);
+    if (!found) throw new Error(`no "${label}" field`);
+    return container.querySelector<HTMLInputElement | HTMLSelectElement>(`#${CSS.escape(found.htmlFor)}`)!;
+  }
+
+  async function type(input: HTMLInputElement, text: string): Promise<void> {
+    await act(async () => {
+      input.value = text;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+
+  async function choose(select: HTMLSelectElement, value: string): Promise<void> {
+    await act(async () => {
+      select.value = value;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  }
+
+  async function toggle(scope: Element, name: string): Promise<void> {
+    const label = Array.from(scope.querySelectorAll('label')).find((element) => element.textContent === name)!;
+    await act(async () => {
+      container.querySelector<HTMLInputElement>(`#${CSS.escape(label.htmlFor)}`)!.click();
+    });
+  }
+
+  function labels(scope: Element): string[] {
+    return Array.from(scope.querySelectorAll('label, legend.field__label > span:first-child'), (element) => element.textContent?.trim() ?? '');
+  }
+
+  /** A plan with events, investments and an asset to name. */
+  function plan(): ConfigModel {
+    const config = makeConfig([event('Salary'), { ...event('Living costs'), amount: -100 }], [emptyScenario('plan a')]);
+    config.common.investments = [{ ...emptyInvestment(), name: 'Brokerage' }];
+    config.scenarios[0]!.investments = [{ ...emptyInvestment(), name: 'IRA' }];
+    config.common.assets = [{ ...emptyAsset(), name: 'House', value: 100000 }];
+    return config;
+  }
+
+  it('says there are none yet, and comes after Guardrails', async () => {
+    await mount(plan());
+    const section = container.querySelector('#section-shocks')!;
+    expect(section.previousElementSibling?.id).toBe('section-guardrails');
+    expect(section.textContent).toContain('No shocks yet.');
+  });
+
+  it('adds a shock with one events change, and writes what is entered', async () => {
+    await mount(plan());
+    await click('Add shock');
+    expect(latest.shocks).toHaveLength(1);
+    expect(latest.shocks[0]!.effects.map((e) => e.kind)).toEqual(['events']);
+    const section = container.querySelector<HTMLElement>('#section-shocks')!;
+    const name = field('Name', section) as HTMLInputElement;
+    expect(document.activeElement).toBe(name);
+    await type(name, 'Lose my job');
+    await type(field('Start month', section) as HTMLInputElement, '202801');
+    const effect = section.querySelector('[data-path="shocks.0.effects.0.events"]')!;
+    expect(Array.from(effect.querySelectorAll('label'), (l) => l.textContent)).toEqual(['Salary', 'Living costs']);
+    await toggle(effect, 'Salary');
+    await toggle(section.querySelector('[data-path="shocks.0.effects.0.contributions"]')!, 'IRA');
+    await type(field('Change', section) as HTMLInputElement, '-100');
+    await type(field('Months', section) as HTMLInputElement, '6');
+    expect(latest.shocks[0]).toMatchObject({ name: 'Lose my job', startDate: '2028-01' });
+    expect(latest.shocks[0]!.effects[0]).toMatchObject({ kind: 'events', events: ['Salary'], contributions: ['IRA'], percent: -100, months: 6 });
+    expect(section.querySelector('.editor-card__summary')?.textContent).toBe('Events change');
+    expect(section.querySelector('.editor-card__detail')?.textContent).toBe('From 2028-01');
+    expect(container.querySelector('button[aria-label="Help: Change"]')).not.toBeNull();
+  });
+
+  it('offers each kind’s own settings, and keeps those another kind used until they are taken away', async () => {
+    const config = plan();
+    config.shocks = [{ ...emptyShock(), name: 'Crash', effects: [{ ...emptyEffect(), events: ['Salary'], percent: -50, months: 3 }] }];
+    await mount(config);
+    const section = container.querySelector<HTMLElement>('#section-shocks')!;
+    const kind = field('Kind', section) as HTMLSelectElement;
+    expect(Array.from(kind.options, (option) => option.textContent)).toEqual(['Events change', 'Cost', 'Market fall', 'Returns change']);
+    await choose(kind, 'marketFall');
+    expect(labels(section)).toEqual(expect.arrayContaining(['Drop', 'Investments', 'Assets']));
+    expect(section.querySelector('[data-path="shocks.0.effects.0.investments"]')?.textContent).toContain(
+      'Leave every box unticked for every investment.',
+    );
+    // What the events change had stays, each with its warning's place, until taken away.
+    for (const key of ['events', 'percent', 'months']) {
+      expect(section.querySelector(`[data-path="shocks.0.effects.0.${key}"]`)?.textContent).toContain('Take away');
+    }
+    const percent = section.querySelector('[data-path="shocks.0.effects.0.percent"]')!;
+    await act(async () => {
+      Array.from(percent.querySelectorAll('button')).find((b) => b.textContent === 'Take away')!.click();
+    });
+    expect(latest.shocks[0]!.effects[0]!.percent).toBeNull();
+    await type(field('Drop', section) as HTMLInputElement, '35');
+    await toggle(section.querySelector('[data-path="shocks.0.effects.0.assets"]')!, 'House');
+    expect(latest.shocks[0]!.effects[0]).toMatchObject({ kind: 'marketFall', drop: 35, assets: ['House'], investments: null });
+
+    await choose(kind, 'returns');
+    expect(labels(section)).toEqual(expect.arrayContaining(['Return rate', 'Months', 'Investments']));
+    await choose(kind, 'cost');
+    expect(labels(section)).toEqual(expect.arrayContaining(['Amount', 'Growth', 'Months']));
+    expect(section.querySelector('.editor-card__summary')?.textContent).toBe('Cost');
+  });
+
+  it('adds and removes effects, and duplicates and removes a shock', async () => {
+    const config = plan();
+    config.shocks = [{ ...emptyShock(), name: 'Recession', effects: [emptyEffect()] }];
+    await mount(config);
+    await click('Add effect');
+    expect(latest.shocks[0]!.effects).toHaveLength(2);
+    expect(container.querySelector('#section-shocks')!.textContent).toContain('Effect 2: Events change');
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('button[aria-label="Remove effect 1"]')!.click();
+    });
+    expect(latest.shocks[0]!.effects).toHaveLength(1);
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('button[aria-label="Duplicate Recession"]')!.click();
+    });
+    expect(latest.shocks.map((s) => s.name)).toEqual(['Recession', 'Recession']);
+    expect(latest.shocks[1]!.effects[0]!.id).not.toBe(latest.shocks[0]!.effects[0]!.id);
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('button[aria-label="Remove Recession"]')!.click();
+    });
+    expect(latest.shocks).toHaveLength(1);
+  });
+
+  it('shows what the engine says under the field or the effect it concerns', async () => {
+    const config = plan();
+    config.shocks = [
+      { ...emptyShock(), name: 'Crash', effects: [{ ...emptyEffect(), kind: 'returns' }, { ...emptyEffect(), kind: 'returns' }] },
+    ];
+    const problems: Problem[] = [
+      { level: 'error', path: 'shocks.0.effects.0.months', where: 'Shock “Crash”, effect 1', message: 'The number of months is required.' },
+      { level: 'error', path: 'shocks.0.effects.1', where: 'Shock “Crash”, effect 2', message: 'Another returns change in this shock already sets the rate of an investment this one reaches.' },
+    ];
+    await act(async () => {
+      render(
+        <Problems.Provider value={problemSet(problems)}>
+          <Harness initial={config} />
+        </Problems.Provider>,
+        container,
+      );
+    });
+    expect(container.querySelector('[data-path="shocks.0.effects.0.months"]')!.textContent).toContain('The number of months is required.');
+    const second = Array.from(container.querySelectorAll('.shock-effect'))[1]!;
+    expect(second.textContent).toContain('Another returns change in this shock');
+    expect(container.querySelector('#section-shocks .editor-card__notice')?.textContent).toBe('Check details');
   });
 });

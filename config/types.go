@@ -11,6 +11,7 @@ type Config struct {
 	Simulation      Simulation       `yaml:"simulation"`
 	Recommendations *Recommendations `yaml:"recommendations,omitempty"`
 	Guardrails      []*Guardrail     `yaml:"guardrails,omitempty"`
+	Shocks          []*Shock         `yaml:"shocks,omitempty"`
 	Common          Section          `yaml:"common,omitempty"`
 	Choices         []*Choice        `yaml:"choices,omitempty"`
 	Scenarios       []*Scenario      `yaml:"scenarios"`
@@ -69,6 +70,52 @@ type Guardrail struct {
 	// months a path records.
 	ResolvedStart Month `yaml:"-"`
 	ResolvedEnd   Month `yaml:"-"`
+}
+
+// The kinds of a shock's effect (spec chapter 03, Shocks).
+const (
+	EffectEvents     = "events"
+	EffectCost       = "cost"
+	EffectMarketFall = "marketFall"
+	EffectReturns    = "returns"
+)
+
+// Shock is something that could happen to the plan, laid over every active
+// scenario as a path of its own (spec chapter 03, Shocks; chapter 04 §13).
+type Shock struct {
+	Name      string    `yaml:"name"`
+	StartDate string    `yaml:"startDate,omitempty"`
+	Effects   []*Effect `yaml:"effects"`
+
+	// ResolvedStart is the month every effect begins: startDate, or the
+	// simulation's start. It is not clipped to the simulation.
+	ResolvedStart Month `yaml:"-"`
+}
+
+// Effect is one change a shock makes, from its start month. Which fields it
+// uses depends on its kind.
+type Effect struct {
+	Kind             string   `yaml:"kind"`
+	Events           []string `yaml:"events,omitempty"`
+	Contributions    []string `yaml:"contributions,omitempty"`
+	Investments      []string `yaml:"investments,omitempty"`
+	Assets           []string `yaml:"assets,omitempty"`
+	Percent          *float64 `yaml:"percent,omitempty"`
+	Amount           *float64 `yaml:"amount,omitempty"`
+	Growth           Growth   `yaml:"growth,omitempty"`
+	Drop             *float64 `yaml:"drop,omitempty"`
+	AnnualReturnRate *float64 `yaml:"annualReturnRate,omitempty"`
+	Months           *int     `yaml:"months,omitempty"`
+
+	// ResolvedMonths is how many months the effect is active: months, or 1
+	// for a cost that gives none. A market fall's is 1, its start month.
+	ResolvedMonths int `yaml:"-"`
+}
+
+// ActiveAt reports whether a (validated) effect of a shock that starts at
+// start is active in month m (spec chapter 04 §13).
+func (e *Effect) ActiveAt(start, m Month) bool {
+	return m >= start && int(m-start) < e.ResolvedMonths
 }
 
 type Section struct {

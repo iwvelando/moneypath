@@ -22,7 +22,7 @@ function Label({ text }: { text: string }) {
   );
 }
 
-function MoneyCell({ label, value, detail }: { label: string; value: number | undefined; detail?: string }) {
+export function MoneyCell({ label, value, detail }: { label: string; value: number | undefined; detail?: string }) {
   const known = value !== undefined && Number.isFinite(value);
   return (
     <td role="cell" class={known && isNegativeMoney(value) ? 'numeric is-negative' : 'numeric'}>

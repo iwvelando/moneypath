@@ -19,12 +19,13 @@ import {
 } from '../config/types';
 import { findOptimizers, type OptimizerRef } from '../config/optimizers';
 import { CheckField, MonthField, NumberField, SelectField, TextField } from './fields';
-import { IconBranch, IconChoice, IconLayers, IconShield, IconSliders } from './icons';
+import { IconBolt, IconBranch, IconChoice, IconLayers, IconShield, IconSliders } from './icons';
 import { OptimizerControl } from './OptimizerControl';
 import { At, PathProblems, Problems } from './problems';
 import { problemText, type Problem } from '../engine/types';
 import { EventList } from './editor/EventList';
 import { GuardrailList, entryNames, guardrailNames } from './editor/GuardrailList';
+import { ShockList } from './editor/ShockList';
 import { InvestmentList } from './editor/InvestmentList';
 import { LoanList } from './editor/LoanList';
 import { AssetList } from './editor/AssetList';
@@ -187,6 +188,7 @@ export function Workspace({
     () => [
       { id: 'section-simulation', label: 'Simulation' },
       { id: 'section-guardrails', label: 'Guardrails' },
+      { id: 'section-shocks', label: 'Shocks' },
       { id: 'section-common', label: 'Baseline' },
       {
         id: 'section-choices',
@@ -558,6 +560,16 @@ export function Workspace({
           names={entryNames(config)}
           onChange={(guardrails) => onChange({ ...config, guardrails })}
         />
+      </Section>
+
+      <Section
+        id="section-shocks"
+        title="Shocks"
+        description="What could happen, asked of every scenario: pay that stops, a big bill, a fall in the markets or a stretch of poor returns. Each scenario is reported as it is and again with each shock laid over it, so you can see which guardrails a shock breaks. A shock never changes a scenario’s own results."
+        highlighted={highlightId === 'section-shocks'}
+        icon={<IconBolt />}
+      >
+        <ShockList shocks={config.shocks} names={entryNames(config)} onChange={(shocks) => onChange({ ...config, shocks })} />
       </Section>
 
       <Section

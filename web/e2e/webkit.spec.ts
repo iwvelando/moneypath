@@ -334,6 +334,51 @@ test('an iPhone adds a guardrail, taps its kind, and reads the result', async ({
   expect(found.filter((message) => !selectNoise.test(message))).toEqual([]);
 });
 
+test('an iPhone adds a shock, taps its effect’s kind and fields, and reads the result', async ({ page }) => {
+  const found = problems(page);
+  await openApp(page);
+  const section = page.locator('#section-shocks');
+  await section.getByRole('button', { name: 'Add shock' }).tap();
+  const name = section.getByRole('textbox', { name: 'Name', exact: true });
+  await expect(name).toBeFocused();
+  await name.fill('Pay stops');
+
+  // A checkbox answers a tap on its label, and keeps what was ticked.
+  const pay = section.getByRole('checkbox', { name: 'Take-home pay' });
+  await section.locator('label', { hasText: 'Take-home pay' }).tap();
+  await expect(pay).toBeChecked();
+  // A change can be negative, so it asks for the full keyboard; months cannot.
+  const change = section.getByRole('textbox', { name: 'Change', exact: true });
+  await expect(change).toHaveAttribute('inputmode', 'text');
+  await change.tap();
+  await expect(change).toBeFocused();
+  await change.fill('-100');
+  const months = section.getByRole('textbox', { name: 'Months', exact: true });
+  await expect(months).toHaveAttribute('inputmode', 'decimal');
+  await months.tap();
+  await months.fill('6');
+  await name.tap();
+  await expect(change).toHaveValue('-100');
+
+  // The second effect's kind is a native dropdown.
+  await section.getByRole('button', { name: 'Add effect' }).tap();
+  const second = section.locator('.shock-effect').nth(1);
+  const kind = second.getByRole('combobox', { name: 'Kind' });
+  await kind.tap();
+  await kind.selectOption({ label: 'Market fall' });
+  await expect(kind).toHaveValue('marketFall');
+  await second.getByRole('textbox', { name: 'Drop', exact: true }).fill('30');
+  expect(await overflow(page), 'an open shock').toBeLessThanOrEqual(0);
+
+  await runForecast(page);
+  const table = page.locator('#panel-results .shocks-table');
+  await expect(table).toContainText('Pay stops');
+  await table.scrollIntoViewIfNeeded();
+  expect(await overflow(page), 'results').toBeLessThanOrEqual(0);
+  const selectNoise = /^Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline'/;
+  expect(found.filter((message) => !selectNoise.test(message))).toEqual([]);
+});
+
 test('an iPhone picks the loans and investments a guardrail checks', async ({ page }) => {
   const found = problems(page);
   await openApp(page);

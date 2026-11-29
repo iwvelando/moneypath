@@ -5,7 +5,9 @@ import { HELP, type Help } from '../../config/help';
 import {
   cloneGuardrail,
   emptyGuardrail,
+  type AssetModel,
   type ConfigModel,
+  type EventModel,
   type GuardrailModel,
   type InvestmentModel,
   type LoanModel,
@@ -22,27 +24,32 @@ const KINDS = [
   { value: 'lasts', label: 'Investments last' },
 ] as const;
 
-/** The loan and investment names written anywhere in a plan, each once, in the plan's order. */
+/** The event, loan, investment and asset names written anywhere in a plan, each once, in the plan's order. */
 export interface EntryNames {
+  events: string[];
   loans: string[];
   investments: string[];
+  assets: string[];
 }
 
 /**
- * Every loan and investment name in the plan: the baseline's, those an option
- * adds and each scenario's own, active or not. These are the names a guardrail
- * can list; the engine says when a listed one is not among them.
+ * Every event, loan, investment and asset name in the plan: the baseline's,
+ * those an option adds and each scenario's own, active or not. These are the
+ * names a guardrail or a shock can list; the engine says when a listed one is
+ * not among them.
  */
 export function entryNames(config: ConfigModel): EntryNames {
-  const sections: { loans: LoanModel[]; investments: InvestmentModel[] }[] = [
+  const sections: { events: EventModel[]; loans: LoanModel[]; investments: InvestmentModel[]; assets: AssetModel[] }[] = [
     config.common,
     ...config.choices.flatMap((choice) => choice.options),
     ...config.scenarios,
   ];
   const unique = (names: string[]) => [...new Set(names.map((name) => name.trim()).filter((name) => name !== ''))];
   return {
+    events: unique(sections.flatMap((section) => section.events.map((event) => event.name))),
     loans: unique(sections.flatMap((section) => section.loans.map((loan) => loan.name))),
     investments: unique(sections.flatMap((section) => section.investments.map((investment) => investment.name))),
+    assets: unique(sections.flatMap((section) => section.assets.map((asset) => asset.name))),
   };
 }
 
@@ -55,10 +62,10 @@ export function guardrailNames(config: ConfigModel): string[] {
 }
 
 /**
- * Something a loaded plan gave a guardrail whose kind does not use it. It
- * stays on screen with the engine's warning until the reader takes it away.
+ * Something a loaded plan gave an entry whose kind does not use it. It stays
+ * on screen with the engine's warning until the reader takes it away.
  */
-function Unused({ field, label, help, text, onRemove }: { field: string; label: string; help: Help; text: string; onRemove: () => void }) {
+export function Unused({ field, label, help, text, onRemove }: { field: string; label: string; help: Help; text: string; onRemove: () => void }) {
   const path = usePath(field);
   const helpId = `${useId()}-help`;
   const notes = useProblemsAt(path).map(noteOf);
@@ -79,12 +86,24 @@ function Unused({ field, label, help, text, onRemove }: { field: string; label: 
   );
 }
 
-function UnusedNames({ field, label, names, onRemove }: { field: string; label: string; names: string[]; onRemove: () => void }) {
+export function UnusedNames({
+  field,
+  label,
+  names,
+  help = HELP.guardrailUnusedNames,
+  onRemove,
+}: {
+  field: string;
+  label: string;
+  names: string[];
+  help?: Help;
+  onRemove: () => void;
+}) {
   return (
     <Unused
       field={field}
       label={label}
-      help={HELP.guardrailUnusedNames}
+      help={help}
       text={names.length > 0 ? names.join(', ') : 'None listed'}
       onRemove={onRemove}
     />
@@ -92,7 +111,8 @@ function UnusedNames({ field, label, names, onRemove }: { field: string; label: 
 }
 
 interface NameChecklistProps {
-  field: 'loans' | 'investments';
+  /** The list's key in its entry of the config document. */
+  field: string;
   label: string;
   help: Help;
   /** Said under the boxes; the rule itself is the engine's. */
@@ -113,7 +133,7 @@ interface NameChecklistProps {
  * lists it. A listed name the plan does not have keeps its ticked box, with
  * the engine's problem at its place in the list, until it is unticked.
  */
-function NameChecklist({ field, label, help, hint, listed, available, none, clearEmptyLabel, onChange }: NameChecklistProps) {
+export function NameChecklist({ field, label, help, hint, listed, available, none, clearEmptyLabel, onChange }: NameChecklistProps) {
   const path = usePath(field);
   const base = useId();
   const labelId = `${base}-label`;

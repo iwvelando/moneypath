@@ -42,6 +42,7 @@ function config(scenarios: ScenarioModel[]): ConfigModel {
   return {
     simulation: { startDate: '2025-01', endDate: '2026-12', startingCash: 5000, cashInterestRate: null, inflationRate: null, emergencyFundMonths: 3 },
     guardrails: [],
+    shocks: [],
     common: { events: [], loans: [], investments: [], assets: [] },
     choices: [],
     scenarios,

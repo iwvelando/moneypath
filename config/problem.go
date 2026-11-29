@@ -106,6 +106,8 @@ var nouns = map[string]string{
 	"scenarios":              "Scenario",
 	"choices":                "Choice",
 	"guardrails":             "Guardrail",
+	"shocks":                 "Shock",
+	"effects":                "effect",
 	"options":                "option",
 	"events":                 "event",
 	"loans":                  "loan",

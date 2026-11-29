@@ -61,6 +61,30 @@ expectedMetrics:
 An `expectedMetrics` entry's `keyFigures` may also pin `endingNetWorth` (chapter 04 §8),
 within 0.01; an entry without it does not check it.
 
+When the plan has shocks, an `expectedMetrics` entry may also pin the scenario's shocked
+paths (chapter 04 §13) under `shocks`: the complete list, in the plan's order, each with
+the shock's `name` exactly, and `keyFigures` and `guardrails` by the rules above.
+`unreached` lists the positions of the effects that reach nothing on the path, exactly,
+and is left out when there are none. Under `todaysDollars`, `shocks` pins the shocked
+paths in today's dollars by the same rules. An entry without `shocks` does not check
+them. The case is run with its shocks, and `expected.csv` is what the plan gives
+without them, since the CSV carries no shocked path (chapter 05).
+
+```yaml
+expectedMetrics:
+  - scenario: owner
+    shocks:
+      - name: Pay stops
+        keyFigures: {lowestCash: -700.00, lowestCashDate: "2026-06", …}
+        guardrails:
+          - {name: Cushion, kind: cashFloor, result: breaks,
+             firstBreachDate: "2026-05", tightestDate: "2026-06", margin: -5700.00}
+      - name: Flat brokerage
+        keyFigures: {…}
+        guardrails: […]
+        unreached: [0]
+```
+
 An `expectedComparisons` entry pins one ordered pair, `scenario` minus `against`, for
 `cash` and for `total`, and may also pin `netWorth` the same way:
 
