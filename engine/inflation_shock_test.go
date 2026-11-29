@@ -226,3 +226,49 @@ scenarios:
 		}
 	}
 }
+
+// Spec chapter 04 §13: an extra principal payment that follows inflation
+// steps to the shocked prices on the plan's anniversary, as every amount that
+// follows inflation does, while the loan's own payment stays as it is. With
+// 9 % for the plan's first twelve months at a plan rate of 3 %, E is
+// 1.09/1.03 at 2027-01, so 1,000.00 grown to 1,030.00 becomes 1,090.00.
+func TestAnExtraPrincipalPaymentFollowsTheShockedPrices(t *testing.T) {
+	doc := `version: 2
+simulation: {startDate: 2026-01, endDate: 2027-12, startingCash: 0, inflationRate: 3}
+shocks:
+  - name: Prices
+    effects:
+      - {kind: inflation, inflationRate: 9, months: 12}
+common:
+  loans:
+    - name: Loan
+      principal: 100000.00
+      interestRate: 0
+      term: 1000
+      startDate: 2026-01
+      extraPrincipalPayments:
+        - {amount: 1000.00, growth: inflation}
+scenarios:
+  - name: plan
+`
+	res := runShocked(t, doc, Options{})
+	sr := res.Scenarios[0]
+	shocked := eventAmounts(0, sr.Shocks[0].Path.Liquid)
+	plain := eventAmounts(0, sr.Liquid)
+	at := func(s string) int { return int(month(t, s) - res.Start) }
+	for _, tc := range []struct {
+		month      string
+		want, base float64
+	}{
+		{"2026-12", -1100.00, -1100.00},
+		{"2027-01", -1190.00, -1130.00},
+		{"2027-12", -1190.00, -1130.00},
+	} {
+		if got := shocked[at(tc.month)]; !toTheCent(got, tc.want) {
+			t.Errorf("%s: the loan takes %.2f under the shock, want %.2f", tc.month, got, tc.want)
+		}
+		if got := plain[at(tc.month)]; !toTheCent(got, tc.base) {
+			t.Errorf("%s: the loan takes %.2f unshocked, want %.2f", tc.month, got, tc.base)
+		}
+	}
+}
