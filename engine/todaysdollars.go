@@ -80,8 +80,8 @@ func (d *Deflator) Result(r *Result) *Result {
 }
 
 // Path reads one path in today's dollars: its series month by month, its key
-// figures from those, and the amounts of its guardrails and optimizations at
-// their months. Notes, the emergency fund and the per-loan and per-account
+// figures from those, the amounts of its guardrails and optimizations at
+// their months, and its shocked paths the same way. Notes, the emergency fund and the per-loan and per-account
 // balances guardrails read are carried as they are.
 func (d *Deflator) Path(sr *ScenarioResult) *ScenarioResult {
 	out := *sr
@@ -93,6 +93,15 @@ func (d *Deflator) Path(sr *ScenarioResult) *ScenarioResult {
 	out.Optimizations = nil
 	for _, o := range sr.Optimizations {
 		out.Optimizations = append(out.Optimizations, d.Optimization(o))
+	}
+	// A shocked path is converted as its scenario is (§12, §13).
+	if sr.Shocks != nil {
+		out.Shocks = make([]*ShockResult, len(sr.Shocks))
+		for i, sh := range sr.Shocks {
+			converted := *sh
+			converted.Path = d.Path(sh.Path)
+			out.Shocks[i] = &converted
+		}
 	}
 	return &out
 }

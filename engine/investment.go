@@ -16,6 +16,9 @@ type invSim struct {
 	start config.Month
 
 	value, basis, growthBalance float64
+	// shock is what a shock laid over the path does to the investment; nil
+	// for nothing (spec chapter 04 §13).
+	shock *invShock
 }
 
 func newInvSim(inv *config.Investment, scope string, start config.Month) *invSim {
@@ -34,6 +37,10 @@ func (s *invSim) processMonth(m config.Month) invMonthResult {
 
 	// 1. Growth on the pre-contribution balance.
 	r := inv.AnnualReturnRate / 100 / 12
+	sh := s.shock
+	if sh != nil && sh.returns != nil && sh.returns.ActiveAt(sh.start, m) {
+		r = *sh.returns.AnnualReturnRate / 100 / 12
+	}
 	g := s.value * r
 	tax := 0.0
 	if g > 0 && inv.TaxRate > 0 {
@@ -48,11 +55,27 @@ func (s *invSim) processMonth(m config.Month) invMonthResult {
 		s.growthBalance = 0
 	}
 
+	// A shock's market fall, after the month's growth and untaxed (§13).
+	if sh != nil && sh.hasFall && m == sh.start {
+		loss := s.value * sh.fall / 100
+		s.value -= loss
+		s.growthBalance -= loss
+		if s.growthBalance < 0 {
+			deficit := -s.growthBalance
+			s.basis = math.Max(0, s.basis-deficit)
+			s.growthBalance = 0
+		}
+	}
+
 	// 2. Contributions.
 	c := 0.0
 	for _, ev := range inv.Contributions {
 		if ev.OccursAt(m) {
-			c += ev.AmountAt(s.start, m)
+			amount := ev.AmountAt(s.start, m)
+			if sh != nil && sh.contributions != nil && sh.contributions.effect.ActiveAt(sh.start, m) {
+				amount *= sh.contributions.factor
+			}
+			c += amount
 		}
 	}
 	s.value += c

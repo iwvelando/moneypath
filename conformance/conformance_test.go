@@ -94,6 +94,18 @@ type scenarioMetric struct {
 	// TodaysDollars pins the scenario read in today's dollars (spec chapter 04
 	// §12), by the same rules.
 	TodaysDollars *scenarioMetric `yaml:"todaysDollars"`
+	// Shocks, when given, is the scenario's complete list of shocked paths
+	// (spec chapter 04 §13), in the plan's order.
+	Shocks []shockMetric `yaml:"shocks"`
+}
+
+// shockMetric pins one shocked path: its key figures and guardrails by the
+// rules of a scenario's, and the effects that reach nothing on it exactly.
+type shockMetric struct {
+	Name       string            `yaml:"name"`
+	KeyFigures *keyFigureMetric  `yaml:"keyFigures"`
+	Guardrails []guardrailMetric `yaml:"guardrails"`
+	Unreached  []int             `yaml:"unreached"`
 }
 
 type guardrailMetric struct {
@@ -181,7 +193,8 @@ func runCase(t *testing.T, dir string) {
 	if _, err := config.Validate(cfg, now); err != nil {
 		t.Fatalf("validate: %v", err)
 	}
-	res, err := engine.Run(cfg, engine.Options{Optimize: mf.Optimize})
+	// Run with the plan's shocks: the CSV carries none (spec chapter 05).
+	res, err := engine.Run(cfg, engine.Options{Optimize: mf.Optimize, Shocks: true})
 	if err != nil {
 		t.Fatalf("run: %v", err)
 	}
@@ -494,25 +507,10 @@ func compareMetrics(t *testing.T, want []scenarioMetric, res *engine.Result) {
 			continue
 		}
 		if wk := wm.KeyFigures; wk != nil {
-			gk := sc.KeyFigures
-			if got := gk.LowestCashDate.String(); got != wk.LowestCashDate {
-				t.Errorf("scenario %q: keyFigures.lowestCashDate want %s, got %s", wm.Scenario, wk.LowestCashDate, got)
-			}
-			for _, c := range []struct {
-				name      string
-				want, got float64
-			}{
-				{"lowestCash", wk.LowestCash, gk.LowestCash},
-				{"endingCash", wk.EndingCash, gk.EndingCash},
-				{"endingTotal", wk.EndingTotal, gk.EndingTotal},
-			} {
-				if math.Abs(c.want-c.got) > tol {
-					t.Errorf("scenario %q: keyFigures.%s want %.4f, got %.4f", wm.Scenario, c.name, c.want, c.got)
-				}
-			}
-			if w := wk.EndingNetWorth; w != nil && math.Abs(*w-gk.EndingNetWorth) > tol {
-				t.Errorf("scenario %q: keyFigures.endingNetWorth want %.4f, got %.4f", wm.Scenario, *w, gk.EndingNetWorth)
-			}
+			compareKeyFigures(t, fmt.Sprintf("scenario %q", wm.Scenario), *wk, sc.KeyFigures)
+		}
+		if wm.Shocks != nil {
+			compareShocks(t, wm.Scenario, wm.Shocks, sc.Shocks)
 		}
 		if len(wm.EmergencyFund) > 0 {
 			if sc.EmergencyFund == nil {
@@ -587,6 +585,58 @@ func compareMetrics(t *testing.T, want []scenarioMetric, res *engine.Result) {
 			if go_.Converged != wo.Converged {
 				t.Errorf("scenario %q opt %d: converged want %v, got %v", wm.Scenario, i, wo.Converged, go_.Converged)
 			}
+		}
+	}
+}
+
+// compareKeyFigures checks key figures against the manifest: the lowest
+// month exactly, the amounts within 0.01.
+func compareKeyFigures(t *testing.T, label string, wk keyFigureMetric, gk engine.KeyFigures) {
+	t.Helper()
+	const tol = 0.01
+	if got := gk.LowestCashDate.String(); got != wk.LowestCashDate {
+		t.Errorf("%s: keyFigures.lowestCashDate want %s, got %s", label, wk.LowestCashDate, got)
+	}
+	for _, c := range []struct {
+		name      string
+		want, got float64
+	}{
+		{"lowestCash", wk.LowestCash, gk.LowestCash},
+		{"endingCash", wk.EndingCash, gk.EndingCash},
+		{"endingTotal", wk.EndingTotal, gk.EndingTotal},
+	} {
+		if math.Abs(c.want-c.got) > tol {
+			t.Errorf("%s: keyFigures.%s want %.4f, got %.4f", label, c.name, c.want, c.got)
+		}
+	}
+	if w := wk.EndingNetWorth; w != nil && math.Abs(*w-gk.EndingNetWorth) > tol {
+		t.Errorf("%s: keyFigures.endingNetWorth want %.4f, got %.4f", label, *w, gk.EndingNetWorth)
+	}
+}
+
+// compareShocks checks a scenario's shocked paths against the manifest's
+// complete list (spec chapter 08).
+func compareShocks(t *testing.T, scenario string, want []shockMetric, got []*engine.ShockResult) {
+	t.Helper()
+	if len(want) != len(got) {
+		t.Errorf("scenario %q: want %d shocks, got %d", scenario, len(want), len(got))
+		return
+	}
+	for i, w := range want {
+		g := got[i]
+		label := fmt.Sprintf("scenario %q shock %q", scenario, w.Name)
+		if g.Name != w.Name {
+			t.Errorf("scenario %q shock %d: want %q, got %q", scenario, i, w.Name, g.Name)
+			continue
+		}
+		if w.KeyFigures != nil {
+			compareKeyFigures(t, label, *w.KeyFigures, g.Path.KeyFigures)
+		}
+		if w.Guardrails != nil {
+			compareGuardrails(t, label, w.Guardrails, g.Path.Guardrails)
+		}
+		if !reflect.DeepEqual(append([]int(nil), w.Unreached...), g.Unreached) {
+			t.Errorf("%s: unreached want %v, got %v", label, w.Unreached, g.Unreached)
 		}
 	}
 }

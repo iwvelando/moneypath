@@ -49,7 +49,7 @@ func RunForecast(in ForecastInput) (*Forecast, error) {
 	if err != nil {
 		return nil, err
 	}
-	res, err := engine.Run(cfg, engine.Options{Optimize: in.Optimize})
+	res, err := engine.Run(cfg, engine.Options{Optimize: in.Optimize, Shocks: true})
 	if err != nil {
 		return nil, err
 	}
@@ -248,6 +248,58 @@ type metricJSON struct {
 	Guardrails    []guardrailJSON `json:"guardrails,omitempty"`
 	EmergencyFund *efJSON         `json:"emergencyFund,omitempty"`
 	Optimizations []optJSON       `json:"optimizations,omitempty"`
+	// Shocks holds the scenario's shocked paths, in the plan's order; absent
+	// when the plan has none (spec chapter 02, Results JSON).
+	Shocks []shockJSON `json:"shocks,omitempty"`
+}
+
+// shockJSON is one shock laid over one scenario (spec chapter 02, Results
+// JSON, metrics[].shocks).
+type shockJSON struct {
+	Name       string          `json:"name"`
+	KeyFigures keyFiguresJSON  `json:"keyFigures"`
+	Guardrails []guardrailJSON `json:"guardrails,omitempty"`
+	Cash       differenceJSON  `json:"cash"`
+	Total      differenceJSON  `json:"total"`
+	NetWorth   differenceJSON  `json:"netWorth"`
+	Unreached  []int           `json:"unreached,omitempty"`
+}
+
+// differenceJSON is a shocked path less its scenario, month by month.
+type differenceJSON struct {
+	Difference []float64 `json:"difference"`
+}
+
+func keyFiguresOf(k engine.KeyFigures) keyFiguresJSON {
+	return keyFiguresJSON{
+		LowestCash:     k.LowestCash,
+		LowestCashDate: k.LowestCashDate.String(),
+		EndingCash:     k.EndingCash,
+		EndingTotal:    k.EndingTotal,
+		EndingNetWorth: k.EndingNetWorth,
+	}
+}
+
+// shocksJSON renders a scenario's shocked paths, each less the scenario as
+// both are given: in today's dollars, the converted paths (chapter 04 §12).
+func shocksJSON(start config.Month, sc *engine.ScenarioResult) []shockJSON {
+	if sc.Shocks == nil {
+		return nil
+	}
+	out := make([]shockJSON, len(sc.Shocks))
+	for i, sh := range sc.Shocks {
+		cmp := engine.Compare(start, sh.Path, sc)
+		out[i] = shockJSON{
+			Name:       sh.Name,
+			KeyFigures: keyFiguresOf(sh.Path.KeyFigures),
+			Guardrails: guardrailsJSON(sh.Path.Guardrails),
+			Cash:       differenceJSON{cmp.Cash.Difference},
+			Total:      differenceJSON{cmp.Total.Difference},
+			NetWorth:   differenceJSON{cmp.NetWorth.Difference},
+			Unreached:  sh.Unreached,
+		}
+	}
+	return out
 }
 
 // guardrailJSON is one guardrail read from one path (spec chapter 02, Results
@@ -405,13 +457,11 @@ func rowsJSON(res *engine.Result) []rowJSON {
 func metricsJSON(res *engine.Result) []metricJSON {
 	metrics := []metricJSON{}
 	for _, sc := range res.Scenarios {
-		m := metricJSON{KeyFigures: keyFiguresJSON{
-			LowestCash:     sc.KeyFigures.LowestCash,
-			LowestCashDate: sc.KeyFigures.LowestCashDate.String(),
-			EndingCash:     sc.KeyFigures.EndingCash,
-			EndingTotal:    sc.KeyFigures.EndingTotal,
-			EndingNetWorth: sc.KeyFigures.EndingNetWorth,
-		}, Guardrails: guardrailsJSON(sc.Guardrails)}
+		m := metricJSON{
+			KeyFigures: keyFiguresOf(sc.KeyFigures),
+			Guardrails: guardrailsJSON(sc.Guardrails),
+			Shocks:     shocksJSON(res.Start, sc),
+		}
 		if sc.EmergencyFund != nil {
 			ef := sc.EmergencyFund
 			m.EmergencyFund = &efJSON{

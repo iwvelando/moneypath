@@ -16,6 +16,9 @@ import (
 type Options struct {
 	// Optimize runs the chapter 04 §7 optimizer before the final forecast.
 	Optimize bool
+	// Shocks lays each of the plan's shocks over every active scenario of the
+	// reported forecast (chapter 04 §13).
+	Shocks bool
 }
 
 // Result is the outcome of one Run. Scenario series all share the
@@ -57,6 +60,9 @@ type ScenarioResult struct {
 	Guardrails    []GuardrailResult
 	EmergencyFund *EmergencyFund
 	Optimizations []*Optimization
+	// Shocks holds one shocked path per shock of the plan, in its order; nil
+	// when it has none or the run did not ask for them (spec chapter 04 §13).
+	Shocks []*ShockResult
 }
 
 // KeyFigures are the per-scenario figures a comparison between scenarios
@@ -165,6 +171,17 @@ func Run(cfg *config.Config, opts Options) (*Result, error) {
 	for _, sr := range out.Scenarios {
 		sr.Guardrails = EvaluateGuardrails(cfg.Guardrails, out.Start, sr)
 	}
+	// Shocks are laid over the scenarios as run: with the optimizer, on its
+	// chosen values (spec chapter 04 §13).
+	if opts.Shocks && len(cfg.Shocks) > 0 {
+		i := 0
+		for _, sc := range cfg.Scenarios {
+			if sc.ResolvedActive {
+				out.Scenarios[i].Shocks = shockScenario(cfg, sc)
+				i++
+			}
+		}
+	}
 	return out, nil
 }
 
@@ -179,12 +196,14 @@ func forecast(cfg *config.Config, opts Options) *Result {
 		if !sc.ResolvedActive {
 			continue
 		}
-		res.Scenarios = append(res.Scenarios, simulateScenario(cfg, sc, cfg.ResolvedEmergencyFundMonths))
+		res.Scenarios = append(res.Scenarios, simulateScenario(cfg, sc, cfg.ResolvedEmergencyFundMonths, nil))
 	}
 	return res
 }
 
-func simulateScenario(cfg *config.Config, sc *config.Scenario, emMonths float64) *ScenarioResult {
+// simulateScenario simulates one scenario, with a shock laid over it when ov
+// is not nil (spec chapter 04 §13).
+func simulateScenario(cfg *config.Config, sc *config.Scenario, emMonths float64, ov *overlay) *ScenarioResult {
 	start, end := cfg.Simulation.ResolvedStart, cfg.Simulation.ResolvedEnd
 	// Every month from start through end is simulated and recorded (spec
 	// chapter 04 §1); validation refuses an end before the start.
@@ -212,6 +231,8 @@ func simulateScenario(cfg *config.Config, sc *config.Scenario, emMonths float64)
 	sale := map[string]config.Month{}
 	for _, a := range slices.Concat(own.Assets, shared.Assets) {
 		as := newAssetSim(a, end)
+		as.fall, as.falls = ov.assetFall(a, start, end)
+		as.fallAt = ov.startOr0()
 		assets = append(assets, as)
 		sale[a.Name] = as.sale
 	}
@@ -231,6 +252,9 @@ func simulateScenario(cfg *config.Config, sc *config.Scenario, emMonths float64)
 	}
 	for _, inv := range shared.Investments {
 		invs = append(invs, newInvSim(inv, "common", start))
+	}
+	for _, iv := range invs {
+		iv.shock = ov.investment(iv.inv)
 	}
 
 	sr.Owed = make(map[string][]float64, len(loans))
@@ -266,9 +290,18 @@ func simulateScenario(cfg *config.Config, sc *config.Scenario, emMonths float64)
 		for _, ev := range events {
 			if ev.OccursAt(m) {
 				// Grown from the plan's start (§2.1).
-				amount := ev.AmountAt(start, m)
+				amount := ov.event(ev, m, ev.AmountAt(start, m))
 				eventDelta += amount
 				if amount < 0 {
+					negEvents += -amount
+				}
+			}
+		}
+		if ov != nil {
+			for _, e := range ov.costs {
+				if e.ActiveAt(ov.start, m) {
+					amount := *e.Amount * e.Growth.Factor(start, m)
+					eventDelta += amount
 					negEvents += -amount
 				}
 			}
