@@ -1,0 +1,121 @@
+description: >
+  Shocks laid over two scenarios, each shock read as its own path beside the
+  scenario, which stays as it is: expected.csv is what the plan gives without
+  its shocks. "Pay stops" stops Salary and the Savings contributions for three
+  months, which also keeps the owner's car loan from its threshold payoff, so it
+  is still owed in October. "Pay cut" halves Salary for six months from 2027-01,
+  clipped to the plan's last three. "New roof" costs 1,000.00 in 2026-12 and
+  1,100.00 in 2027-01, its growth counted from the plan's start. "Crash" halves
+  every account in 2026-06, after that month's growth: Savings is the account
+  that funds the owner's loan payoff, so the payoff never fires, and the house
+  is worth half from then on, while the boat, bought in 2026-09, is bought at
+  its written value. "Flat brokerage" gives the brokerage 0 % for the first six
+  months, and names nothing the renter has. "Recession" combines a 20 % fall on
+  the brokerage, two months without Salary, three months at -12 % on every
+  account and a 500.00 cost, all from 2026-06; its fall names nothing the
+  renter has. "Nothing changes" moves everything it names by 0 % and is the
+  scenario exactly.
+normative: true
+optimize: false
+tolerance: 0.01
+expectedMetrics:
+  - scenario: renter
+    keyFigures: {lowestCash: 8300.00, lowestCashDate: "2026-01", endingCash: 12500.00, endingTotal: 20000.00, endingNetWorth: 20000.00}
+    guardrails:
+      - {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2026-01", margin: 3300.00}
+      - {name: Savings last, kind: lasts, result: holds, tightestDate: "2026-01", margin: 3100.00}
+      - {name: Car paid by October, kind: debtFree, result: holds, tightestDate: "2026-01", marginMonths: 9}
+    shocks:
+      - name: Pay stops
+        keyFigures: {lowestCash: 1100.00, lowestCashDate: "2026-06", endingCash: 3800.00, endingTotal: 11000.00, endingNetWorth: 11000.00}
+        guardrails:
+          - {name: Cushion, kind: cashFloor, result: breaks, firstBreachDate: "2026-05", tightestDate: "2026-06", margin: -3900.00}
+          - {name: Savings last, kind: lasts, result: holds, tightestDate: "2026-01", margin: 3100.00}
+          - {name: Car paid by October, kind: debtFree, result: holds, tightestDate: "2026-01", marginMonths: 9}
+      - name: Pay cut
+        keyFigures: {lowestCash: 8000.00, lowestCashDate: "2027-03", endingCash: 8000.00, endingTotal: 15500.00, endingNetWorth: 15500.00}
+        guardrails:
+          - {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2027-03", margin: 3000.00}
+          - {name: Savings last, kind: lasts, result: holds, tightestDate: "2026-01", margin: 3100.00}
+          - {name: Car paid by October, kind: debtFree, result: holds, tightestDate: "2026-01", marginMonths: 9}
+      - name: New roof
+        keyFigures: {lowestCash: 8300.00, lowestCashDate: "2026-01", endingCash: 10400.00, endingTotal: 17900.00, endingNetWorth: 17900.00}
+        guardrails:
+          - {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2026-01", margin: 3300.00}
+          - {name: Savings last, kind: lasts, result: holds, tightestDate: "2026-01", margin: 3100.00}
+          - {name: Car paid by October, kind: debtFree, result: holds, tightestDate: "2026-01", marginMonths: 9}
+      - name: Crash
+        keyFigures: {lowestCash: 8300.00, lowestCashDate: "2026-01", endingCash: 12500.00, endingTotal: 16750.00, endingNetWorth: 16750.00}
+        guardrails:
+          - {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2026-01", margin: 3300.00}
+          - {name: Savings last, kind: lasts, result: holds, tightestDate: "2026-06", margin: 350.00}
+          - {name: Car paid by October, kind: debtFree, result: holds, tightestDate: "2026-01", marginMonths: 9}
+      - name: Flat brokerage
+        keyFigures: {lowestCash: 8300.00, lowestCashDate: "2026-01", endingCash: 12500.00, endingTotal: 20000.00, endingNetWorth: 20000.00}
+        guardrails:
+          - {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2026-01", margin: 3300.00}
+          - {name: Savings last, kind: lasts, result: holds, tightestDate: "2026-01", margin: 3100.00}
+          - {name: Car paid by October, kind: debtFree, result: holds, tightestDate: "2026-01", marginMonths: 9}
+        unreached: [0]
+      - name: Recession
+        keyFigures: {lowestCash: 3600.00, lowestCashDate: "2026-07", endingCash: 6000.00, endingTotal: 13303.9535, endingNetWorth: 13303.9535}
+        guardrails:
+          - {name: Cushion, kind: cashFloor, result: breaks, firstBreachDate: "2026-07", tightestDate: "2026-07", margin: -1400.00}
+          - {name: Savings last, kind: lasts, result: holds, tightestDate: "2026-01", margin: 3100.00}
+          - {name: Car paid by October, kind: debtFree, result: holds, tightestDate: "2026-01", marginMonths: 9}
+        unreached: [0]
+      - name: Nothing changes
+        keyFigures: {lowestCash: 8300.00, lowestCashDate: "2026-01", endingCash: 12500.00, endingTotal: 20000.00, endingNetWorth: 20000.00}
+        guardrails:
+          - {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2026-01", margin: 3300.00}
+          - {name: Savings last, kind: lasts, result: holds, tightestDate: "2026-01", margin: 3100.00}
+          - {name: Car paid by October, kind: debtFree, result: holds, tightestDate: "2026-01", marginMonths: 9}
+  - scenario: owner
+    keyFigures: {lowestCash: 6500.00, lowestCashDate: "2026-07", endingCash: 8900.00, endingTotal: 28009.6896, endingNetWorth: 248009.6896}
+    guardrails:
+      - {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2026-07", margin: 1500.00}
+      - {name: Savings last, kind: lasts, result: holds, tightestDate: "2026-01", margin: 3100.00}
+      - {name: Car paid by October, kind: debtFree, result: holds, tightestDate: "2026-07", marginMonths: 3}
+    shocks:
+      - name: Pay stops
+        keyFigures: {lowestCash: -700.00, lowestCashDate: "2026-06", endingCash: 200.00, endingTotal: 19009.6896, endingNetWorth: 239009.6896}
+        guardrails:
+          - {name: Cushion, kind: cashFloor, result: breaks, firstBreachDate: "2026-05", tightestDate: "2026-06", margin: -5700.00}
+          - {name: Savings last, kind: lasts, result: holds, tightestDate: "2026-01", margin: 3100.00}
+          - {name: Car paid by October, kind: debtFree, result: breaks, firstBreachDate: "2026-10", owed: 600.00, tightestDate: "2026-12", marginMonths: -2}
+      - name: Pay cut
+        keyFigures: {lowestCash: 4400.00, lowestCashDate: "2027-03", endingCash: 4400.00, endingTotal: 23509.6896, endingNetWorth: 243509.6896}
+        guardrails:
+          - {name: Cushion, kind: cashFloor, result: breaks, firstBreachDate: "2027-03", tightestDate: "2027-03", margin: -600.00}
+          - {name: Savings last, kind: lasts, result: holds, tightestDate: "2026-01", margin: 3100.00}
+          - {name: Car paid by October, kind: debtFree, result: holds, tightestDate: "2026-07", marginMonths: 3}
+      - name: New roof
+        keyFigures: {lowestCash: 6200.00, lowestCashDate: "2027-01", endingCash: 6800.00, endingTotal: 25909.6896, endingNetWorth: 245909.6896}
+        guardrails:
+          - {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2027-01", margin: 1200.00}
+          - {name: Savings last, kind: lasts, result: holds, tightestDate: "2026-01", margin: 3100.00}
+          - {name: Car paid by October, kind: debtFree, result: holds, tightestDate: "2026-07", marginMonths: 3}
+      - name: Crash
+        keyFigures: {lowestCash: 8000.00, lowestCashDate: "2026-01", endingCash: 8900.00, endingTotal: 18954.8448, endingNetWorth: 138954.8448}
+        guardrails:
+          - {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2026-01", margin: 3000.00}
+          - {name: Savings last, kind: lasts, result: holds, tightestDate: "2026-06", margin: 350.00}
+          - {name: Car paid by October, kind: debtFree, result: breaks, firstBreachDate: "2026-10", owed: 600.00, tightestDate: "2026-12", marginMonths: -2}
+      - name: Flat brokerage
+        keyFigures: {lowestCash: 6500.00, lowestCashDate: "2026-07", endingCash: 8900.00, endingTotal: 27336.8527, endingNetWorth: 247336.8527}
+        guardrails:
+          - {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2026-07", margin: 1500.00}
+          - {name: Savings last, kind: lasts, result: holds, tightestDate: "2026-01", margin: 3100.00}
+          - {name: Car paid by October, kind: debtFree, result: holds, tightestDate: "2026-07", marginMonths: 3}
+      - name: Recession
+        keyFigures: {lowestCash: 1500.00, lowestCashDate: "2026-07", endingCash: 2400.00, endingTotal: 18450.8111, endingNetWorth: 238450.8111}
+        guardrails:
+          - {name: Cushion, kind: cashFloor, result: breaks, firstBreachDate: "2026-06", tightestDate: "2026-07", margin: -3500.00}
+          - {name: Savings last, kind: lasts, result: holds, tightestDate: "2026-01", margin: 3100.00}
+          - {name: Car paid by October, kind: debtFree, result: breaks, firstBreachDate: "2026-10", owed: 600.00, tightestDate: "2026-12", marginMonths: -2}
+      - name: Nothing changes
+        keyFigures: {lowestCash: 6500.00, lowestCashDate: "2026-07", endingCash: 8900.00, endingTotal: 28009.6896, endingNetWorth: 248009.6896}
+        guardrails:
+          - {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2026-07", margin: 1500.00}
+          - {name: Savings last, kind: lasts, result: holds, tightestDate: "2026-01", margin: 3100.00}
+          - {name: Car paid by October, kind: debtFree, result: holds, tightestDate: "2026-07", marginMonths: 3}

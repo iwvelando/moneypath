@@ -1,0 +1,108 @@
+version: 2
+simulation:
+  startDate: 2026-01
+  endDate: 2027-03
+  startingCash: 8000.00
+guardrails:
+  - name: Cushion
+    kind: cashFloor
+    amount: 5000.00
+  - name: Savings last
+    kind: lasts
+    investments: [Savings]
+    amount: 3000.00
+  - name: Car paid by October
+    kind: debtFree
+    startDate: 2026-10
+    loans: [Car loan]
+shocks:
+  - name: Pay stops
+    startDate: 2026-04
+    effects:
+      - kind: events
+        events: [Salary]
+        contributions: [Savings]
+        percent: -100
+        months: 3
+  - name: Pay cut
+    startDate: 2027-01
+    effects:
+      - kind: events
+        events: [Salary]
+        percent: -50
+        months: 6
+  - name: New roof
+    startDate: 2026-12
+    effects:
+      - kind: cost
+        amount: -1000.00
+        growth: 10
+        months: 2
+  - name: Crash
+    startDate: 2026-06
+    effects:
+      - kind: marketFall
+        drop: 50
+        assets: [House, Boat]
+  - name: Flat brokerage
+    effects:
+      - kind: returns
+        annualReturnRate: 0
+        months: 6
+        investments: [Brokerage]
+  - name: Recession
+    startDate: 2026-06
+    effects:
+      - kind: marketFall
+        drop: 20
+        investments: [Brokerage]
+      - kind: events
+        events: [Salary]
+        percent: -100
+        months: 2
+      - kind: returns
+        annualReturnRate: -12
+        months: 3
+      - kind: cost
+        amount: -500.00
+  - name: Nothing changes
+    startDate: 2026-03
+    effects:
+      - kind: events
+        events: [Salary, Living costs]
+        contributions: [Savings, Brokerage]
+        percent: 0
+        months: 12
+common:
+  events:
+    - name: Salary
+      amount: 3000.00
+    - name: Living costs
+      amount: -2600.00
+  investments:
+    - name: Savings
+      startingValue: 6000.00
+      contributionsFromCash: true
+      fundLoanPayoffs: true
+      contributions:
+        - amount: 100.00
+scenarios:
+  - name: renter
+  - name: owner
+    loans:
+      - name: Car loan
+        principal: 3600.00
+        interestRate: 0
+        term: 12
+        startDate: 2026-01
+        earlyPayoffThreshold: 13000.00
+    investments:
+      - name: Brokerage
+        startingValue: 10000.00
+        annualReturnRate: 12.0
+    assets:
+      - name: House
+        value: 200000.00
+      - name: Boat
+        value: 20000.00
+        startDate: 2026-09

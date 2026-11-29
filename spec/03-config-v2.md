@@ -37,7 +37,8 @@ with choices.
   higher. Nothing about them is applied a twelfth at a time.
 - Unknown top-level or nested keys SHOULD produce a validation warning naming the key
   (catches typos), but MUST NOT be a hard error.
-- **Whole numbers** (`version`, `frequency`, `term`, `maxIterations`) take no fraction:
+- **Whole numbers** (`version`, `frequency`, `term`, `maxIterations`, a shock's
+  `months`) take no fraction:
   `1.5` where a whole number belongs is a validation error, never rounded.
 - **Validation reports everything it finds.** Every rule below that a config breaks is
   reported, each with the field it concerns, not only the first (chapter 02, "Problems
@@ -63,6 +64,9 @@ recommendations:      # optional block
 
 guardrails: []        # optional; conditions every path is checked against — see
                       # Guardrails
+
+shocks: []            # optional; what could happen, asked of every scenario — see
+                      # Shocks
 
 common:               # optional; shared by every scenario (the baseline)
   events: []
@@ -570,12 +574,153 @@ Warnings:
 Problems are placed at `guardrails.<i>.<field>`, and their place in words is
 `Guardrail “<name>”`, numbered from 1 when the guardrail has no name.
 
-Canonical form: `guardrails` is written after `recommendations` and before `common`.
+Canonical form: `guardrails` is written after `recommendations` and before `shocks`.
 A guardrail's keys are written `name`, `kind`, `amount`, `growth`, `investments`,
 `loans`, `startDate`, `endDate`.
 
 A moneypath build that predates guardrails warns about the unknown key and checks
 nothing. The format stays at version 2.
+
+## Shocks
+
+A shock is something that could happen to the plan, such as losing a job or a fall in
+the markets, asked of every scenario: what it does to the scenario's cash, total and
+net worth, and which guardrails it breaks (chapter 04 §13). A shock is not a scenario.
+Each scenario is reported as it is, and beside it the same scenario with each shock
+laid over it. A shock adds no scenario, changes nothing the plan reports for its
+scenarios, and never stops a run.
+
+```yaml
+shocks:                         # optional; laid over every active scenario
+  - name: Lose my job           # required, unique among shocks
+    startDate: 2030-01          # optional; default: the plan's start month
+    effects:                    # required, at least one; all begin at startDate
+      - kind: events
+        events: [Salary, Freelance income]   # cash-flow events, by name
+        contributions: [401k]                # these investments' contributions too
+        percent: -100           # required; -100 stops them, -30 cuts them by 30 %
+        months: 9               # required
+
+  - name: Market crash at retirement
+    startDate: 2041-01
+    effects:
+      - kind: marketFall
+        drop: 35                # required; percent of value lost in startDate
+        investments: [401k]     # optional; default: every investment on the path
+        assets: [House]         # optional; default: none
+      - kind: returns
+        annualReturnRate: 0     # required; an APR, as an investment's own rate
+        months: 36              # required
+        investments: [401k]     # optional; default: every investment on the path
+
+  - name: New roof
+    startDate: 2034-06
+    effects:
+      - kind: cost
+        amount: -40000.00       # required; less than 0; post-tax, as an event's amount
+        growth: inflation       # optional; default fixed — see Growth
+        months: 1               # optional; default 1, a one-off
+```
+
+- The list is plan-wide, as guardrails are. Options and scenarios cannot add, change or
+  remove a shock. Every shock is laid over every active scenario, each on its own: two
+  shocks are never laid over one path together. A shock with several effects is how
+  several things happen at once.
+- `startDate` is the month every effect of the shock begins, in the same `YYYY-MM` form
+  as an event's dates. An effect lasts `months` months from it, `startDate` included;
+  the months outside the simulation are not simulated. A `marketFall` happens in
+  `startDate` alone and takes no `months`. A `cost` lasts 1 month unless it says
+  otherwise.
+- `kind` says what the effect does:
+  - **`events`** — in each month of the effect, the cash-flow events listed in
+    `events`, and the contributions to the investments listed in `contributions`, move
+    `percent` percent more than they are written to: `-100` stops them, `-50` halves
+    them and `25` raises them by a quarter. A contribution stopped this way takes
+    nothing from cash, when it would have. At least one of the two lists is given.
+  - **`cost`** — an expense of `amount` in each month of the effect, as a cash-flow
+    event with that amount would be. `growth` (see Growth) counts from the plan's
+    start, not from `startDate`, so `amount` is in the start month's prices, as an
+    event's is.
+  - **`marketFall`** — in `startDate`, after that month's growth, each investment listed
+    in `investments` (every investment on the path when the list is left out) loses
+    `drop` percent of its value. The loss is not taxed. Each asset listed in `assets`
+    that is held in `startDate` is worth `drop` percent less from then on, so a sale in
+    that month or later gets the lower price. An asset bought later is bought at its
+    written value. No asset falls unless it is listed.
+  - **`returns`** — in each month of the effect, each investment listed in
+    `investments` (every investment on the path when the list is left out) grows at
+    `annualReturnRate`, an APR like its own rate (see Conventions), in place of its own
+    rate. It may be negative. The investments' tax rates are unchanged.
+- `percent`, `drop` and `annualReturnRate` are percentages, as every rate is.
+- `events` lists cash-flow events, `contributions` and `investments` list investments,
+  and `assets` lists assets. Each name must be the name of an entry of that kind
+  somewhere in the plan: in `common`, in an option's added entries, or in a scenario's
+  own entries, active or not. A name may be listed only once in a list. An event
+  without a name cannot be listed.
+- On each path, a name reaches every entry the path has by that name: the scenario's
+  own, those its options add, and `common` as its options change it. Entries with the
+  same name are all reached. A path can lack a name, as a path whose option removes
+  `Salary` does: an effect that lists both `Salary` and `Freelance income` changes the
+  one the path has. An effect that reaches nothing on a path changes nothing there,
+  and the results say so (chapter 02, Results JSON). A `cost` reaches every path.
+- One entry is changed by at most one effect of each kind in a shock: two `events`
+  effects of one shock cannot list the same event, nor the same investment in
+  `contributions`, and two `marketFall` effects, or two `returns` effects, cannot
+  reach the same investment or asset. An `investments` list that is left out reaches
+  every investment in the plan. Effects of different kinds may change the same entry.
+
+Validation, hard errors:
+
+- A shock with no name, or a name another shock has.
+- No `effects`, or an empty list.
+- A `startDate` that does not parse.
+- An effect with no `kind`, or a kind other than the four. The settings of an effect
+  whose kind is unknown are not checked.
+- An `events` effect with neither `events` nor `contributions`, or with both lists
+  empty; without `percent`, or with a `percent` below −100.
+- A `cost` without `amount`, or with an amount of 0 or more. A windfall is not a shock,
+  and an amount above 0 would add money in silence.
+- A `marketFall` without `drop`, or with a drop that is not more than 0 and at most
+  100.
+- A `returns` without `annualReturnRate`.
+- An empty `investments` list on a `marketFall` or a `returns` (leave the list out to
+  reach every investment).
+- No `months` on an `events` or a `returns`; a `months` less than 1.
+- In a list the kind uses, a name that no entry of that kind in the plan has, or a
+  name listed twice. The problem is placed at the name (`events.<k>`,
+  `contributions.<k>`, `investments.<k>`, `assets.<k>`), at its second listing for a
+  repeat.
+- An entry an earlier effect of the same kind in the shock already changes. The
+  problem is placed at the name, or at the effect when its `investments` list is left
+  out.
+- A `growth` as Growth refuses it.
+- The usual wrong-type rules.
+
+Warnings:
+
+- A `startDate` outside the simulation. After its end, the shock changes nothing.
+  Before its start, the months before the start are left out and a `marketFall` does
+  not happen. The simulation's start can default to the current month, so a shock can
+  drift out of range on its own, as an event can.
+- A key the kind does not use (`events`, `contributions`, `investments`, `assets`,
+  `percent`, `amount`, `growth`, `drop`, `annualReturnRate`, and `months` on a
+  `marketFall`): it has no effect. The names in a list the kind does not use are not
+  checked against the plan.
+- `inflation` as a cost's growth when the plan's inflation rate is absent or 0
+  (Growth).
+- Unknown keys, as everywhere.
+
+Problems are placed at `shocks.<i>.<field>` and `shocks.<i>.effects.<j>.<field>`. Their
+place in words is `Shock “<name>”`, numbered from 1 when the shock has no name, and
+then `effect <j>`, numbered from 1.
+
+Canonical form: `shocks` is written after `guardrails` and before `common`. A shock's
+keys are written `name`, `startDate`, `effects`. An effect's keys are written `kind`,
+`events`, `contributions`, `investments`, `assets`, `percent`, `amount`, `growth`,
+`drop`, `annualReturnRate`, `months`.
+
+A moneypath build that predates shocks warns about the unknown key and reports no
+shocks. The format stays at version 2.
 
 ## Optimizer block (a scenario's own events only)
 

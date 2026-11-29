@@ -1,0 +1,186 @@
+description: >
+  Every rule for a shock and its effects, each placed at its field and named
+  by the shock and the effect's number. A name a shock lists must be an entry
+  of that kind somewhere in the plan: an option's event and a scenario's
+  investment count. One entry is changed by at most one effect of each kind
+  in a shock, and an effect that lists no investments reaches every one. A
+  start month outside the simulation is a warning, as is a key the effect's
+  kind does not use, whose names are then not checked. An effect of a kind
+  this build does not have is an error, and its settings are not checked.
+problems:
+  - level: warning
+    path: shocks.5.effects.1.inflationRate
+    where: Shock “Kinds”, effect 2
+    message: “inflationRate” is not a setting moneypath knows, so it is ignored.
+  - level: error
+    path: shocks.6.effects.2.months
+    where: Shock “Events”, effect 3
+    message: This must be a whole number.
+  - level: warning
+    path: shocks.13.effects.0.severity
+    where: Shock “Unused keys”, effect 1
+    message: “severity” is not a setting moneypath knows, so it is ignored.
+  - level: error
+    path: shocks.0.name
+    where: Shock 1
+    message: The shock needs a name.
+  - level: error
+    path: shocks.2.name
+    where: Shock “Twice”
+    message: Another shock is already named “Twice”. Give each shock its own name.
+  - level: error
+    path: shocks.2.effects
+    where: Shock “Twice”
+    message: The shock needs at least one effect.
+  - level: error
+    path: shocks.3.effects
+    where: Shock “No effects”
+    message: The shock needs at least one effect.
+  - level: error
+    path: shocks.4.startDate
+    where: Shock “Bad start”
+    message: The start month, “soon”, is not a month. Write the year and the month, like 2030-01.
+  - level: error
+    path: shocks.5.effects.0.kind
+    where: Shock “Kinds”, effect 1
+    message: The effect needs a kind.
+  - level: error
+    path: shocks.5.effects.1.kind
+    where: Shock “Kinds”, effect 2
+    message: “inflation” is not a kind of effect. Use events, cost, marketFall or returns.
+  - level: error
+    path: shocks.6.effects.0.events
+    where: Shock “Events”, effect 1
+    message: List at least one event, or one investment whose contributions change.
+  - level: error
+    path: shocks.6.effects.0.percent
+    where: Shock “Events”, effect 1
+    message: The percent is required.
+  - level: error
+    path: shocks.6.effects.1.events
+    where: Shock “Events”, effect 2
+    message: List at least one event, or one investment whose contributions change.
+  - level: error
+    path: shocks.6.effects.1.percent
+    where: Shock “Events”, effect 2
+    message: The percent must be -100 or more.
+  - level: error
+    path: shocks.6.effects.1.months
+    where: Shock “Events”, effect 2
+    message: The number of months must be 1 or more.
+  - level: error
+    path: shocks.6.effects.2.events.1
+    where: Shock “Events”, effect 3, event “Salary”
+    message: “Salary” is already listed.
+  - level: error
+    path: shocks.6.effects.2.events.3
+    where: Shock “Events”, effect 3, event “Salry”
+    message: No event in the plan is named “Salry”.
+  - level: error
+    path: shocks.6.effects.2.contributions.1
+    where: Shock “Events”, effect 3, contribution “Nope”
+    message: No investment in the plan is named “Nope”.
+  - level: error
+    path: shocks.7.effects.0.amount
+    where: Shock “Costs”, effect 1
+    message: The amount is required.
+  - level: error
+    path: shocks.7.effects.1.amount
+    where: Shock “Costs”, effect 2
+    message: The amount must be less than 0, since a cost takes money away.
+  - level: error
+    path: shocks.7.effects.1.growth
+    where: Shock “Costs”, effect 2
+    message: Growth must be fixed, inflation or a yearly rate in percent, such as 3.
+  - level: warning
+    path: shocks.7.effects.2.growth
+    where: Shock “Costs”, effect 3
+    message: This follows the plan’s inflation rate, which is 0, so it stays the same.
+  - level: error
+    path: shocks.7.effects.2.months
+    where: Shock “Costs”, effect 3
+    message: The number of months must be 1 or more.
+  - level: error
+    path: shocks.8.effects.0.drop
+    where: Shock “Falls”, effect 1
+    message: The drop is required.
+  - level: error
+    path: shocks.8.effects.1.investments
+    where: Shock “Falls”, effect 2
+    message: List at least one investment, or leave the list out to fall on every investment.
+  - level: error
+    path: shocks.8.effects.1.drop
+    where: Shock “Falls”, effect 2
+    message: The drop must be more than 0 and at most 100.
+  - level: warning
+    path: shocks.8.effects.1.months
+    where: Shock “Falls”, effect 2
+    message: A market fall happens in one month, so this has no effect.
+  - level: error
+    path: shocks.8.effects.2.investments.0
+    where: Shock “Falls”, effect 3, investment “Brokerage”
+    message: Another market fall in this shock already falls on “Brokerage”.
+  - level: error
+    path: shocks.8.effects.2.assets.1
+    where: Shock “Falls”, effect 3, asset “Hous”
+    message: No asset in the plan is named “Hous”.
+  - level: error
+    path: shocks.8.effects.2.drop
+    where: Shock “Falls”, effect 3
+    message: The drop must be more than 0 and at most 100.
+  - level: error
+    path: shocks.9.effects.0.annualReturnRate
+    where: Shock “Returns”, effect 1
+    message: The annual return rate is required.
+  - level: error
+    path: shocks.9.effects.0.months
+    where: Shock “Returns”, effect 1
+    message: The number of months is required.
+  - level: error
+    path: shocks.9.effects.1
+    where: Shock “Returns”, effect 2
+    message: Another returns change in this shock already sets the rate of an investment this one reaches. List the investments, so that each is set once.
+  - level: error
+    path: shocks.9.effects.2.investments.0
+    where: Shock “Returns”, effect 3, investment “Brokerage”
+    message: Another returns change in this shock already sets the rate of “Brokerage”.
+  - level: error
+    path: shocks.9.effects.2.investments.1
+    where: Shock “Returns”, effect 3, investment “Brokerage”
+    message: “Brokerage” is already listed.
+  - level: warning
+    path: shocks.9.effects.2.percent
+    where: Shock “Returns”, effect 3
+    message: A returns change does not use a percent, so this has no effect.
+  - level: error
+    path: shocks.10.effects.1.events.1
+    where: Shock “Twice in one shock”, effect 2, event “Salary”
+    message: Another events change in this shock already changes “Salary”.
+  - level: error
+    path: shocks.10.effects.1.contributions.0
+    where: Shock “Twice in one shock”, effect 2, contribution “Brokerage”
+    message: Another events change in this shock already changes the contributions to “Brokerage”.
+  - level: warning
+    path: shocks.11.startDate
+    where: Shock “Too late”
+    message: This starts after the simulation ends (2030-12), so the shock changes nothing.
+  - level: warning
+    path: shocks.12.startDate
+    where: Shock “Too early”
+    message: This starts before the simulation does (2025-01), so its months before then are left out, and a market fall in it does not happen.
+  - level: warning
+    path: shocks.13.effects.0.events
+    where: Shock “Unused keys”, effect 1
+    message: A cost does not use events, so this has no effect.
+  - level: warning
+    path: shocks.13.effects.0.drop
+    where: Shock “Unused keys”, effect 1
+    message: A cost does not use a drop, so this has no effect.
+  - level: warning
+    path: shocks.13.effects.1.growth
+    where: Shock “Unused keys”, effect 2
+    message: An events change does not use growth, so this has no effect.
+  - level: warning
+    path: shocks.13.effects.1.annualReturnRate
+    where: Shock “Unused keys”, effect 2
+    message: An events change does not use an annual return rate, so this has no effect.
