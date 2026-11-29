@@ -68,10 +68,10 @@ export function Shocks({ results, scenario, effectCounts = [], todaysDollars = f
         <p>
           {scenarioName} as it is, and again with each shock of the plan laid over it. The guardrails are the same on
           every row, and nothing here changes the plan.
+          {todaysDollars && changesInflation
+            ? ' In today’s dollars, a shock with an inflation change is read at its own prices, not the plan’s.'
+            : null}
         </p>
-        {todaysDollars && changesInflation ? (
-          <p>In today’s dollars, a shock with an inflation change is read at its own prices, not the plan’s.</p>
-        ) : null}
       </div>
       <div class="figures__wrap">
         <table class="figures-table guardrails-table shocks-table" role="table">
