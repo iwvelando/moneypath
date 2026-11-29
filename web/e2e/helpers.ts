@@ -12,7 +12,7 @@ export async function openApp(page: Page): Promise<void> {
 export async function runForecast(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Run Forecast' }).first().click();
   await expect(page.getByRole('tab', { name: 'Results' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('.chart__svg')).toBeVisible();
+  await expect(page.locator('.chart__svg').first()).toBeVisible();
 }
 
 /** Collects anything the browser reports as broken while a test runs. */
@@ -46,6 +46,9 @@ export async function uploadChoices(page: Page): Promise<void> {
   });
   await expect(page.getByRole('heading', { name: 'Housing', exact: true })).toBeVisible();
 }
+
+/** The R09.1 evidence plan, with five shocks, as the repository ships it. */
+export const SHOCKS_EXAMPLE = '../examples/shocks.yaml';
 
 /** The plan the earliest-loan-start fixture pins, whose answers were derived by hand. */
 export const EARLIEST_LOAN_PLAN = '../testdata/conformance/earliest-loan-start/config.yaml';

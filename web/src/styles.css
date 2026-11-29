@@ -3379,3 +3379,38 @@ p.target-note {
   color: var(--text-muted);
   font-size: 0.86rem;
 }
+
+/* Shocks: each scenario's table and difference, the overview's table, and
+   the effects of a shock in the editor. */
+.shocks {
+  margin-bottom: 28px;
+}
+
+.shocks__note {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+
+.shock-effects {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.shock-effect__fields {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin: 0;
+  padding: 12px 14px 4px;
+  min-width: 0;
+}
+
+.shock-effect__legend {
+  padding: 0 6px;
+  font-weight: 600;
+}

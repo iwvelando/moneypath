@@ -11,6 +11,7 @@ import { ENTRY_KINDS, SET_FIELDS } from '../config/choices';
 import {
   emptyAsset,
   emptyChoice,
+  emptyEffect,
   emptyEvent,
   emptyGuardrail,
   emptyInvestment,
@@ -18,11 +19,13 @@ import {
   emptyOptimize,
   emptyOption,
   emptyScenario,
+  emptyShock,
   emptySimulation,
   type AssetModel,
   type ChoiceModel,
   type CommonModel,
   type ConfigModel,
+  type EffectModel,
   type EntryKind,
   type EventModel,
   type GuardrailModel,
@@ -30,6 +33,7 @@ import {
   type LoanModel,
   type OptionModel,
   type ScenarioModel,
+  type ShockModel,
   type TargetRef,
 } from '../config/types';
 import { refreshIds } from '../config/serialize';
@@ -89,6 +93,7 @@ function looksLikeConfig(value: unknown): value is ConfigModel {
   if (!listsAreArrays(candidate.common, SECTION_LISTS)) return false;
   if (candidate.choices !== undefined && !Array.isArray(candidate.choices)) return false;
   if (candidate.guardrails !== undefined && !Array.isArray(candidate.guardrails)) return false;
+  if (candidate.shocks !== undefined && !Array.isArray(candidate.shocks)) return false;
   if (!Array.isArray(candidate.scenarios)) return false;
   return candidate.scenarios.every((scenario) => listsAreArrays(scenario, SECTION_LISTS));
 }
@@ -182,6 +187,12 @@ function withModelDefaults(saved: ConfigModel): ConfigModel {
     guardrails: ((saved as Saved<ConfigModel>).guardrails ?? []).map((guardrail: Saved<GuardrailModel>) => ({
       ...emptyGuardrail(),
       ...guardrail,
+    })),
+    // A draft saved before shocks existed is a plan with none.
+    shocks: ((saved as Saved<ConfigModel>).shocks ?? []).map((shock: Saved<ShockModel>) => ({
+      ...emptyShock(),
+      ...shock,
+      effects: (shock.effects ?? []).map((effect: Saved<EffectModel>) => ({ ...emptyEffect(), ...effect })),
     })),
     common: withSectionDefaults(saved.common),
     // A draft saved before choices existed is a plan with none.

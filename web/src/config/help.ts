@@ -119,6 +119,64 @@ export const HELP = {
     'Take it away to tidy the plan.',
   ),
 
+  /* shocks */
+  shockName:
+    'Required, and must be unique among shocks. It labels this shock’s results in every scenario.',
+  shockStartDate: tiered(
+    'Optional. The month every effect of this shock begins. Defaults to the simulation start month.',
+    'Each effect lasts its number of months from here, this month included. Months outside the simulation are left out, and a market fall before the start does not happen. Change this one month to ask the same question of another time.',
+  ),
+  effectKind: tiered(
+    'What this effect changes, from the shock’s start month.',
+    'An events change moves named income, spending and contributions by a percent. A cost is an expense of its own. A market fall takes a percent off investments, and assets you tick, in one month. A returns change gives investments another rate for a while. A shock changes no guardrail and is not optimized: each scenario runs as it is, with the optimizer’s values, and then with the shock.',
+  ),
+  effectEvents: tiered(
+    'The events that change. Each scenario changes the ones it has by these names.',
+    'Names come from the baseline, the options and every scenario. A scenario with none of the ticked events or investments is not changed, and its results say the effect names nothing on it.',
+  ),
+  effectContributions: tiered(
+    'The investments whose contributions change by the same percent.',
+    'With a lost job, tick the accounts your pay contributes to. A contribution paid from cash that stops takes nothing from cash.',
+  ),
+  effectPercent: tiered(
+    'How much more the ticked entries move: -100 stops them, -50 halves them, 25 adds a quarter.',
+    'It applies to every occurrence in the effect’s months, after the entry’s own growth. It must be -100 or more.',
+  ),
+  effectMonths: tiered(
+    'Required. How many months this lasts, from the shock’s start month.',
+    'A whole number, 1 or more. Months after the simulation ends are left out.',
+  ),
+  costAmount: tiered(
+    'Required. What the cost takes in each month it lasts, as a negative amount after tax.',
+    'It counts as an expense event of the same amount would. It must be less than 0.',
+  ),
+  costGrowth: tiered(
+    'How the amount changes each year: it stays the same, follows inflation, or grows at its own rate.',
+    'Write the amount in the start month’s prices. It steps on the anniversaries of the plan’s start, counted from the plan’s start, not the shock’s. Growth rates are yearly changes, not APRs.',
+  ),
+  costMonths: tiered('Optional. How many months the cost lasts. Defaults to 1, a one-off.', 'A whole number, 1 or more.'),
+  fallDrop: tiered(
+    'Required. The percent of value lost in the shock’s start month: more than 0, at most 100.',
+    'The fall comes after that month’s growth and before its contributions, and it is not taxed. Investments then grow from the lower value. A ticked asset is worth that much less from then on, so a later sale gets less. An asset bought later is bought at its value as written.',
+  ),
+  fallInvestments: tiered(
+    'The investments that fall. Leave every box unticked for every investment a scenario has.',
+    'A fall on an investment that funds loan payoffs can delay a payoff that waits for enough savings.',
+  ),
+  fallAssets: tiered('The assets that fall too. None fall unless ticked.', 'Only an asset held in the shock’s start month falls.'),
+  returnsRate: tiered(
+    'Required. The yearly rate the investments earn instead of their own while this lasts. It may be negative.',
+    'It is an APR, like an investment’s own rate: a twelfth applies each month. It is nominal, so inflation is not taken off it. Tax rates stay as they are.',
+  ),
+  returnsInvestments: tiered(
+    'The investments that earn this rate. Leave every box unticked for every investment a scenario has.',
+    'Each ticked investment earns it in place of its own rate in every month this lasts.',
+  ),
+  effectUnused: tiered(
+    'This setting from the plan you loaded has no effect, because this kind of effect does not use it.',
+    'Take it away to tidy the plan.',
+  ),
+
   /* scenario */
   scenarioName:
     'Required, and must be unique among scenarios. It labels the scenario in results, notes and CSV columns.',

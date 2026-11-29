@@ -1,0 +1,137 @@
+# moneypath example: shocks (format v2)
+#
+# Forty years of a plan that retires in 2041, and what could go wrong with it.
+# Each shock is laid over every scenario on its own: the results show each
+# scenario as it is, and again with each shock, and which guardrails break.
+# A shock changes nothing else the plan reports.
+# Field-by-field reference: spec/03-config-v2.md, "Shocks".
+version: 2
+
+simulation:
+  startDate: 2026-01
+  endDate: 2065-12
+  startingCash: 40000.00
+  cashInterestRate: 3.0
+  inflationRate: 3.0
+
+# The yardstick every shock is measured by.
+guardrails:
+  - name: Cushion
+    kind: cashFloor
+    amount: 20000.00
+    growth: inflation
+  - name: 401k lasts
+    kind: lasts
+    investments: [401k]
+  - name: Mortgage gone by retirement
+    kind: debtFree
+    startDate: 2041-01
+    loans: [Mortgage]
+
+shocks:
+  # Pay stops for a year, and so do the contributions it pays for.
+  # A percent of -100 stops what is listed; -50 would halve it.
+  - name: Lose my job
+    startDate: 2030-01
+    effects:
+      - kind: events
+        events: [Salary]
+        contributions: [401k, Brokerage]
+        percent: -100
+        months: 12
+
+  # The markets fall by a third just as withdrawals begin. A fall happens in
+  # its start month, after that month's growth; every investment falls unless
+  # some are listed, and the house only because it is listed.
+  - name: Crash at retirement
+    startDate: 2041-01
+    effects:
+      - kind: marketFall
+        drop: 35
+        assets: [House]
+
+  # Five years without growth from retirement, a slower kind of loss.
+  - name: Five flat years
+    startDate: 2041-01
+    effects:
+      - kind: returns
+        annualReturnRate: 0
+        months: 60
+
+  # A one-off bill. Its amount is in the start month's prices, and with
+  # growth: inflation it is that much more in 2034.
+  - name: New roof
+    startDate: 2034-06
+    effects:
+      - kind: cost
+        amount: -40000.00
+        growth: inflation
+
+  # Several things at once: one shock with several effects, all from its
+  # start month.
+  - name: Recession before retiring
+    startDate: 2040-01
+    effects:
+      - kind: marketFall
+        drop: 35
+      - kind: events
+        events: [Salary]
+        contributions: [401k, Brokerage]
+        percent: -100
+        months: 9
+      - kind: returns
+        annualReturnRate: 0
+        months: 24
+
+common:
+  events:
+    - name: Salary
+      amount: 7800.00
+      growth: 3.5
+      endDate: 2040-12
+    - name: Living costs
+      amount: -4300.00
+      growth: inflation
+    - name: Social Security
+      amount: 2600.00
+      growth: inflation
+      startDate: 2047-01
+  loans:
+    - name: Mortgage
+      asset: House
+      principal: 360000.00
+      interestRate: 5.5
+      term: 300
+      startDate: 2014-01
+      escrow: 550.00
+      escrowGrowth: inflation
+  investments:
+    - name: 401k
+      startingValue: 420000.00
+      annualReturnRate: 6.5
+      withdrawalTaxRate: 15.0
+      contributions:
+        - amount: 1800.00
+          growth: 3.5
+          endDate: 2040-12
+      withdrawals:
+        - amount: 4200.00
+          growth: inflation
+          startDate: 2041-01
+    - name: Brokerage
+      startingValue: 60000.00
+      annualReturnRate: 6.0
+      taxRate: 10.0
+      withdrawalTaxRate: 15.0
+      contributionsFromCash: true
+      fundLoanPayoffs: true
+      contributions:
+        - amount: 600.00
+          endDate: 2040-12
+  assets:
+    - name: House
+      value: 520000.00
+      appreciation: inflation
+
+scenarios:
+  - name: as planned

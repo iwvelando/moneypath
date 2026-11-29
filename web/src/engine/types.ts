@@ -70,12 +70,35 @@ export interface GuardrailResult {
   owed?: number;
 }
 
+/** A shocked path less its scenario, month by month; index-aligned with `rows`. */
+export interface ShockSeries {
+  difference: number[];
+}
+
+/**
+ * One shock laid over one scenario, decided by the engine. `unreached` lists,
+ * by position, the shock's effects that reach nothing on this path; absent
+ * when every effect reaches something.
+ */
+export interface ShockResult {
+  name: string;
+  keyFigures: KeyFigureMetrics;
+  /** In the plan's order; absent when the plan has no guardrails. */
+  guardrails?: GuardrailResult[] | null;
+  cash: ShockSeries;
+  total: ShockSeries;
+  netWorth: ShockSeries;
+  unreached?: number[] | null;
+}
+
 export interface ScenarioMetrics {
   keyFigures?: KeyFigureMetrics | null;
   /** In the plan's order; absent when the plan has no guardrails. */
   guardrails?: GuardrailResult[] | null;
   emergencyFund?: EmergencyFundMetrics | null;
   optimizations?: OptimizationSummary[] | null;
+  /** One per shock of the plan, in its order; absent when the plan has none. */
+  shocks?: ShockResult[] | null;
 }
 
 /** A month in which the lead changes hands; `leader` indexes `scenarios`. */

@@ -3,6 +3,8 @@ package app
 import (
 	"encoding/json"
 	"math"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -200,4 +202,24 @@ func mustJSON(t *testing.T, v any) string {
 		t.Fatal(err)
 	}
 	return string(b)
+}
+
+// examples/shocks.yaml is a sound plan: it loads without a warning, and its
+// one scenario reports every shock, the job loss breaking the cushion.
+func TestTheShocksExampleRuns(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "examples", "shocks.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := forecastWith(t, string(data), ForecastInput{})
+	if len(f.Warnings) != 0 {
+		t.Errorf("warnings: %v", f.Warnings)
+	}
+	shocks := f.Result.Scenarios[0].Shocks
+	if len(shocks) != 5 {
+		t.Fatalf("%d shocks, want 5", len(shocks))
+	}
+	if g := shocks[0].Path.Guardrails[0]; g.Name != "Cushion" || g.Result != "breaks" || g.FirstBreach.String() != "2030-06" {
+		t.Errorf("Lose my job: %+v, want Cushion to break from 2030-06", g)
+	}
 }

@@ -89,7 +89,7 @@ function monthsKept(text: string) {
   );
 }
 
-function OutcomeText({ result, index }: { result: GuardrailResult; index: number }) {
+export function OutcomeText({ result, index }: { result: GuardrailResult; index: number }) {
   // A list of some of the plan's guardrails finds each by its unique name.
   const definitions = useContext(RunGuardrails);
   const at = definitions[index];

@@ -108,6 +108,26 @@ The app covers, at a coarse grain:
   cannot offer, from an uploaded plan, is shown as written with the engine's error,
   and names or an amount its kind does not use are shown with their warning and a way
   to take them away; nothing is dropped in silence.
+- **Shocks** (chapter 03, "Shocks") — a section of the plan's shocks, after the
+  guardrails, each an entry like any other. A new shock has a name, an optional start
+  month ("Simulation start" when blank) and one effect, an events change, with nothing
+  entered. "Add effect" adds another, and each effect can be removed. An effect's kind
+  is a dropdown of "Events change", "Cost", "Market fall" and "Returns change", and
+  the effect shows the fields its kind uses: for an events change, the plan's events
+  and the investments whose contributions change, as checkboxes, a "Change" in
+  percent, which may be negative, and its months; for a cost, its amount, growth and
+  optional months; for a market fall, its drop and the investments and assets it
+  falls on, as checkboxes, every investment when none is ticked and no asset unless
+  ticked; for a returns change, its rate, its months and the investments it reaches,
+  every investment when none is ticked. The checkboxes offer each name written
+  anywhere in the plan, once, as a guardrail's do. Collapsed, a shock lists its
+  effects' kinds and its start month. A kind the editor cannot offer is shown as
+  written with its error, and settings the kind does not use, such as those left
+  after its kind changed, are shown with their warning and a way to take them away.
+  A problem with an effect as a whole is shown at the top of the effect. The help
+  says that a fall comes after the month's growth, that effects run from the start
+  month, that a returns change is an APR, that a cost's growth counts from the plan's
+  start, and that a shock changes no guardrail and is not optimized.
 - **Choices** (chapter 03, "Choices") — each choice is a section holding its options.
   An option is an entry like any other: collapsed, it says what it adds, changes and
   removes and which scenarios pick it, so its reach is known before it is edited. Open,
@@ -222,6 +242,18 @@ The app covers, at a coarse grain:
   explained beside the button that asked it. Like the flip, it describes the plan as it
   was run, works for a plan with one scenario, is left out when the path has nothing
   to move, and changes nothing in the plan.
+  When the plan has shocks, a scenario's own view has a **Shocks** table under its
+  summary: the scenario as it is first, then a row per shock, with the lowest cash and
+  its month, the ending total, the ending net worth when the path owes or holds
+  something, and a column per guardrail worded as the Guardrails table words them. A
+  shock whose effects name nothing on the path says so under its name ("Effect 2
+  names nothing on this path"). Beneath it, a dropdown chooses a shock, the first at
+  first, and a chart draws its difference from the scenario over time for cash,
+  total and net worth when the path has a balance, with the difference chart's month
+  readout and no break-even months. The comparison of scenarios ends with a second
+  Shocks table, a row per scenario and a column per shock, that says which guardrails
+  each shock breaks there or that none does. The CSV carries no shock. A plan without
+  shocks shows none of this.
   Editing the config
   marks all of these as describing an earlier version of the plan; they stay readable,
   being the baseline the next run will be compared against.
@@ -231,7 +263,7 @@ The app covers, at a coarse grain:
   plan's start month's prices (chapter 04 §12). The second names that month ("Today's
   dollars (June 2026)") unless it is the current month. The choice switches every
   amount on the results page, the tabs' sparklines, the chart, the table, the key figures,
-  guardrails, optimizer figures, the comparison, the flip and the earliest month, to the
+  guardrails, optimizer figures, shocks, the comparison, the flip and the earliest month, to the
   engine's second set. Months, results and notes stay as they are. A flip or an
   earliest-month answer already shown keeps its question and switches with the rest.
   The choice lasts across runs while the page is open and is not saved with the plan.
@@ -253,7 +285,7 @@ beside its fields. This introduction stays pinned below the navigation bar while
 its section scrolls, then leaves with the section. On smaller screens introductions
 stack above the fields and scroll normally to preserve working space. A pinned
 navigation and run bar stays reachable while the plan scrolls. A “Jump to section”
-dropdown includes Simulation, Guardrails, Baseline, Choices, and Scenarios, with individual choices
+dropdown includes Simulation, Guardrails, Shocks, Baseline, Choices, and Scenarios, with individual choices
 nested beneath Choices and individual scenarios beneath Scenarios. The destinations have no active-section highlight. An optimizer
 status button shows only On or Off and opens its enable switch and event jump list, or setup guidance when the list
 is empty. Only one panel opens at a time; Escape closes it and returns focus to its trigger.

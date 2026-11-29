@@ -219,6 +219,30 @@ describe('editor state persistence', () => {
     expect(decodeEditorState(JSON.stringify(draft)).source).toBe('starter');
   });
 
+  it('restores a draft saved before shocks existed as a plan with none', () => {
+    const outcome = decodeEditorState(JSON.stringify(sparseDraft()));
+    expect(outcome.source).toBe('restored');
+    expect(outcome.config.shocks).toEqual([]);
+    expect(toConfigDocument(outcome.config)).not.toHaveProperty('shocks');
+  });
+
+  it('restores shocks, backfilling what a saved shock and effect predate', () => {
+    const draft = sparseDraft() as { version: number; config: Record<string, unknown> };
+    draft.config['shocks'] = [{ id: 's0', name: 'Job', effects: [{ id: 'e0', kind: 'events', percent: -100 }] }, { id: 's1' }];
+    const outcome = decodeEditorState(JSON.stringify(draft));
+    expect(outcome.source).toBe('restored');
+    expect(outcome.config.shocks).toMatchObject([
+      { name: 'Job', startDate: '', effects: [{ kind: 'events', percent: -100, events: null, months: null, growth: { mode: 'fixed' } }] },
+      { name: '', startDate: '', effects: [] },
+    ]);
+  });
+
+  it('falls back when the saved shocks are not a list', () => {
+    const draft = sparseDraft() as { version: number; config: Record<string, unknown> };
+    draft.config['shocks'] = { name: 'Job' };
+    expect(decodeEditorState(JSON.stringify(draft)).source).toBe('starter');
+  });
+
   describe('choices', () => {
     // vitest runs from web/.
     const withChoices = () =>

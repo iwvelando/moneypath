@@ -13,6 +13,7 @@ import {
   type ChoiceModel,
   type CommonModel,
   type ConfigModel,
+  type EffectModel,
   type EntryKind,
   type EventKind,
   type EventModel,
@@ -24,9 +25,11 @@ import {
   type OptimizeModel,
   type OptionModel,
   type ScenarioModel,
+  type ShockModel,
   type TargetRef,
   emptyAsset,
   emptyChoice,
+  emptyEffect,
   emptyEvent,
   emptyGrowth,
   emptyGuardrail,
@@ -34,7 +37,9 @@ import {
   emptyLoan,
   emptyOption,
   emptyScenario,
+  emptyShock,
   cloneGuardrail,
+  cloneShock,
   newId,
 } from './types';
 
@@ -184,6 +189,30 @@ export function serializeGuardrail(guardrail: GuardrailModel): JsonObject {
   return out;
 }
 
+export function serializeEffect(effect: EffectModel): JsonObject {
+  const out: JsonObject = {};
+  put(out, 'kind', effect.kind.trim());
+  for (const key of ['events', 'contributions', 'investments', 'assets'] as const) {
+    const names = effect[key];
+    if (names !== null) out[key] = [...names];
+  }
+  put(out, 'percent', effect.percent);
+  put(out, 'amount', effect.amount);
+  put(out, 'growth', serializeGrowth(effect.growth));
+  put(out, 'drop', effect.drop);
+  put(out, 'annualReturnRate', effect.annualReturnRate);
+  put(out, 'months', effect.months);
+  return out;
+}
+
+export function serializeShock(shock: ShockModel): JsonObject {
+  const out: JsonObject = {};
+  put(out, 'name', shock.name.trim());
+  put(out, 'startDate', shock.startDate.trim());
+  out['effects'] = shock.effects.map(serializeEffect);
+  return out;
+}
+
 /** The fields an option changes, with an emptied field written as null: taken away. */
 function serializeSet(kind: EntryKind, set: object): JsonObject {
   const values = set as Record<string, unknown>;
@@ -269,6 +298,7 @@ export function toConfigDocument(model: ConfigModel): JsonObject {
   }
 
   if (model.guardrails.length > 0) doc['guardrails'] = model.guardrails.map(serializeGuardrail);
+  if (model.shocks.length > 0) doc['shocks'] = model.shocks.map(serializeShock);
 
   const common: JsonObject = {};
   if (model.common.events.length > 0) {
@@ -457,6 +487,32 @@ export function parseGuardrail(value: unknown): GuardrailModel {
   return guardrail;
 }
 
+export function parseEffect(value: unknown): EffectModel {
+  const effect = emptyEffect();
+  if (!isObject(value)) return effect;
+  effect.kind = readString(value['kind']);
+  effect.events = readNames(value['events']);
+  effect.contributions = readNames(value['contributions']);
+  effect.investments = readNames(value['investments']);
+  effect.assets = readNames(value['assets']);
+  effect.percent = readNumber(value['percent']);
+  effect.amount = readNumber(value['amount']);
+  effect.growth = parseGrowth(value['growth']);
+  effect.drop = readNumber(value['drop']);
+  effect.annualReturnRate = readNumber(value['annualReturnRate']);
+  effect.months = readNumber(value['months']);
+  return effect;
+}
+
+export function parseShock(value: unknown): ShockModel {
+  const shock = emptyShock();
+  if (!isObject(value)) return shock;
+  shock.name = readString(value['name']);
+  shock.startDate = readString(value['startDate']);
+  shock.effects = readArray(value['effects']).map(parseEffect);
+  return shock;
+}
+
 function parseCommon(value: unknown): CommonModel {
   if (!isObject(value)) return { events: [], loans: [], investments: [], assets: [] };
   return {
@@ -569,6 +625,7 @@ export function fromConfigDocument(value: unknown): ConfigModel {
       emergencyFundMonths: readNumber(recommendations['emergencyFundMonths']),
     },
     guardrails: readArray(doc['guardrails']).map(parseGuardrail),
+    shocks: readArray(doc['shocks']).map(parseShock),
     common: parseCommon(doc['common']),
     choices,
     scenarios: scenarios.length > 0 ? scenarios : [emptyScenario('scenario 1', choices)],
@@ -664,6 +721,7 @@ export function refreshIds(model: ConfigModel): ConfigModel {
   return {
     simulation: { ...model.simulation },
     guardrails: model.guardrails.map(cloneGuardrail),
+    shocks: model.shocks.map(cloneShock),
     common,
     choices,
     scenarios: model.scenarios.map((s) => {

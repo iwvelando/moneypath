@@ -8,6 +8,7 @@ import { extentOf, segments, valueScale, type Series } from './chartScale';
 import { GuardrailTable } from './Guardrails';
 import { runHasBalance } from './balance';
 import { KeyFigures } from './KeyFigures';
+import { ShockOverview } from './Shocks';
 import { SCENARIO_COLORS, ScenarioSample, styleOf } from './scenarioStyle';
 
 // No end-of-line labels here: the legend carries each scenario's value. The
@@ -81,6 +82,7 @@ export function Comparison({ results, onOpenScenario }: ComparisonProps) {
         pathLabel="Scenario"
         paths={results.scenarios.map((name, i) => ({ name, scenario: i, guardrails: results.metrics[i]?.guardrails }))}
       />
+      <ShockOverview results={results} />
     </div>
   );
 }

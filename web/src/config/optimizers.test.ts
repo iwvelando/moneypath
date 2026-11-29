@@ -26,7 +26,7 @@ function event(name: string, field?: OptimizeField): EventModel {
 }
 
 function config(scenarios: ScenarioModel[], commonEvents: EventModel[] = []): ConfigModel {
-  return { simulation, guardrails: [], common: { events: commonEvents, loans: [], investments: [], assets: [] }, choices: [], scenarios };
+  return { simulation, guardrails: [], shocks: [], common: { events: commonEvents, loans: [], investments: [], assets: [] }, choices: [], scenarios };
 }
 
 describe('findOptimizers', () => {
