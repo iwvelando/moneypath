@@ -17,6 +17,9 @@ type ShockResult struct {
 	// Unreached lists, in order, the positions of the shock's effects that
 	// reach nothing on the path; nil when every effect reaches something.
 	Unreached []int
+	// prices is the shock's extra price level, which the path reads today's
+	// dollars at; nil when it has no inflation effect.
+	prices *priceShock
 }
 
 // scaled is an events effect as it changes one event or one investment's
@@ -36,6 +39,8 @@ type overlay struct {
 	costs  []*config.Effect
 	assets map[*config.Asset]float64 // the drop, in percent
 	invs   map[*config.Investment]*invShock
+	// prices is the shock's inflation effect; nil for none.
+	prices *priceShock
 }
 
 // invShock is what a shock does to one investment.
@@ -52,8 +57,9 @@ type invShock struct {
 }
 
 // newOverlay reaches a shock's effects to the entries of a path with the two
-// resolved lists own and shared, and lists the effects that reach nothing.
-func newOverlay(sh *config.Shock, own, shared config.Section) (*overlay, []int) {
+// resolved lists own and shared, in a plan that starts at start with the
+// inflation rate planRate, and lists the effects that reach nothing.
+func newOverlay(sh *config.Shock, own, shared config.Section, start config.Month, planRate float64) (*overlay, []int) {
 	ov := &overlay{
 		start:  sh.ResolvedStart,
 		events: map[*config.Event]scaled{},
@@ -119,6 +125,9 @@ func newOverlay(sh *config.Shock, own, shared config.Section) (*overlay, []int) 
 					reached = true
 				}
 			}
+		case config.EffectInflation:
+			ov.prices = newPriceShock(e, sh.ResolvedStart, start, planRate)
+			reached = true
 		}
 		if !reached {
 			unreached = append(unreached, j)
@@ -137,6 +146,14 @@ func (ov *overlay) event(ev *config.Event, m config.Month, amount float64) float
 		return amount * s.factor
 	}
 	return amount
+}
+
+// priceLevel is the shock's inflation effect; nil for none.
+func (ov *overlay) priceLevel() *priceShock {
+	if ov == nil {
+		return nil
+	}
+	return ov.prices
 }
 
 // startOr0 is the shock's start month, or 0 for none.
@@ -173,11 +190,12 @@ func (ov *overlay) assetFall(a *config.Asset, start, end config.Month) (drop flo
 func shockScenario(cfg *config.Config, sc *config.Scenario) []*ShockResult {
 	out := make([]*ShockResult, len(cfg.Shocks))
 	for i, sh := range cfg.Shocks {
-		ov, unreached := newOverlay(sh, sc.Resolved, sc.ResolvedShared)
+		start := cfg.Simulation.ResolvedStart
+		ov, unreached := newOverlay(sh, sc.Resolved, sc.ResolvedShared, start, cfg.Simulation.InflationRate)
 		path := simulateScenario(cfg, sc, 0, ov)
 		path.Notes = nil
-		path.Guardrails = EvaluateGuardrails(cfg.Guardrails, cfg.Simulation.ResolvedStart, path)
-		out[i] = &ShockResult{Name: sh.Name, Path: path, Unreached: unreached}
+		path.Guardrails = evaluateGuardrails(cfg.Guardrails, start, path, ov.prices)
+		out[i] = &ShockResult{Name: sh.Name, Path: path, Unreached: unreached, prices: ov.prices}
 	}
 	return out
 }

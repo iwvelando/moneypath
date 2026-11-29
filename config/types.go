@@ -78,6 +78,7 @@ const (
 	EffectCost       = "cost"
 	EffectMarketFall = "marketFall"
 	EffectReturns    = "returns"
+	EffectInflation  = "inflation"
 )
 
 // Shock is something that could happen to the plan, laid over every active
@@ -105,6 +106,7 @@ type Effect struct {
 	Growth           Growth   `yaml:"growth,omitempty"`
 	Drop             *float64 `yaml:"drop,omitempty"`
 	AnnualReturnRate *float64 `yaml:"annualReturnRate,omitempty"`
+	InflationRate    *float64 `yaml:"inflationRate,omitempty"`
 	Months           *int     `yaml:"months,omitempty"`
 
 	// ResolvedMonths is how many months the effect is active: months, or 1

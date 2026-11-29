@@ -13,6 +13,9 @@ type Deflator struct {
 	start config.Month
 	// year is a year's inflation, 1 + i/100, and month its twelfth root.
 	year, month float64
+	// prices is a shocked path's extra price level, which it is read at as
+	// well; nil for the scenario's own (§12, §13).
+	prices *priceShock
 }
 
 // NewDeflator is the deflator of a plan starting in start at a yearly
@@ -52,7 +55,17 @@ func (d *Deflator) At(m config.Month) float64 {
 	for range j {
 		months *= d.month
 	}
+	if d.prices != nil {
+		return years * months * d.prices.At(m)
+	}
 	return years * months
+}
+
+// shocked is the deflator of a shocked path, read at D(m) · E(m) (§12).
+func (d *Deflator) shocked(prices *priceShock) *Deflator {
+	out := *d
+	out.prices = prices
+	return &out
 }
 
 // series divides each month of a series whose index i is month start+i.
@@ -94,12 +107,13 @@ func (d *Deflator) Path(sr *ScenarioResult) *ScenarioResult {
 	for _, o := range sr.Optimizations {
 		out.Optimizations = append(out.Optimizations, d.Optimization(o))
 	}
-	// A shocked path is converted as its scenario is (§12, §13).
+	// A shocked path is converted as its scenario is, at its own prices
+	// (§12, §13).
 	if sr.Shocks != nil {
 		out.Shocks = make([]*ShockResult, len(sr.Shocks))
 		for i, sh := range sr.Shocks {
 			converted := *sh
-			converted.Path = d.Path(sh.Path)
+			converted.Path = d.shocked(sh.prices).Path(sh.Path)
 			out.Shocks[i] = &converted
 		}
 	}

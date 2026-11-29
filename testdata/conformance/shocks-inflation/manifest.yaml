@@ -1,0 +1,70 @@
+description: >
+  Inflation shocks over a plan at 3 %. Every amount that follows inflation
+  follows the shocked prices on the plan's anniversaries (living costs, the
+  savings contribution and withdrawal, escrow, the cushion's floor, a shock's
+  cost), the house and the boat drift with them month by month, and the
+  salary (its own 3 %) and the loan's payment do not. "Surge" is 9 % for 18
+  months from 2026-07: prices are unchanged through 2026, sqrt(e) higher at
+  the 2027-01 anniversary and e·sqrt(e) higher from 2028-01, with
+  e = 1.09/1.03. Cash falls by 130.00 a month in 2027 and the cushion breaks
+  in 2027-12. "Early surge" starts in 2025-07, before the plan, so only its
+  six months from 2026-01 count: through 2027 it is "Surge" exactly, and
+  from 2028 prices stay sqrt(e) higher. "At the plan's rate" and "Gone before
+  the plan" are the scenario exactly. "Prices and a bill" adds a 100.00
+  monthly cost following inflation from 2027-01, which steps with the
+  shocked prices in 2028. In today's dollars each shocked path is divided by
+  its own price level, the plan's deflator times the shock's.
+normative: true
+optimize: false
+tolerance: 0.01
+expectedMetrics:
+  - scenario: as planned
+    keyFigures: {lowestCash: 10000.0000, lowestCashDate: "2026-01", endingCash: 16692.6400, endingTotal: 22745.4000, endingNetWorth: 144255.9837}
+    guardrails:
+      - {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2027-01", margin: 1769.0000}
+    todaysDollars:
+      keyFigures: {lowestCash: 9551.2575, lowestCashDate: "2027-12", endingCash: 15313.8053, endingTotal: 20866.5992, endingNetWorth: 132340.2440}
+      guardrails:
+        - {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2027-01", margin: 1717.4757}
+      shocks:
+        - name: Surge
+          keyFigures: {lowestCash: 7360.3810, lowestCashDate: "2027-12", endingCash: 8667.2900, endingTotal: 13542.4974, endingNetWorth: 124673.5386}
+          guardrails:
+            - {name: Cushion, kind: cashFloor, result: breaks, tightestDate: "2028-01", margin: -559.1519, firstBreachDate: "2027-12"}
+        - name: Early surge
+          keyFigures: {lowestCash: 7752.4766, lowestCashDate: "2027-12", endingCash: 12029.6206, endingTotal: 17392.9235, endingNetWorth: 128546.3104}
+          guardrails:
+            - {name: Cushion, kind: cashFloor, result: breaks, tightestDate: "2027-12", margin: -33.6692, firstBreachDate: "2027-12"}
+        - name: At the plan's rate
+          keyFigures: {lowestCash: 9551.2575, lowestCashDate: "2027-12", endingCash: 15313.8053, endingTotal: 20866.5992, endingNetWorth: 132340.2440}
+          guardrails:
+            - {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2027-01", margin: 1717.4757}
+        - name: Prices and a bill
+          keyFigures: {lowestCash: 7959.3332, lowestCashDate: "2027-12", endingCash: 9531.2841, endingTotal: 14585.5517, endingNetWorth: 126036.2093}
+          guardrails:
+            - {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2028-01", margin: 59.9359}
+        - name: Gone before the plan
+          keyFigures: {lowestCash: 9551.2575, lowestCashDate: "2027-12", endingCash: 15313.8053, endingTotal: 20866.5992, endingNetWorth: 132340.2440}
+          guardrails:
+            - {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2027-01", margin: 1717.4757}
+    shocks:
+      - name: Surge
+        keyFigures: {lowestCash: 8439.9482, lowestCashDate: "2027-12", endingCash: 10285.1148, endingTotal: 16070.3219, endingNetWorth: 147944.9350}
+        guardrails:
+          - {name: Cushion, kind: cashFloor, result: breaks, tightestDate: "2028-01", margin: -645.7853, firstBreachDate: "2027-12"}
+      - name: Early surge
+        keyFigures: {lowestCash: 8439.9482, lowestCashDate: "2027-12", endingCash: 13489.2707, endingTotal: 19503.3461, endingNetWorth: 144143.8633}
+        guardrails:
+          - {name: Cushion, kind: cashFloor, result: breaks, tightestDate: "2027-12", margin: -36.6549, firstBreachDate: "2027-12"}
+      - name: At the plan's rate
+        keyFigures: {lowestCash: 10000.0000, lowestCashDate: "2026-01", endingCash: 16692.6400, endingTotal: 22745.4000, endingNetWorth: 144255.9837}
+        guardrails:
+          - {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2027-01", margin: 1769.0000}
+      - name: Prices and a bill
+        keyFigures: {lowestCash: 8872.0000, lowestCashDate: "2027-12", endingCash: 10994.6800, endingTotal: 16824.9600, endingNetWorth: 145387.3134}
+        guardrails:
+          - {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2028-01", margin: 67.2900}
+      - name: Gone before the plan
+        keyFigures: {lowestCash: 10000.0000, lowestCashDate: "2026-01", endingCash: 16692.6400, endingTotal: 22745.4000, endingNetWorth: 144255.9837}
+        guardrails:
+          - {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2027-01", margin: 1769.0000}

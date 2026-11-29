@@ -182,7 +182,9 @@ Validation, hard errors:
 Warnings:
 
 - `inflation` when the plan's `inflationRate` is absent or 0: the amount stays the same.
-  The warning is placed at that `growth` or `escrowGrowth`.
+  The warning is placed at that `growth` or `escrowGrowth`. When a shock of the plan
+  has an `inflation` effect (Shocks), the amount still rises on that shock's paths,
+  and the warning says so.
 - `growth` where it has no effect: on a percentage withdrawal (Event), on a `debtFree`
   guardrail or on a `lasts` with no `amount` (Guardrails), and `escrowGrowth` on a loan
   with no escrow (Loan).
@@ -620,6 +622,13 @@ shocks:                         # optional; laid over every active scenario
         amount: -40000.00       # required; less than 0; post-tax, as an event's amount
         growth: inflation       # optional; default fixed — see Growth
         months: 1               # optional; default 1, a one-off
+
+  - name: Inflation surge
+    startDate: 2030-01
+    effects:
+      - kind: inflation
+        inflationRate: 8        # required; yearly, as simulation.inflationRate
+        months: 36              # required
 ```
 
 - The list is plan-wide, as guardrails are. Options and scenarios cannot add, change or
@@ -651,7 +660,20 @@ shocks:                         # optional; laid over every active scenario
     `investments` (every investment on the path when the list is left out) grows at
     `annualReturnRate`, an APR like its own rate (see Conventions), in place of its own
     rate. It may be negative. The investments' tax rates are unchanged.
-- `percent`, `drop` and `annualReturnRate` are percentages, as every rate is.
+  - **`inflation`** — in each month of the effect, prices rise at `inflationRate` a
+    year, a yearly change like `simulation.inflationRate`, in place of the plan's rate.
+    Everything that follows inflation (see Growth) follows the higher prices from then
+    on: an amount steps to them on the plan's anniversaries, an asset that appreciates
+    with inflation drifts with them month by month, and the shocked path reads in
+    today's dollars at its own prices (chapter 04 §12). Prices do not fall back when
+    the effect ends; they rise at the plan's rate again from their higher level.
+    Amounts that grow at their own rate, loan rates and payments, returns and the cash
+    rate are unchanged, so they lose value against prices while the effect lasts. A
+    shock has at most one `inflation` effect. An `inflationRate` equal to the plan's
+    changes nothing. With no plan rate, or a rate of 0, amounts that follow inflation
+    rise only during the effect.
+- `percent`, `drop`, `annualReturnRate` and `inflationRate` are percentages, as every
+  rate is.
 - `events` lists cash-flow events, `contributions` and `investments` list investments,
   and `assets` lists assets. Each name must be the name of an entry of that kind
   somewhere in the plan: in `common`, in an option's added entries, or in a scenario's
@@ -662,7 +684,8 @@ shocks:                         # optional; laid over every active scenario
   same name are all reached. A path can lack a name, as a path whose option removes
   `Salary` does: an effect that lists both `Salary` and `Freelance income` changes the
   one the path has. An effect that reaches nothing on a path changes nothing there,
-  and the results say so (chapter 02, Results JSON). A `cost` reaches every path.
+  and the results say so (chapter 02, Results JSON). A `cost` and an `inflation`
+  reach every path.
 - One entry is changed by at most one effect of each kind in a shock: two `events`
   effects of one shock cannot list the same event, nor the same investment in
   `contributions`, and two `marketFall` effects, or two `returns` effects, cannot
@@ -674,7 +697,7 @@ Validation, hard errors:
 - A shock with no name, or a name another shock has.
 - No `effects`, or an empty list.
 - A `startDate` that does not parse.
-- An effect with no `kind`, or a kind other than the four. The settings of an effect
+- An effect with no `kind`, or a kind other than the five. The settings of an effect
   whose kind is unknown are not checked.
 - An `events` effect with neither `events` nor `contributions`, or with both lists
   empty; without `percent`, or with a `percent` below −100.
@@ -683,9 +706,12 @@ Validation, hard errors:
 - A `marketFall` without `drop`, or with a drop that is not more than 0 and at most
   100.
 - A `returns` without `annualReturnRate`.
+- An `inflation` without `inflationRate`, or with an `inflationRate` of −100 or less.
+- A second `inflation` effect in one shock. The problem is placed at the second
+  effect.
 - An empty `investments` list on a `marketFall` or a `returns` (leave the list out to
   reach every investment).
-- No `months` on an `events` or a `returns`; a `months` less than 1.
+- No `months` on an `events`, a `returns` or an `inflation`; a `months` less than 1.
 - In a list the kind uses, a name that no entry of that kind in the plan has, or a
   name listed twice. The problem is placed at the name (`events.<k>`,
   `contributions.<k>`, `investments.<k>`, `assets.<k>`), at its second listing for a
@@ -703,11 +729,12 @@ Warnings:
   not happen. The simulation's start can default to the current month, so a shock can
   drift out of range on its own, as an event can.
 - A key the kind does not use (`events`, `contributions`, `investments`, `assets`,
-  `percent`, `amount`, `growth`, `drop`, `annualReturnRate`, and `months` on a
-  `marketFall`): it has no effect. The names in a list the kind does not use are not
+  `percent`, `amount`, `growth`, `drop`, `annualReturnRate`, `inflationRate`, and
+  `months` on a `marketFall`): it has no effect. The names in a list the kind does not use are not
   checked against the plan.
 - `inflation` as a cost's growth when the plan's inflation rate is absent or 0
-  (Growth).
+  (Growth). The amount still rises with a shock's `inflation` effect, and the
+  warning says so when the plan has one.
 - Unknown keys, as everywhere.
 
 Problems are placed at `shocks.<i>.<field>` and `shocks.<i>.effects.<j>.<field>`. Their
@@ -717,7 +744,7 @@ then `effect <j>`, numbered from 1.
 Canonical form: `shocks` is written after `guardrails` and before `common`. A shock's
 keys are written `name`, `startDate`, `effects`. An effect's keys are written `kind`,
 `events`, `contributions`, `investments`, `assets`, `percent`, `amount`, `growth`,
-`drop`, `annualReturnRate`, `months`.
+`drop`, `annualReturnRate`, `inflationRate`, `months`.
 
 A moneypath build that predates shocks warns about the unknown key and reports no
 shocks. The format stays at version 2.

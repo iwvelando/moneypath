@@ -42,12 +42,18 @@ type GuardrailResult struct {
 // EvaluateGuardrails reads every guardrail from a simulated path whose
 // series index i is month start+i. It is nil when there are none.
 func EvaluateGuardrails(guardrails []*config.Guardrail, start config.Month, path *ScenarioResult) []GuardrailResult {
+	return evaluateGuardrails(guardrails, start, path, nil)
+}
+
+// evaluateGuardrails reads every guardrail from a path at a shock's prices,
+// which a floor that follows inflation follows; prices is nil for none.
+func evaluateGuardrails(guardrails []*config.Guardrail, start config.Month, path *ScenarioResult, prices *priceShock) []GuardrailResult {
 	if len(guardrails) == 0 {
 		return nil
 	}
 	out := make([]GuardrailResult, len(guardrails))
 	for i, g := range guardrails {
-		out[i] = EvaluateGuardrail(g, start, path)
+		out[i] = evaluateGuardrail(g, start, path, prices)
 	}
 	return out
 }
@@ -56,6 +62,10 @@ func EvaluateGuardrails(guardrails []*config.Guardrail, start config.Month, path
 // series index i is month start+i. It adds nothing to the simulation, so any
 // path the engine simulates can be evaluated (spec chapter 04 §10).
 func EvaluateGuardrail(g *config.Guardrail, start config.Month, path *ScenarioResult) GuardrailResult {
+	return evaluateGuardrail(g, start, path, nil)
+}
+
+func evaluateGuardrail(g *config.Guardrail, start config.Month, path *ScenarioResult, prices *priceShock) GuardrailResult {
 	out := GuardrailResult{Name: g.Name, Kind: g.Kind, Result: GuardrailDoesNotApply}
 	// The window, clipped to the recorded months; the opening row counts.
 	first := max(g.ResolvedStart, start)
@@ -71,7 +81,7 @@ func EvaluateGuardrail(g *config.Guardrail, start config.Month, path *ScenarioRe
 	if !ok {
 		return out
 	}
-	floor := func(m config.Month) float64 { return guardrailFloor(g, start, m) }
+	floor := func(m config.Month) float64 { return guardrailFloorAt(g, start, m, prices) }
 	floorTest(&out, first, last, floor, balance, g.Kind == config.GuardrailLasts && g.Amount == nil)
 	return out
 }
@@ -80,10 +90,16 @@ func EvaluateGuardrail(g *config.Guardrail, start config.Month, path *ScenarioRe
 // held to in month m of a plan that starts at start: its amount grown by its
 // growth, or 0 for a lasts with none (spec chapter 04 §10).
 func guardrailFloor(g *config.Guardrail, start, m config.Month) float64 {
+	return guardrailFloorAt(g, start, m, nil)
+}
+
+// guardrailFloorAt is floor(m) at a shock's prices, which a floor that
+// follows inflation follows (§13); prices is nil for none.
+func guardrailFloorAt(g *config.Guardrail, start, m config.Month, prices *priceShock) float64 {
 	if g.Amount == nil {
 		return 0
 	}
-	return *g.Amount * g.Growth.Factor(start, m)
+	return prices.grown(g.Growth, start, m, *g.Amount*g.Growth.Factor(start, m))
 }
 
 // guardrailBalance is the balance a cashFloor or a lasts reads in month m:

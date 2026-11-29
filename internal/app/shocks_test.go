@@ -216,10 +216,57 @@ func TestTheShocksExampleRuns(t *testing.T) {
 		t.Errorf("warnings: %v", f.Warnings)
 	}
 	shocks := f.Result.Scenarios[0].Shocks
-	if len(shocks) != 5 {
-		t.Fatalf("%d shocks, want 5", len(shocks))
+	if len(shocks) != 6 {
+		t.Fatalf("%d shocks, want 6", len(shocks))
 	}
 	if g := shocks[0].Path.Guardrails[0]; g.Name != "Cushion" || g.Result != "breaks" || g.FirstBreach.String() != "2030-06" {
 		t.Errorf("Lose my job: %+v, want Cushion to break from 2030-06", g)
+	}
+	if got := shocks[5].Path.KeyFigures.EndingTotal; math.Abs(got-4015824.62) > 0.005 {
+		t.Errorf("Inflation surge: ending total %.2f, want 4015824.62", got)
+	}
+}
+
+// Spec chapter 02, todaysDollars, and chapter 04 §12: under an inflation
+// change a shocked path reads at its own price level, so its difference in
+// today's dollars is its converted cash less the scenario's, not the nominal
+// difference read at the plan's prices. The figures are the conformance
+// case's "Surge".
+func TestAnInflationShockReadsAtItsOwnPrices(t *testing.T) {
+	doc, err := os.ReadFile(filepath.Join("..", "..", "testdata", "conformance", "shocks-inflation", "config.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := forecastWith(t, string(doc), ForecastInput{})
+	raw, err := ResultsJSON(f, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out resultsForTest
+	if err := json.Unmarshal(raw, &out); err != nil {
+		t.Fatal(err)
+	}
+	surge := out.Metrics[0].Shocks[0]
+	tdSurge := out.TodaysDollars.Metrics[0].Shocks[0]
+	if surge.Name != "Surge" || tdSurge.Name != "Surge" {
+		t.Fatalf("first shock %q and %q, want Surge", surge.Name, tdSurge.Name)
+	}
+	nominal := differenceOf(t, surge.Cash)
+	today := differenceOf(t, tdSurge.Cash)
+	last := len(today) - 1
+	if math.Abs(nominal[last]-(-6407.5252)) > 0.005 {
+		t.Errorf("nominal ending cash difference %.4f, want -6407.5252", nominal[last])
+	}
+	if math.Abs(today[last]-(-6646.5154)) > 0.005 {
+		t.Errorf("today's-dollars ending cash difference %.4f, want -6646.5154", today[last])
+	}
+	if want := tdSurge.KeyFigures.EndingCash - out.TodaysDollars.Metrics[0].KeyFigures.EndingCash; today[last] != want {
+		t.Errorf("today's-dollars ending difference %v, want the converted cash less the scenario's, %v", today[last], want)
+	}
+	// Nothing differs before the shock starts in 2026-07, in either reading.
+	for k := range 6 {
+		if nominal[k] != 0 || today[k] != 0 {
+			t.Errorf("%s: differences %v and %v before the shock", out.Rows[k].Date, nominal[k], today[k])
+		}
 	}
 }

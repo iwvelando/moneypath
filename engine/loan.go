@@ -29,6 +29,10 @@ type loanSim struct {
 	// plan, or -1; sold says the sale paid the loan off (§3.5).
 	sale config.Month
 	sold bool
+
+	// prices is a shock's inflation effect, which escrow and extra payments
+	// that follow inflation follow; nil for none (§13).
+	prices *priceShock
 }
 
 // soldAt reports whether the sale of the loan's asset paid it off at m.
@@ -37,11 +41,13 @@ func (ls *loanSim) soldAt(m config.Month) bool { return ls.sold && ls.endMonth =
 // buildLoanSchedule expands a loan into its schedule, stopping at simEnd at
 // the latest (spec chapter 04 §3.2). Escrow and extra payments grow from
 // start, the plan's first month. sale is the month the asset the loan is
-// secured on is sold inside the plan, or -1.
-func buildLoanSchedule(l *config.Loan, start, simEnd, sale config.Month) *loanSim {
+// secured on is sold inside the plan, or -1. prices is a shock's inflation
+// effect, or nil.
+func buildLoanSchedule(l *config.Loan, start, simEnd, sale config.Month, prices *priceShock) *loanSim {
 	ls := &loanSim{
 		l:           l,
 		start:       start,
+		prices:      prices,
 		payments:    map[config.Month]float64{},
 		escrowComp:  map[config.Month]float64{},
 		remainAfter: map[config.Month]float64{},
@@ -140,7 +146,7 @@ func (ls *loanSim) record(m config.Month, pay, escrow, remaining float64) {
 // escrowAt is the escrow billed in month m: the loan's escrow grown by its
 // escrow growth (§3.2, §2.1).
 func (ls *loanSim) escrowAt(m config.Month) float64 {
-	return ls.l.Escrow * ls.l.EscrowGrowth.Factor(ls.start, m)
+	return ls.prices.grown(ls.l.EscrowGrowth, ls.start, m, ls.l.Escrow*ls.l.EscrowGrowth.Factor(ls.start, m))
 }
 
 // endLoan marks the loan finished at m; when the asset is kept, escrow
@@ -172,7 +178,7 @@ func (ls *loanSim) extraPrincipalAt(m config.Month, remaining float64) float64 {
 	total := 0.0
 	for _, ev := range ls.l.ExtraPrincipalPayments {
 		if ev.OccursAt(m) {
-			total += ev.AmountAt(ls.start, m)
+			total += ls.prices.grown(ev.Growth, ls.start, m, ev.AmountAt(ls.start, m))
 		}
 	}
 	return math.Min(total, remaining)

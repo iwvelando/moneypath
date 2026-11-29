@@ -146,7 +146,9 @@ sold.
   has `A(m) = D(m)` exactly. `A(first) = 1`, and `A` is exactly 1 in every month when
   `a` is 0.
 - **Value.** `value[m] = value · A(m)` from `first` up to, but not including, `s`. It
-  is 0 before `first`, and from `s` on. It is unrounded, like every reported number.
+  is 0 before `first`, and from `s` on. It is unrounded, like every reported number. A
+  shock changes it on a shocked path: an `inflation` effect for an asset that follows
+  inflation, and a `marketFall` that lists it (§13).
 - An asset charges nothing when it is bought and moves no cash while it is held. Its
   first month adds its `value` to `assets` and to `netWorth`; the cash of a purchase
   is whatever the plan writes for it, such as a loan's down payment or a one-off event.
@@ -179,6 +181,8 @@ Growth (chapter 03, Growth) does not change when an event occurs. It scales what
   rounded, like interest and investment growth; comparisons that decide behavior round
   as the preamble says, and the CSV rounds when it renders.
 - Growth emits no notes (§6).
+- On a shocked path with an `inflation` effect, an amount that follows inflation is
+  multiplied by the shock's extra price level as well (§13).
 
 ## 3. Loans
 
@@ -651,7 +655,9 @@ the recorded values of `m`, compared in whole cents (preamble):
 - **cashFloor** holds in `m` when `round2(liquid[m]) ≥ round2(floor(m))`, where
   `floor(m) = amount · G(m)`, with `G` from the guardrail's `growth` (§2.1). `G` counts
   from the plan's `start`, not from the window's first month, so `amount` is in the start
-  month's prices. With `growth` fixed, `floor(m)` is `amount` in every month.
+  month's prices. With `growth` fixed, `floor(m)` is `amount` in every month. On a
+  shocked path with an `inflation` effect, a floor that follows inflation follows the
+  shocked prices (§13).
 - **debtFree** holds in `m` when `round2(owed[m]) = 0`. `owed[m]` is the combined
   principal outstanding at the end of `m` (§3.2) on the path's loans with the listed
   names, or on every loan of the path when none are listed. A loan owes nothing before
@@ -837,9 +843,15 @@ whose rate is absent or 0 has no today's-dollars reading.
   guardrail's tightest month. For a target held to the emergency fund, it is the earliest
   month of the suffix whose `liquid` equals `minCash` (over every month when the floor
   is never reached).
-- **Shocked paths** (§13) are converted as a scenario is, month by month with the same
-  `D`. A shocked path's difference from its scenario is its converted figure less the
-  scenario's converted figure in each month.
+- **Shocked paths** (§13) are converted as a scenario is, each at its own price level:
+  every figure of month `m` is divided by `D(m) · E(m)`, with `E` the shock's extra
+  price level (§13), the product taken first. `E` is exactly 1 in every month of a
+  shock with no `inflation` effect, so such a path is divided by `D` alone. A shocked
+  path's difference from its scenario is its converted figure less the scenario's
+  converted figure in each month. Under an `inflation` effect that is not the nominal
+  difference divided by one price level, since the two paths' prices differ. A plan
+  with no today's-dollars reading has none for its shocked paths either, whatever their
+  `inflation` effects.
 
 **What is decided once, in nominal dollars.** Guardrail results, first breaches,
 tightest months, cleared months and `marginMonths`; break-even months; the optimizer's
@@ -917,6 +929,43 @@ nothing else:
 - **`returns`** — in §4 step 1 of an active month, a reached investment's `r` is the
   monthly rate from the effect's `annualReturnRate` in place of its own. Its tax rates
   are unchanged, so a negative `g` is handled as step 1 handles any.
+- **`inflation`** — prices rise at `inflationRate` in place of the plan's rate in the
+  active months. With `i` the plan's `inflationRate` (0 when unset), let
+  `e = (1 + inflationRate/100) / (1 + i/100)` and `ε` its twelfth root, computed as
+  `√(√(∛e))` as §12 computes `ρ`. Let `n(m)` be the number of active months `k` inside
+  the plan that come before `m`: `start ≤ k < m` and `s ≤ k < s + months`. The
+  shock's **extra price level** is `E(m) = e^⌊n(m)/12⌋ · ε^(n(m) mod 12)`, the powers by
+  repeated multiplication and the two multiplied. So `E` is exactly 1 in every month
+  through `max(s, start)`, rises a little in each month after an active month, and
+  holds its last value after the effect ends. A shock whose active months all come
+  before `start` changes nothing; one that starts before `start` loses its earlier
+  months, as every effect does, since the amounts are written in `start`'s prices. A
+  shock with no `inflation` effect has `E(m) = 1` in every month. Everything that
+  follows inflation (chapter 03, Growth) follows `E`:
+  - An amount with `growth: inflation` or `escrowGrowth: inflation`, in month `m`, is
+    `amount · G(m) · E(a)` in place of `amount · G(m)` (§2.1), with
+    `a = start + 12·⌊(m − start)/12⌋` the anniversary `m` falls in or after. So the
+    amount steps on the plan's anniversaries as it does without the shock, to the
+    shocked prices of that anniversary. This is every cash-flow event's amount (§1
+    step 1), a contribution or a withdrawal by amount (§4 steps 2 and 3), an extra
+    principal payment (§3.3), escrow (§3.2) and the escrow that continues after a
+    payoff (§3.6), and a `cost` effect's amount. An `events` effect's factor applies
+    after it. In a month before `start`, which only a loan's schedule reaches, `E(a)`
+    is 1.
+  - A guardrail's `floor(m)` with `growth: inflation` (§10) is `amount · G(m) · E(a)`
+    by the same rule. The guardrail itself is unchanged; only the prices it is read at
+    are the shocked path's.
+  - An asset with `appreciation: inflation` is worth `value · A(m) · E(m) / E(first)`
+    in place of `value · A(m)` (§1.2), multiplied left to right, so it drifts with the
+    shocked prices from its first month. A `marketFall` on it multiplies the result by
+    `(1 − drop/100)`.
+  - The shocked path's today's dollars are read at `D(m) · E(m)` (§12).
+
+  Amounts that grow at their own rate, loan interest and payments, investment returns
+  and the cash rate are not changed by it. An `inflationRate` equal to the plan's has
+  `e = 1` exactly, so `E` is exactly 1 in every month. With a plan rate of 0, `e` is
+  `1 + inflationRate/100`, `G` is 1 for an amount that follows inflation, and such an
+  amount rises by `E` alone.
 
 A shocked path's amounts are unrounded like every other, and its decisions round to
 cents as the preamble says. It is computed with the same operations as the scenario,
@@ -925,9 +974,12 @@ so every build computes the same bits.
 What follows from the rule, each deliberate:
 
 - **Nothing changes before `s`.** Every recorded value of a shocked path in a month
-  before `s` is bit-identical to the scenario's in that month.
+  before `s` is bit-identical to the scenario's in that month. For an `inflation`
+  effect, so is every value in `s` itself, and in every month through `start` when
+  `s` is earlier.
 - **Nothing is nothing.** An `events` effect with `percent: 0` leaves the path
-  bit-identical to the scenario in every month. So would a `marketFall` with a drop of
+  bit-identical to the scenario in every month, as does an `inflation` effect whose
+  `inflationRate` is the plan's. So would a `marketFall` with a drop of
   0 and a `cost` of 0, which validation refuses (chapter 03) but a solver that starts
   from them can rely on. That is why a fall comes after the month's growth rather
   than in its place.

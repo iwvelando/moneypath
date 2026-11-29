@@ -324,8 +324,9 @@ converts: `liquid`, `total`, `assets`, `liabilities`, `netWorth` and `equity`, e
 `keyFigures` (with
 `lowestCashDate` read from the converted series), a guardrail's `margin` and `owed`, and
 an optimization's `floor`, `minimumCash` and `headroom`. The same holds for each entry
-of `metrics[].shocks`, whose `difference` is the converted shocked path less the
-converted scenario.
+of `metrics[].shocks`, whose figures are read at the shocked path's own price level,
+which a shock's `inflation` effect raises (chapter 04 §12), and whose `difference` is
+the converted shocked path less the converted scenario.
 
 ## Determinism (normative)
 

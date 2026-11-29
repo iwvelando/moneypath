@@ -8,6 +8,7 @@ var effectNoun = map[string]string{
 	EffectCost:       "A cost",
 	EffectMarketFall: "A market fall",
 	EffectReturns:    "A returns change",
+	EffectInflation:  "An inflation change",
 }
 
 // The settings each kind of effect uses (spec chapter 03, Shocks).
@@ -16,6 +17,22 @@ var effectUses = map[string]map[string]bool{
 	EffectCost:       {"amount": true, "growth": true, "months": true},
 	EffectMarketFall: {"investments": true, "assets": true, "drop": true},
 	EffectReturns:    {"investments": true, "annualReturnRate": true, "months": true},
+	EffectInflation:  {"inflationRate": true, "months": true},
+}
+
+// changesInflation reports whether any shock has an inflation effect.
+func changesInflation(shocks []*Shock) bool {
+	for _, sh := range shocks {
+		if sh == nil {
+			continue
+		}
+		for _, e := range sh.Effects {
+			if e != nil && e.Kind == EffectInflation {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // shockClaims records, within one shock, which entries an effect of each
@@ -25,6 +42,8 @@ type shockClaims struct {
 	named map[string]map[string]map[string]bool
 	// every holds the kinds an effect of which left its investments list out.
 	every map[string]bool
+	// inflation says an earlier effect of the shock changes inflation.
+	inflation bool
 }
 
 func (cl *shockClaims) list(kind, list string) map[string]bool {
@@ -95,7 +114,7 @@ func (c *checker) effect(e *Effect, path string, plan planNames, claims *shockCl
 		c.fail(at("kind"), "The effect needs a kind.")
 		return
 	case !known:
-		c.fail(at("kind"), "“%s” is not a kind of effect. Use events, cost, marketFall or returns.", e.Kind)
+		c.fail(at("kind"), "“%s” is not a kind of effect. Use events, cost, marketFall, returns or inflation.", e.Kind)
 		return
 	}
 	noun := effectNoun[e.Kind]
@@ -184,6 +203,18 @@ func (c *checker) effect(e *Effect, path string, plan planNames, claims *shockCl
 			c.fail(at("annualReturnRate"), "The annual return rate is required.")
 		case math.IsNaN(*r) || math.IsInf(*r, 0):
 			c.fail(at("annualReturnRate"), "The annual return rate must be a number.")
+		}
+	}
+	if unused("inflationRate", "an inflation rate", e.InflationRate != nil) {
+		if claims.inflation {
+			c.fail(path, "This shock already changes inflation in another effect. A shock can have only one inflation change.")
+		}
+		claims.inflation = true
+		switch r := e.InflationRate; {
+		case r == nil:
+			c.fail(at("inflationRate"), "The inflation rate is required.")
+		case !(*r > -100) || math.IsInf(*r, 0):
+			c.fail(at("inflationRate"), "The inflation rate must be more than -100.")
 		}
 	}
 

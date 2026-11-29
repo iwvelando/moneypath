@@ -19,6 +19,9 @@ type invSim struct {
 	// shock is what a shock laid over the path does to the investment; nil
 	// for nothing (spec chapter 04 §13).
 	shock *invShock
+	// prices is a shock's inflation effect, which amounts that follow
+	// inflation follow; nil for none (§13).
+	prices *priceShock
 }
 
 func newInvSim(inv *config.Investment, scope string, start config.Month) *invSim {
@@ -71,7 +74,7 @@ func (s *invSim) processMonth(m config.Month) invMonthResult {
 	c := 0.0
 	for _, ev := range inv.Contributions {
 		if ev.OccursAt(m) {
-			amount := ev.AmountAt(s.start, m)
+			amount := s.prices.grown(ev.Growth, s.start, m, ev.AmountAt(s.start, m))
 			if sh != nil && sh.contributions != nil && sh.contributions.effect.ActiveAt(sh.start, m) {
 				amount *= sh.contributions.factor
 			}
@@ -94,7 +97,7 @@ func (s *invSim) processMonth(m config.Month) invMonthResult {
 			pctTotal += *ev.Percentage
 			w += s.value * *ev.Percentage / 100
 		} else {
-			w += ev.AmountAt(s.start, m)
+			w += s.prices.grown(ev.Growth, s.start, m, ev.AmountAt(s.start, m))
 		}
 	}
 	w = math.Min(math.Max(w, 0), s.value)

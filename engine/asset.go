@@ -20,6 +20,9 @@ type assetSim struct {
 	fall   float64
 	fallAt config.Month
 	falls  bool
+	// prices is a shock's inflation effect, which an asset that appreciates
+	// with inflation drifts with; nil for none (§13).
+	prices *priceShock
 }
 
 func newAssetSim(a *config.Asset, end config.Month) *assetSim {
@@ -31,11 +34,14 @@ func newAssetSim(a *config.Asset, end config.Month) *assetSim {
 }
 
 // grownAt is value · A(m), what the asset is worth in m while it is held,
-// less a shock's fall from its month on.
+// at a shock's prices and less a shock's fall from its month on.
 func (as *assetSim) grownAt(m config.Month) float64 {
 	v := *as.a.Value
 	if as.drift != nil {
 		v *= as.drift.At(m)
+	}
+	if as.prices != nil && as.a.Appreciation.Inflation() {
+		v = v * as.prices.At(m) / as.prices.At(as.a.ResolvedFirst)
 	}
 	if as.falls && m >= as.fallAt {
 		v *= 1 - as.fall/100

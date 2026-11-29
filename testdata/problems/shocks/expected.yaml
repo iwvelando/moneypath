@@ -6,12 +6,11 @@ description: >
   in a shock, and an effect that lists no investments reaches every one. A
   start month outside the simulation is a warning, as is a key the effect's
   kind does not use, whose names are then not checked. An effect of a kind
-  this build does not have is an error, and its settings are not checked.
+  this build does not have is an error, and its settings are not checked. A
+  shock changes inflation at most once. Because the plan has an inflation
+  change, a growth that follows the plan's rate of 0 is warned to rise under
+  it.
 problems:
-  - level: warning
-    path: shocks.5.effects.1.inflationRate
-    where: Shock “Kinds”, effect 2
-    message: “inflationRate” is not a setting moneypath knows, so it is ignored.
   - level: error
     path: shocks.6.effects.2.months
     where: Shock “Events”, effect 3
@@ -47,7 +46,7 @@ problems:
   - level: error
     path: shocks.5.effects.1.kind
     where: Shock “Kinds”, effect 2
-    message: “inflation” is not a kind of effect. Use events, cost, marketFall or returns.
+    message: “windfall” is not a kind of effect. Use events, cost, marketFall, returns or inflation.
   - level: error
     path: shocks.6.effects.0.events
     where: Shock “Events”, effect 1
@@ -95,7 +94,7 @@ problems:
   - level: warning
     path: shocks.7.effects.2.growth
     where: Shock “Costs”, effect 3
-    message: This follows the plan’s inflation rate, which is 0, so it stays the same.
+    message: This follows the plan’s inflation rate, which is 0, so it stays the same, except under a shock that raises inflation.
   - level: error
     path: shocks.7.effects.2.months
     where: Shock “Costs”, effect 3
@@ -177,6 +176,10 @@ problems:
     where: Shock “Unused keys”, effect 1
     message: A cost does not use a drop, so this has no effect.
   - level: warning
+    path: shocks.13.effects.0.inflationRate
+    where: Shock “Unused keys”, effect 1
+    message: A cost does not use an inflation rate, so this has no effect.
+  - level: warning
     path: shocks.13.effects.1.growth
     where: Shock “Unused keys”, effect 2
     message: An events change does not use growth, so this has no effect.
@@ -184,3 +187,35 @@ problems:
     path: shocks.13.effects.1.annualReturnRate
     where: Shock “Unused keys”, effect 2
     message: An events change does not use an annual return rate, so this has no effect.
+  - level: error
+    path: shocks.14.effects.0.inflationRate
+    where: Shock “Inflation”, effect 1
+    message: The inflation rate is required.
+  - level: error
+    path: shocks.14.effects.0.months
+    where: Shock “Inflation”, effect 1
+    message: The number of months is required.
+  - level: warning
+    path: shocks.14.effects.1.investments
+    where: Shock “Inflation”, effect 2
+    message: An inflation change does not use investments, so this has no effect.
+  - level: warning
+    path: shocks.14.effects.1.percent
+    where: Shock “Inflation”, effect 2
+    message: An inflation change does not use a percent, so this has no effect.
+  - level: error
+    path: shocks.14.effects.1
+    where: Shock “Inflation”, effect 2
+    message: This shock already changes inflation in another effect. A shock can have only one inflation change.
+  - level: error
+    path: shocks.14.effects.1.inflationRate
+    where: Shock “Inflation”, effect 2
+    message: The inflation rate must be more than -100.
+  - level: error
+    path: shocks.14.effects.1.months
+    where: Shock “Inflation”, effect 2
+    message: The number of months must be 1 or more.
+  - level: warning
+    path: shocks.15.effects.1.growth
+    where: Shock “Prices”, effect 2
+    message: This follows the plan’s inflation rate, which is 0, so it stays the same, except under a shock that raises inflation.
