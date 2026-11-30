@@ -22,6 +22,8 @@ type ForecastInput struct {
 	// Earliest also asks for the earliest month an entry can take (spec
 	// chapter 04 §11); nil = no question.
 	Earliest *Earliest
+	// BreakingPoint also asks how far an assumption can move.
+	BreakingPoint *BreakingPoint
 }
 
 type Forecast struct {
@@ -36,7 +38,8 @@ type Forecast struct {
 	Flip *FlipResult
 	// Earliest is set when the input asked for one. Nothing else here
 	// reflects it.
-	Earliest *EarliestResult
+	Earliest      *EarliestResult
+	BreakingPoint *breakingPointJSON
 }
 
 // RunForecast parses, validates, and simulates a v2 config.
@@ -75,6 +78,11 @@ func RunForecast(in ForecastInput) (*Forecast, error) {
 			return nil, err
 		}
 	}
+	if in.BreakingPoint != nil {
+		if f.BreakingPoint, err = runBreakingPoint(in.BreakingPoint, f); err != nil {
+			return nil, err
+		}
+	}
 	return f, nil
 }
 
@@ -98,14 +106,15 @@ func ProblemsJSON(configYAML []byte, now config.Month) []byte {
 // --- Results JSON (normative shape, spec chapter 02) ---
 
 type resultsJSON struct {
-	Version     string           `json:"version"`
-	Scenarios   []string         `json:"scenarios"`
-	Rows        []rowJSON        `json:"rows"`
-	CSV         string           `json:"csv"`
-	Metrics     []metricJSON     `json:"metrics"`
-	Comparisons []comparisonJSON `json:"comparisons"`
-	Flip        *flipJSON        `json:"flip,omitempty"`
-	Earliest    *earliestJSON    `json:"earliest,omitempty"`
+	Version       string             `json:"version"`
+	Scenarios     []string           `json:"scenarios"`
+	Rows          []rowJSON          `json:"rows"`
+	CSV           string             `json:"csv"`
+	Metrics       []metricJSON       `json:"metrics"`
+	Comparisons   []comparisonJSON   `json:"comparisons"`
+	Flip          *flipJSON          `json:"flip,omitempty"`
+	Earliest      *earliestJSON      `json:"earliest,omitempty"`
+	BreakingPoint *breakingPointJSON `json:"breakingPoint,omitempty"`
 	// TodaysDollars is present when the plan has an inflation rate.
 	TodaysDollars *todaysDollarsJSON `json:"todaysDollars,omitempty"`
 	Warnings      []string           `json:"warnings"`
@@ -250,7 +259,8 @@ type metricJSON struct {
 	Optimizations []optJSON       `json:"optimizations,omitempty"`
 	// Shocks holds the scenario's shocked paths, in the plan's order; absent
 	// when the plan has none (spec chapter 02, Results JSON).
-	Shocks []shockJSON `json:"shocks,omitempty"`
+	Shocks               []shockJSON                  `json:"shocks,omitempty"`
+	BreakingPointTargets []engine.BreakingPointTarget `json:"breakingPointTargets,omitempty"`
 }
 
 // shockJSON is one shock laid over one scenario (spec chapter 02, Results
@@ -389,21 +399,31 @@ type optJSON struct {
 func ResultsJSON(f *Forecast, version string) ([]byte, error) {
 	res := f.Result
 	out := resultsJSON{
-		Version:     version,
-		Scenarios:   []string{},
-		CSV:         f.CSV,
-		Rows:        rowsJSON(res),
-		Metrics:     metricsJSON(res),
-		Comparisons: comparisonsJSON(res, nil),
-		Flip:        flipJSONOf(res, f.Flip, nil),
-		Warnings:    f.Warnings,
-		ConfigYaml:  f.ConfigYAML,
+		Version:       version,
+		Scenarios:     []string{},
+		CSV:           f.CSV,
+		Rows:          rowsJSON(res),
+		Metrics:       metricsJSON(res),
+		Comparisons:   comparisonsJSON(res, nil),
+		BreakingPoint: f.BreakingPoint,
+		Flip:          flipJSONOf(res, f.Flip, nil),
+		Warnings:      f.Warnings,
+		ConfigYaml:    f.ConfigYAML,
 	}
 	if out.Warnings == nil {
 		out.Warnings = []string{}
 	}
 	for _, sc := range res.Scenarios {
 		out.Scenarios = append(out.Scenarios, sc.Name)
+	}
+	if len(f.Config.Guardrails) > 0 {
+		i := 0
+		for _, sc := range f.Config.Scenarios {
+			if sc.ResolvedActive {
+				out.Metrics[i].BreakingPointTargets = engine.BreakingPointTargets(f.Config, sc)
+				i++
+			}
+		}
 	}
 	if f.Earliest != nil {
 		out.Earliest = earliestOf(f.Earliest)
@@ -416,6 +436,9 @@ func ResultsJSON(f *Forecast, version string) ([]byte, error) {
 			Metrics:     metricsJSON(today),
 			Comparisons: comparisonsJSON(res, d),
 			Flip:        flipJSONOf(res, f.Flip, d),
+		}
+		for i := range td.Metrics {
+			td.Metrics[i].BreakingPointTargets = out.Metrics[i].BreakingPointTargets
 		}
 		if e := f.Earliest; e != nil {
 			converted := *e

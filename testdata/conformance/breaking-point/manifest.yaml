@@ -1,0 +1,39 @@
+description: >-
+  Cash starts at 1000, earns 10 at 12% APR, and gains a net 50 after the
+  selected raise. The fund starts at 1200 and grows by 12. Against a 1055
+  cushion, income 96 and an expense of -54 still hold, but 92 and -56 fail.
+  A 6% cash rate earns 5 and holds at the floor. At a 3% return the fund
+  earns 3 and fails its 1205 floor.
+normative: true
+tolerance: 0.01
+breakingPoints:
+  - ask: {scenario: As planned, target: event-1, guardrail: Cushion, direction: decrease, limit: 90, increment: 4}
+    want: {configured: 100, outcome: firstFailure, value: 92, distance: 8, firstBreachDate: "2026-01"}
+  - ask: {scenario: As planned, target: event-2, guardrail: Cushion, direction: decrease, limit: -56, increment: 4}
+    want: {configured: -50, outcome: firstFailure, value: -56, distance: 6, firstBreachDate: "2026-01"}
+  - ask: {scenario: As planned, target: cash, guardrail: Cushion, direction: decrease, limit: 0, increment: 6}
+    want: {configured: 12, outcome: firstFailure, value: 0, distance: 12, firstBreachDate: "2026-01"}
+  - ask: {scenario: As planned, target: investment-1, guardrail: Fund floor, direction: decrease, limit: 3, increment: 6}
+    want: {configured: 12, outcome: firstFailure, value: 3, distance: 9, firstBreachDate: "2026-01"}
+  - ask: {scenario: As planned, target: cash, guardrail: Cushion, direction: decrease, limit: 6, increment: 0.012}
+    want: {configured: 12, outcome: holdsThroughLimit}
+  - ask: {scenario: As planned, target: event-1, guardrail: Already short, direction: decrease, limit: 80, increment: 1}
+    want: {configured: 100, outcome: alreadyBreaks, firstBreachDate: "2026-01"}
+  - ask: {scenario: As planned, target: cash, guardrail: Later cushion, direction: decrease, limit: 0, increment: 1}
+    error: 'Guardrail “Later cushion” does not apply to “As planned”.'
+  - ask: {scenario: As planned, target: cash, guardrail: Cushion, direction: decrease, limit: -1, increment: 1}
+    error: 'The cash interest rate limit must be at least 0.'
+  - ask: {scenario: As planned, target: cash, guardrail: Cushion, direction: increase, limit: 6, increment: 1}
+    error: 'The limit must be above the forecast value.'
+  - ask: {scenario: As planned, target: cash, guardrail: Cushion, direction: decrease, limit: 6, increment: 0}
+    error: 'Enter an increment greater than 0.'
+  - ask: {scenario: As planned, target: cash, guardrail: Cushion, direction: decrease, limit: 6, increment: 0.01}
+    error: 'The range needs more than 500 values. Raise Maximum values, use a larger increment, or choose a closer limit.'
+  - ask: {scenario: As planned, target: cash, guardrail: Cushion, direction: decrease, limit: 6, increment: 0.0012, maxSteps: 5000}
+    want: {configured: 12, outcome: holdsThroughLimit}
+  - ask: {scenario: As planned, target: cash, guardrail: Cushion, direction: decrease, limit: 6, increment: 0.0012, maxSteps: 4999}
+    error: 'The range needs more than 4999 values. Raise Maximum values, use a larger increment, or choose a closer limit.'
+  - ask: {scenario: As planned, target: cash, guardrail: Cushion, direction: decrease, limit: 6, increment: 3, maxSteps: 1.5}
+    error: 'Maximum values must be a whole number from 1 to 5,000.'
+  - ask: {scenario: As planned, target: cash, guardrail: Cushion, direction: decrease, limit: 6, increment: 3, maxSteps: 5001}
+    error: 'Maximum values must be a whole number from 1 to 5,000.'

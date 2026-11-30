@@ -4,6 +4,8 @@ import { flipSubject } from '../config/choices';
 import { earliestSubject } from '../config/earliest';
 import type { ConfigModel, GuardrailModel, ShockModel } from '../config/types';
 import type {
+  BreakingPointAnswer,
+  BreakingPointRequest,
   EarliestAnswer,
   EarliestRequest,
   FlipComparison,
@@ -15,6 +17,7 @@ import type {
   ScenarioMetrics,
 } from '../engine/types';
 import { formatDuration, formatMoney, formatMonths } from '../util/format';
+import { BreakingPoint } from './BreakingPoint';
 import { Chart } from './Chart';
 import { Comparison } from './Comparison';
 import { Difference } from './Difference';
@@ -53,6 +56,7 @@ interface ResultsViewProps {
   flip?: FlipAccess;
   /** What it takes to ask for a scenario's earliest month; without it nothing is offered. */
   earliest?: EarliestAccess;
+  runBreakingPoint?: (request: BreakingPointRequest) => Promise<BreakingPointAnswer>;
   /** The guardrails of the plan these results came from, to word each result by what it checked. */
   guardrails?: readonly GuardrailModel[];
   /** The shocks of the plan these results came from, to say which of their effects reach nothing. */
@@ -229,6 +233,7 @@ export function ResultsView({
   onApply,
   flip,
   earliest,
+  runBreakingPoint,
   guardrails = [],
   shocks = [],
   reading = 'nominal',
@@ -463,6 +468,16 @@ export function ResultsView({
               subject={earliestOf}
               guardrails={guardrailNames}
               run={earliest.run}
+            />
+          ) : null}
+
+          {runBreakingPoint && results.metrics[index]?.breakingPointTargets?.length ? (
+            <BreakingPoint
+              key={scenarioName}
+              results={results}
+              scenario={index}
+              optimizerRan={optimizerRan}
+              run={runBreakingPoint}
             />
           ) : null}
 

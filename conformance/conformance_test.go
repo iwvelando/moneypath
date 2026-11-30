@@ -32,7 +32,8 @@ type manifest struct {
 	// ExpectedComparisons pins ordered pairs of scenarios (spec chapter 04 §9).
 	ExpectedComparisons []pairComparison `yaml:"expectedComparisons"`
 	// Earliest asks earliest-month questions of the plan (spec chapter 04 §11).
-	Earliest []earliestCase `yaml:"earliest"`
+	Earliest       []earliestCase      `yaml:"earliest"`
+	BreakingPoints []breakingPointCase `yaml:"breakingPoints"`
 }
 
 // earliestCase is one earliest-month question and its whole answer.
@@ -220,6 +221,7 @@ func runCase(t *testing.T, dir string) {
 		t.Run("todaysDollars", func(t *testing.T) { compareMetrics(t, []scenarioMetric{in}, today) })
 	}
 	compareComparisons(t, mf.ExpectedComparisons, res, string(wantBytes), mf.Tolerance)
+	compareBreakingPoints(t, cdata, now, mf.Optimize, got, mf.BreakingPoints)
 	for i, want := range mf.Earliest {
 		compareEarliest(t, fmt.Sprintf("earliest %d", i), cdata, now, mf.Optimize, want)
 	}

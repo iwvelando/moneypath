@@ -18,6 +18,8 @@ import type { ConfigModel } from './config/types';
 import { loadEngine, type EngineStatus } from './engine';
 import {
   EngineError,
+  type BreakingPointAnswer,
+  type BreakingPointRequest,
   type EarliestAnswer,
   type EarliestRequest,
   type FlipComparison,
@@ -322,6 +324,20 @@ export function App() {
     [engine, lastRunInput, ranWithOptimizer],
   );
 
+  const runBreakingPoint = useCallback(
+    async (request: BreakingPointRequest): Promise<BreakingPointAnswer> => {
+      if (!engine || lastRunInput === null) throw new EngineError('The engine is not available.');
+      const forecast = await engine.forecast(lastRunInput, {
+        optimize: ranWithOptimizer,
+        now: ranNow.current,
+        breakingPoint: request,
+      });
+      if (!forecast.breakingPoint) throw new EngineError('The engine did not report a breaking point.');
+      return forecast.breakingPoint;
+    },
+    [engine, lastRunInput, ranWithOptimizer],
+  );
+
   // Like an optimizer adjustment, a flipped path enters the plan only when asked.
   const keepFlip = useCallback(
     (scenarioId: string, choiceId: string, optionId: string, name: string): string | null => {
@@ -578,6 +594,7 @@ export function App() {
                   ranConfig.current ? { plan: ranConfig.current, run: runFlip, onKeep: keepFlip } : undefined
                 }
                 earliest={ranConfig.current ? { plan: ranConfig.current, run: runEarliest } : undefined}
+                runBreakingPoint={runBreakingPoint}
                 guardrails={ranConfig.current?.guardrails}
                 shocks={ranConfig.current?.shocks}
                 reading={reading}

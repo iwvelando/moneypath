@@ -1,0 +1,29 @@
+version: 2
+simulation:
+  startDate: 2026-01
+  endDate: 2026-01
+  startingCash: 1000
+  cashInterestRate: 12
+guardrails:
+  - {name: Cushion, kind: cashFloor, amount: 1055}
+  - {name: Fund floor, kind: lasts, investments: [Fund], amount: 1205}
+  - {name: Already short, kind: cashFloor, amount: 1100}
+  # Intentionally outside the forecast to exercise a guardrail that does not apply.
+  - {name: Later cushion, kind: cashFloor, amount: 1000, startDate: 2027-01}
+common:
+  events:
+    - {name: Income, amount: 80}
+    - {name: Expense, amount: -50}
+  investments:
+    - {name: Fund, startingValue: 1200, annualReturnRate: 12}
+choices:
+  - name: Pay
+    options:
+      - name: Base pay
+      - name: Raise
+        change:
+          events:
+            - {name: Income, set: {amount: 100}}
+scenarios:
+  - name: As planned
+    select: {Pay: Raise}

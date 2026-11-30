@@ -91,6 +91,32 @@ export interface ShockResult {
   unreached?: number[] | null;
 }
 
+export interface BreakingPointTarget {
+  id: string;
+  name: string;
+  kind: 'eventAmount' | 'investmentReturn' | 'cashRate';
+  value: number;
+}
+
+export interface BreakingPointRequest {
+  scenario: string;
+  target: string;
+  guardrail: string;
+  direction: 'decrease' | 'increase';
+  limit: number;
+  increment: number;
+  maxSteps?: number;
+}
+
+export type BreakingPointAnswer = Omit<BreakingPointRequest, 'scenario' | 'maxSteps'> & {
+  scenario: number;
+  configured: number;
+} & (
+  | { outcome: 'alreadyBreaks'; firstBreachDate: string }
+  | { outcome: 'firstFailure'; value: number; distance: number; firstBreachDate: string }
+  | { outcome: 'holdsThroughLimit' }
+);
+
 export interface ScenarioMetrics {
   keyFigures?: KeyFigureMetrics | null;
   /** In the plan's order; absent when the plan has no guardrails. */
@@ -99,6 +125,7 @@ export interface ScenarioMetrics {
   optimizations?: OptimizationSummary[] | null;
   /** One per shock of the plan, in its order; absent when the plan has none. */
   shocks?: ShockResult[] | null;
+  breakingPointTargets?: BreakingPointTarget[];
 }
 
 /** A month in which the lead changes hands; `leader` indexes `scenarios`. */
@@ -258,6 +285,7 @@ export interface ForecastResults {
   flip?: FlipComparison | null;
   /** Present only when the run was asked an earliest-month question. */
   earliest?: EarliestAnswer | null;
+  breakingPoint?: BreakingPointAnswer | null;
   /** Present only when the plan's inflation rate is set and not 0. */
   todaysDollars?: TodaysDollars | null;
   warnings?: string[] | null;
@@ -272,6 +300,7 @@ export interface ForecastOptions {
   flip?: FlipRequest;
   /** Also ask for the earliest month an entry can take. */
   earliest?: EarliestRequest;
+  breakingPoint?: BreakingPointRequest;
 }
 
 /**

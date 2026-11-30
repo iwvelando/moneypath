@@ -3062,30 +3062,36 @@ input[type='checkbox'], input[type='radio'] {
 }
 
 /* The earliest month one entry can take, on a scenario's own tab. */
-.earliest {
+.earliest,
+.breaking-point {
   margin-bottom: 28px;
 }
 
-.earliest__form {
+.earliest__form,
+.breaking-point__fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px 20px;
 }
 
-.earliest__form .field {
+.earliest__form .field,
+.breaking-point__fields .field {
   margin: 0;
 }
 
-.earliest__form .field--wide {
+.earliest__form .field--wide,
+.breaking-point__fields .field--wide {
   grid-column: 1 / -1;
 }
 
-.earliest__form select {
+.earliest__form select,
+.breaking-point__fields select {
   width: 100%;
   min-width: 0;
 }
 
-.earliest__ask {
+.earliest__ask,
+.breaking-point__ask {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -3093,7 +3099,8 @@ input[type='checkbox'], input[type='radio'] {
   margin-top: 16px;
 }
 
-.earliest__ask p {
+.earliest__ask p,
+.breaking-point__ask p {
   flex: 1 1 220px;
   min-width: 0;
   margin: 0;
@@ -3102,19 +3109,44 @@ input[type='checkbox'], input[type='radio'] {
   overflow-wrap: anywhere;
 }
 
-.earliest__ask .flip__error {
+.earliest__ask .flip__error,
+.breaking-point__ask .flip__error {
   flex-basis: 100%;
   color: var(--danger);
 }
 
-.earliest__answer {
+.earliest__answer,
+.breaking-point__answer {
   margin-top: 16px;
   overflow-wrap: anywhere;
 }
 
+.breaking-point__answer > p,
 .earliest__answer > p,
 .earliest__answer > div > p {
   margin: 0 0 8px;
+}
+
+.breaking-point__fields input {
+  width: 100%;
+  min-width: 0;
+}
+
+.breaking-point__optimizer {
+  margin: 0 0 16px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.breaking-point__hint,
+.breaking-point__field-error {
+  margin: 5px 0 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.breaking-point__field-error {
+  color: var(--danger);
 }
 
 .earliest__headline {
@@ -3138,7 +3170,8 @@ input[type='checkbox'], input[type='radio'] {
 }
 
 @media (max-width: 620px) {
-  .earliest__form {
+  .earliest__form,
+  .breaking-point__fields {
     grid-template-columns: minmax(0, 1fr);
   }
 }
