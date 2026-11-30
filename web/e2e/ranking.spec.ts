@@ -133,5 +133,16 @@ test('a long ranking repaints as it goes, stops on request, and clears when the 
   await page.getByRole('tab', { name: 'Results', exact: true }).click();
   await expect(amounts).toHaveCount(0);
   await expect(progress).toHaveText('Searches every assumption downward, one at a time.');
+
+  // A ranking of the now outdated results clears on the next edit too.
+  await rank.click();
+  await expect(progress).toHaveText(/^[1-9]\d* of 43 assumptions searched$/);
+  await stop.click();
+  await expect(amounts.locator('li').first()).toBeVisible();
+  await page.getByRole('tab', { name: 'Planning Workspace' }).click();
+  await page.getByRole('textbox', { name: 'Starting cash', exact: true }).fill('70000');
+  await page.getByRole('tab', { name: 'Results', exact: true }).click();
+  await expect(amounts).toHaveCount(0);
+  await expect(progress).toHaveText('Searches every assumption downward, one at a time.');
   expect(found).toEqual([]);
 });

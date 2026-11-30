@@ -13,8 +13,8 @@ interface Props {
   results: ForecastResults;
   scenario: number;
   optimizerRan: boolean;
-  /** The plan has changed since these results were run. */
-  stale: boolean;
+  /** The plan as it stands in the editor: any edit to it clears the ranking. */
+  plan: unknown;
   run: (request: BreakingPointRequest) => Promise<BreakingPointAnswer>;
 }
 
@@ -41,7 +41,7 @@ function statusLine(progress: Progress): string {
   }
 }
 
-export function Ranking({ results, scenario, optimizerRan, stale, run }: Props) {
+export function Ranking({ results, scenario, optimizerRan, plan, run }: Props) {
   const base = useId();
   const metrics = results.metrics[scenario];
   const targets = metrics?.breakingPointTargets ?? [];
@@ -52,6 +52,7 @@ export function Ranking({ results, scenario, optimizerRan, stale, run }: Props) 
   const [answers, setAnswers] = useState<ReadonlyMap<string, BreakingPointAnswer>>(new Map());
   const [error, setError] = useState('');
   const generation = useRef(0);
+  const rankedPlan = useRef(plan);
   const guardrail = guardrails.find((g) => g.name === guardrailName) ?? guardrails[0];
 
   const clear = () => {
@@ -67,9 +68,12 @@ export function Ranking({ results, scenario, optimizerRan, stale, run }: Props) 
     return () => { generation.current += 1; };
   }, [results, scenario]);
 
+  // An edit clears the ranking even when the results were already outdated.
   useEffect(() => {
-    if (stale) clear();
-  }, [stale]);
+    if (plan === rankedPlan.current) return;
+    rankedPlan.current = plan;
+    clear();
+  }, [plan]);
 
   if (!guardrail || targets.length === 0) return null;
 

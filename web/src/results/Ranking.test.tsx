@@ -91,9 +91,13 @@ const status = () => host.querySelector('.ranking__ask [role="status"]')?.textCo
 const rows = (list: string) =>
   [...host.querySelectorAll(`[aria-label="${list}"] li`)].map((li) => li.querySelector('strong')?.textContent);
 
+const planAsRun = { name: 'as run' };
+// One results object, so a rerender clears the ranking only through the change under test.
+const asRun = resultsWith(holding);
+
 async function show(props: Partial<Parameters<typeof Ranking>[0]> & { run: Parameters<typeof Ranking>[0]['run'] }) {
   await act(async () => {
-    render(<Ranking results={resultsWith(holding)} scenario={0} optimizerRan={false} stale={false} {...props} />, host);
+    render(<Ranking results={asRun} scenario={0} optimizerRan={false} plan={planAsRun} {...props} />, host);
   });
 }
 
@@ -171,12 +175,28 @@ describe('Ranking', () => {
     await show({ run });
     await click('Rank assumptions');
     await release();
-    await show({ run, stale: true });
+    await show({ run, plan: { name: 'edited' } });
     expect(rows('Event amounts')).toEqual([]);
     expect(status()).not.toContain('of 4');
     await release();
     expect(asked).toHaveLength(2);
     expect(rows('Event amounts')).toEqual([]);
+  });
+
+  it('clears a ranking of outdated results when the plan is edited again', async () => {
+    const run = vi.fn(async (request: BreakingPointRequest) => answerFor(request));
+    const edited = { name: 'edited' };
+    await show({ run, plan: edited });
+    await click('Rank assumptions');
+    await act(async () => { await Promise.resolve(); });
+    expect(status()).toBe('All 4 assumptions searched.');
+    expect(rows('Event amounts')).toEqual(['Pay', 'Rent', 'Placeholder']);
+
+    await show({ run, plan: edited });
+    expect(rows('Event amounts')).toEqual(['Pay', 'Rent', 'Placeholder']);
+    await show({ run, plan: { name: 'edited again' } });
+    expect(rows('Event amounts')).toEqual([]);
+    expect(status()).toBe('Searches every assumption downward, one at a time.');
   });
 
   it('shows a failed search beside the button and keeps the finished answers', async () => {
