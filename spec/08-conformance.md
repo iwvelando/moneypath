@@ -27,6 +27,8 @@ earliest: […]            # optional: earliest-month questions and their answer
                          # (chapter 04 §11); see below.
 breakingPoints: […]      # optional: breaking-point questions and answers
                          # (chapter 04 §14); see below.
+breakingPointTargets: […] # optional: each scenario's assumptions and their
+                         # ranking searches (chapter 04 §14); see below.
 ```
 
 An `expectedMetrics` entry may also pin the scenario's guardrail results (chapter 04
@@ -141,10 +143,25 @@ earliest:
 ```
 
 A `breakingPoints` entry gives an `ask` with the options of chapter 02 and a
-`want` with its expected `configured`, `outcome`, and the `value`, `distance`
-and `firstBreachDate` that apply. Use an `error` in place of `want` for a refused
+`want` with its expected `configured`, `outcome`, and the `value`, `distance`,
+`percent` and `firstBreachDate` that apply. Use an `error` in place of `want` for a refused
 question. The check compares the answer exactly and verifies that asking it leaves
 the forecast and downloads intact.
+
+A `breakingPointTargets` entry names a `scenario` and gives its complete
+`targets` list as Results JSON reports it (chapter 02), compared exactly: each
+target's `id`, `name`, `kind`, `value`, and its `ranking` (`limit`, `increment`)
+or `notRanked` reason.
+
+```yaml
+breakingPointTargets:
+  - scenario: As planned
+    targets:
+      - {id: event-1, name: Pay, kind: eventAmount, value: 5000,
+         ranking: {limit: 0, increment: 50}}
+      - {id: cash, name: Cash interest rate, kind: cashRate, value: 0,
+         notRanked: "The cash interest rate is already 0%, the lowest it can go."}
+```
 
 Every cell other than the date and a scenario's notes is numeric. A case passes when
 every numeric cell matches within `tolerance` (compare parsed values, not strings), and

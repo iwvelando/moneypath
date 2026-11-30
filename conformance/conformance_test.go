@@ -34,6 +34,9 @@ type manifest struct {
 	// Earliest asks earliest-month questions of the plan (spec chapter 04 §11).
 	Earliest       []earliestCase      `yaml:"earliest"`
 	BreakingPoints []breakingPointCase `yaml:"breakingPoints"`
+	// BreakingPointTargets pins each scenario's assumptions and ranking
+	// searches (spec chapter 04 §14).
+	BreakingPointTargets []scenarioTargets `yaml:"breakingPointTargets"`
 }
 
 // earliestCase is one earliest-month question and its whole answer.
@@ -222,6 +225,7 @@ func runCase(t *testing.T, dir string) {
 	}
 	compareComparisons(t, mf.ExpectedComparisons, res, string(wantBytes), mf.Tolerance)
 	compareBreakingPoints(t, cdata, now, mf.Optimize, got, mf.BreakingPoints)
+	compareBreakingPointTargets(t, cdata, now, mf.Optimize, mf.BreakingPointTargets)
 	for i, want := range mf.Earliest {
 		compareEarliest(t, fmt.Sprintf("earliest %d", i), cdata, now, mf.Optimize, want)
 	}

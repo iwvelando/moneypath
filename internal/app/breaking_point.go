@@ -29,6 +29,7 @@ type breakingPointJSON struct {
 	Outcome         string   `json:"outcome"`
 	Value           *float64 `json:"value,omitempty"`
 	Distance        *float64 `json:"distance,omitempty"`
+	Percent         *float64 `json:"percent,omitempty"`
 	FirstBreachDate string   `json:"firstBreachDate,omitempty"`
 }
 
@@ -62,6 +63,9 @@ func runBreakingPoint(q *BreakingPoint, f *Forecast) (*breakingPointJSON, error)
 	}
 	if answer.Outcome == "firstFailure" {
 		out.Value, out.Distance = &answer.Value, &answer.Distance
+		if answer.HasPercent {
+			out.Percent = &answer.Percent
+		}
 	}
 	return out, nil
 }

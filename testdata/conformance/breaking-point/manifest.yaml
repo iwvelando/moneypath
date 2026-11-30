@@ -8,9 +8,9 @@ normative: true
 tolerance: 0.01
 breakingPoints:
   - ask: {scenario: As planned, target: event-1, guardrail: Cushion, direction: decrease, limit: 90, increment: 4}
-    want: {configured: 100, outcome: firstFailure, value: 92, distance: 8, firstBreachDate: "2026-01"}
+    want: {configured: 100, outcome: firstFailure, value: 92, distance: 8, percent: 8, firstBreachDate: "2026-01"}
   - ask: {scenario: As planned, target: event-2, guardrail: Cushion, direction: decrease, limit: -56, increment: 4}
-    want: {configured: -50, outcome: firstFailure, value: -56, distance: 6, firstBreachDate: "2026-01"}
+    want: {configured: -50, outcome: firstFailure, value: -56, distance: 6, percent: 12, firstBreachDate: "2026-01"}
   - ask: {scenario: As planned, target: cash, guardrail: Cushion, direction: decrease, limit: 0, increment: 6}
     want: {configured: 12, outcome: firstFailure, value: 0, distance: 12, firstBreachDate: "2026-01"}
   - ask: {scenario: As planned, target: investment-1, guardrail: Fund floor, direction: decrease, limit: 3, increment: 6}
