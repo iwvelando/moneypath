@@ -23,11 +23,11 @@
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "@preact/preset-vite": "^2.10.2",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.10",
     "@vitejs/plugin-basic-ssl": "^2.3.0",
     "jsdom": "^31.0.1",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.2"
   }
 }
