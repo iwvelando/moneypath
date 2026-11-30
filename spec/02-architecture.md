@@ -76,6 +76,20 @@ The WASM module exposes to JavaScript (names normative):
   cannot apply to the path; or a month of the range makes the path invalid. The
   message names the entry and the guardrail in words, never by a path. A `flip` and an
   `earliest` can be asked together; each is answered as if asked alone.
+  Options also accept `breakingPoint`, the question of chapter 04 §14:
+
+  ```json
+  {"breakingPoint":{"scenario":"as we are","target":"event-1","guardrail":"Cushion",
+                    "direction":"decrease","limit":2000,"increment":100,"maxSteps":500}}
+  ```
+
+  Use a target from the named active scenario's `metrics[].breakingPointTargets`.
+  `direction` is `increase` or `decrease`. `limit` and `increment` are numbers.
+  `maxSteps` is optional and defaults to 500. When supplied, it must be a whole
+  number from 1 through 5,000.
+  A question that cannot be asked returns a readable error and no results.
+  Flip, earliest month and breaking point can be asked together; each is answered
+  as if asked alone.
 - `moneypathValidate(configYAML string, optionsJSON string) → string` — parses and
   validates the config without running it and returns the **problems JSON** below. It
   never returns `{"error": "..."}` for a config it could read as text: a config that
@@ -270,6 +284,22 @@ is the flipped path's own guardrail results, present under the same rule; the
 scenario's are in its `metrics`. The flip is refused when the scenario is not an
 active scenario of the plan, the plan has no such choice, the choice has no such option,
 the scenario already selects that option, or the flipped path fails validation.
+
+For runs with guardrails, `metrics[].breakingPointTargets` lists available
+assumptions for that scenario. Each has a scenario-local `id`, a display `name`,
+its configured `value` as run, and a `kind` of `eventAmount`,
+`investmentReturn` or `cashRate`. The order is resolved own events, shared
+events, own investments, shared investments, then cash rate. IDs, numbered from
+one within each entry kind, are `event-N`, `investment-N` and `cash`.
+Today’s dollars repeats these assumptions unchanged, in their configured units.
+
+`breakingPoint` is present at the top level only when asked. It reports
+`scenario` (index), `target`, `guardrail`, `direction`, `limit`, `increment`,
+`configured` (the assumption's forecast value), and `outcome`. The outcome
+is `alreadyBreaks`, `firstFailure`, or `holdsThroughLimit`. `firstFailure`
+adds `value` and `distance`. `firstFailure` and `alreadyBreaks` add
+`firstBreachDate` in YYYY-MM. The input amounts and the distance use the plan's
+units and are independent of the nominal or today's-dollars result reading.
 
 `earliest` is present only when the `earliest` option asked for it; every other field
 is then exactly what the same run reports without the option, and `csv` and

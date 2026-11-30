@@ -994,3 +994,37 @@ and `netWorth`, shocked path minus scenario, month by month and unrounded, with 
 break-even months; and the effects that reach nothing on the path, by their position
 in the shock. A shocked path's notes and emergency fund are not reported. Like the
 key figures, these add nothing to the simulation of the scenario.
+
+## 14. Breaking point
+
+A breaking-point question uses one active scenario's unshocked forecast as run,
+including choices and any optimizer adjustments. It varies one resolved cash-flow
+event's signed amount, one resolved investment's annual return rate, or the
+simulation's cash interest rate. Each candidate is a new forecast of only that
+scenario with just that value changed. All other values, choices, schedules,
+growth and guardrail rules are fixed. The optimizer does not run on candidates.
+
+The request names one guardrail, a direction (increase or decrease), a finite
+absolute limit strictly in that direction from the forecast value, and a finite
+positive increment. A cash interest rate limit must be at least zero. The default
+maximum is 500 candidate values beyond the forecast value. A request may instead
+set a whole-number maximum from 1 through 5,000. A range requiring more values
+than its maximum is refused.
+
+Beginning one increment from the forecast value, evaluate each candidate in order
+of increasing distance. Use the limit as the last candidate if a full increment
+would pass it. Steps are multiples of the increment from the starting value, using
+the decimal representations of the inputs. A request whose candidates cannot be
+represented as distinct finite values is invalid. Dollar amounts use their signed
+values and rates use annual percentage values.
+
+- If the guardrail does not apply to the forecast, refuse the question.
+- If the guardrail already breaks, report its first breach at the forecast value.
+- Otherwise stop at the first candidate whose guardrail breaks (§10), and report
+  its value, the absolute distance from the forecast value, and its first breach
+  month. Distance is in dollars or percentage points.
+- If every candidate holds, report that every tested value through the limit holds.
+
+Feasibility can change several times. This checks each requested value in order
+and makes no claim about values between them. Asking an invalid question returns a
+readable error. Asking any question leaves the forecast and CSV intact.

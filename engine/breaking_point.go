@@ -1,0 +1,181 @@
+package engine
+
+import (
+	"fmt"
+	"math"
+	"math/big"
+	"slices"
+	"strconv"
+
+	"github.com/iwvelando/moneypath/config"
+)
+
+const (
+	defaultBreakingPointSteps = 500
+	maxBreakingPointSteps     = 5000
+)
+
+// BreakingPointTarget is one assumption on a resolved scenario's path.
+type BreakingPointTarget struct {
+	ID    string  `json:"id"`
+	Name  string  `json:"name"`
+	Kind  string  `json:"kind"`
+	Value float64 `json:"value"`
+
+	field *float64
+}
+
+// BreakingPointTargets lists assumptions in the order defined in chapter 02.
+func BreakingPointTargets(cfg *config.Config, sc *config.Scenario) []BreakingPointTarget {
+	events := slices.Concat(sc.Resolved.Events, sc.ResolvedShared.Events)
+	investments := slices.Concat(sc.Resolved.Investments, sc.ResolvedShared.Investments)
+	out := make([]BreakingPointTarget, 0, len(events)+len(investments)+1)
+	for i, event := range events {
+		name := event.Name
+		if name == "" {
+			name = fmt.Sprintf("Event %d", i+1)
+		}
+		out = append(out, BreakingPointTarget{
+			ID: fmt.Sprintf("event-%d", i+1), Name: name, Kind: "eventAmount", Value: *event.Amount, field: event.Amount,
+		})
+	}
+	for i, investment := range investments {
+		out = append(out, BreakingPointTarget{
+			ID: fmt.Sprintf("investment-%d", i+1), Name: investment.Name, Kind: "investmentReturn",
+			Value: investment.AnnualReturnRate, field: &investment.AnnualReturnRate,
+		})
+	}
+	rate := &cfg.Simulation.CashInterestRate
+	return append(out, BreakingPointTarget{ID: "cash", Name: "Cash interest rate", Kind: "cashRate", Value: *rate, field: rate})
+}
+
+// BreakingPoint is the outcome of testing one assumption (chapter 04 §14).
+type BreakingPoint struct {
+	Configured float64
+	Outcome    string
+	Value      float64 // meaningful with firstFailure
+	Distance   float64 // meaningful with firstFailure
+	Breach     config.Month
+}
+
+type breakingCandidate struct {
+	value, distance float64
+}
+
+// BreakingPointSearch specifies the values to scan for one assumption.
+type BreakingPointSearch struct {
+	Target, Direction          string
+	Limit, Increment, MaxSteps *float64
+}
+
+// FindBreakingPoint scans one scenario's candidates, starting from the values
+// used in baseline. It restores the selected assumption before returning.
+func FindBreakingPoint(cfg *config.Config, sc *config.Scenario, baseline *ScenarioResult, g *config.Guardrail, search BreakingPointSearch) (BreakingPoint, error) {
+	targets := BreakingPointTargets(cfg, sc)
+	i := slices.IndexFunc(targets, func(t BreakingPointTarget) bool { return t.ID == search.Target })
+	if i < 0 {
+		return BreakingPoint{}, fmt.Errorf("Choose an assumption from this scenario.")
+	}
+	t := targets[i]
+	candidates, err := breakingCandidates(t, search)
+	if err != nil {
+		return BreakingPoint{}, err
+	}
+
+	start := cfg.Simulation.ResolvedStart
+	original := EvaluateGuardrail(g, start, baseline)
+	switch original.Result {
+	case GuardrailDoesNotApply:
+		return BreakingPoint{}, fmt.Errorf("Guardrail “%s” does not apply to “%s”.", g.Name, sc.Name)
+	case GuardrailBreaks:
+		return BreakingPoint{Configured: t.Value, Outcome: "alreadyBreaks", Breach: original.FirstBreach}, nil
+	}
+
+	defer func() { *t.field = t.Value }()
+	for _, candidate := range candidates {
+		*t.field = candidate.value
+		path := simulateScenario(cfg, sc, 0, nil)
+		result := EvaluateGuardrail(g, start, path)
+		if result.Result == GuardrailBreaks {
+			return BreakingPoint{
+				Configured: t.Value, Outcome: "firstFailure", Value: candidate.value,
+				Distance: candidate.distance, Breach: result.FirstBreach,
+			}, nil
+		}
+	}
+	return BreakingPoint{Configured: t.Value, Outcome: "holdsThroughLimit"}, nil
+}
+
+func breakingCandidates(t BreakingPointTarget, search BreakingPointSearch) ([]breakingCandidate, error) {
+	limit, increment := search.Limit, search.Increment
+	maxSteps := int64(defaultBreakingPointSteps)
+	if search.MaxSteps != nil {
+		asked := *search.MaxSteps
+		if asked < 1 || asked > maxBreakingPointSteps || asked != math.Trunc(asked) {
+			return nil, fmt.Errorf("Maximum values must be a whole number from 1 to 5,000.")
+		}
+		maxSteps = int64(asked)
+	}
+	if limit == nil || math.IsNaN(*limit) || math.IsInf(*limit, 0) {
+		return nil, fmt.Errorf("Enter a finite limit.")
+	}
+	if increment == nil || !(*increment > 0) || math.IsInf(*increment, 0) {
+		return nil, fmt.Errorf("Enter an increment greater than 0.")
+	}
+	if math.IsNaN(t.Value) || math.IsInf(t.Value, 0) {
+		return nil, fmt.Errorf("This assumption needs a finite forecast value.")
+	}
+	if t.Kind == "cashRate" && *limit < 0 {
+		return nil, fmt.Errorf("The cash interest rate limit must be at least 0.")
+	}
+
+	// Accumulate the requested decimal steps exactly, so values such as
+	// 500 steps of 0.012 end at 6 without a spurious extra step.
+	start, end, step := decimal(t.Value), decimal(*limit), decimal(*increment)
+	switch search.Direction {
+	case "increase":
+		if end.Cmp(start) <= 0 {
+			return nil, fmt.Errorf("The limit must be above the forecast value.")
+		}
+	case "decrease":
+		if end.Cmp(start) >= 0 {
+			return nil, fmt.Errorf("The limit must be below the forecast value.")
+		}
+		step.Neg(step)
+	default:
+		return nil, fmt.Errorf("Choose whether to increase or decrease the assumption.")
+	}
+
+	span := new(big.Rat).Sub(end, start)
+	count := new(big.Rat).Quo(span, step)
+	if count.Cmp(big.NewRat(maxSteps, 1)) > 0 {
+		return nil, fmt.Errorf("The range needs more than %d values. Raise Maximum values, use a larger increment, or choose a closer limit.", maxSteps)
+	}
+
+	var out []breakingCandidate
+	current := new(big.Rat).Set(start)
+	previous := t.Value
+	for {
+		current.Add(current, step)
+		atLimit := current.Cmp(end)*step.Sign() >= 0
+		if atLimit {
+			current.Set(end)
+		}
+		value, _ := current.Float64()
+		distance, _ := new(big.Rat).Abs(new(big.Rat).Sub(current, start)).Float64()
+		if value == previous || math.IsInf(distance, 0) {
+			return nil, fmt.Errorf("Use a larger increment or a closer limit so each tested value is distinct and finite.")
+		}
+		out = append(out, breakingCandidate{value: value, distance: distance})
+		if atLimit {
+			return out, nil
+		}
+		previous = value
+	}
+}
+
+// decimal uses the shortest decimal that round-trips to the forecast float.
+func decimal(value float64) *big.Rat {
+	r, _ := new(big.Rat).SetString(strconv.FormatFloat(value, 'g', -1, 64))
+	return r
+}

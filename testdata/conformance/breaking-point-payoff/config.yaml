@@ -1,0 +1,20 @@
+version: 2
+simulation:
+  startDate: 2026-01
+  endDate: 2026-01
+  startingCash: 0
+guardrails:
+  - {name: Cushion, kind: cashFloor, amount: 50}
+scenarios:
+  - name: Payoff
+    events:
+      - {name: Income, amount: 200}
+    loans:
+      - name: Loan
+        principal: 1200
+        interestRate: 0
+        term: 12
+        startDate: 2025-12
+        earlyPayoffThreshold: 50
+    investments:
+      - {name: Brokerage, startingValue: 900, fundLoanPayoffs: true}

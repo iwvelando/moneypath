@@ -1,0 +1,12 @@
+description: >-
+  The loan owes 1100 after December's 100 payment. With 200 income, no
+  payoff fires and 100 cash remains. At 250 income, the 900 brokerage
+  balance puts surplus eligible funds at 50, firing the payoff and
+  leaving zero cash. At 1150, the payoff leaves 50 cash and holds again.
+normative: true
+tolerance: 0.01
+breakingPoints:
+  - ask: {scenario: Payoff, target: event-1, guardrail: Cushion, direction: increase, limit: 1150, increment: 50}
+    want: {configured: 200, outcome: firstFailure, value: 250, distance: 50, firstBreachDate: "2026-01"}
+  - ask: {scenario: Payoff, target: event-1, guardrail: Cushion, direction: increase, limit: 1150, increment: 950}
+    want: {configured: 200, outcome: holdsThroughLimit}

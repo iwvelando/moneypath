@@ -246,6 +246,16 @@ The app covers, at a coarse grain:
   explained beside the button that asked it. Like the flip, it describes the plan as it
   was run, works for a plan with one scenario, is left out when the path has nothing
   to move, and changes nothing in the plan.
+  A plan with guardrails also offers **Breaking point** on each scenario's own
+  view. Choose an assumption, a guardrail that applies, a direction, a limit and an
+  increment. Maximum values starts at 500 and can be changed from 1 through 5,000.
+  The forecast value is shown under the assumption. If the optimizer ran, the panel
+  says whether the search uses its adjusted values. The answer names
+  the first tested failure and its distance and breach month, says that the
+  guardrail already breaks, or says that all tested values hold through the limit.
+  A scenario with no applicable guardrail says so there. Request errors appear
+  beside the search button. The answer describes the forecast as run and leaves
+  the plan and downloads intact.
   When the plan has shocks, a scenario's own view has a **Shocks** table under its
   summary: the scenario as it is first, then a row per shock, with the lowest cash and
   its month, the ending total, the ending net worth when the path owes or holds
@@ -272,6 +282,7 @@ The app covers, at a coarse grain:
   guardrails, optimizer figures, shocks, the comparison, the flip and the earliest month, to the
   engine's second set. Months, results and notes stay as they are. A flip or an
   earliest-month answer already shown keeps its question and switches with the rest.
+  Breaking-point inputs and answers use the units of the plan.
   The choice lasts across runs while the page is open and is not saved with the plan.
   A plan without a rate has no such choice. The CSV download is the same whichever
   reading is shown: it carries both (chapter 05).

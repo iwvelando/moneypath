@@ -33,3 +33,6 @@ expectedMetrics:
     guardrails:
       - {name: Hold what the optimizer leaves, kind: cashFloor, result: holds, tightestDate: "2026-12", margin: 0.00}
       - {name: Never below 5500, kind: cashFloor, result: breaks, firstBreachDate: "2025-01", tightestDate: "2025-01", margin: -300.00}
+breakingPoints:
+  - ask: {scenario: base plan, target: event-3, guardrail: Hold what the optimizer leaves, direction: decrease, limit: -226, increment: 0.01}
+    want: {configured: -225.64, outcome: firstFailure, value: -225.65, distance: 0.01, firstBreachDate: "2026-12"}

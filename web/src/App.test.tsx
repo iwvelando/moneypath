@@ -568,6 +568,41 @@ describe('the app', () => {
     expect(window.localStorage.getItem(KEYS.editorState)).toBe(before);
   });
 
+  it('tests one breaking point against the plan that produced the results', async () => {
+    const config = fromConfigDocument({
+      version: 2,
+      simulation: { startDate: '2026-01', endDate: '2026-02', startingCash: 1000, cashInterestRate: 12 },
+      guardrails: [{ name: 'Cushion', kind: 'cashFloor', amount: 1055 }],
+      common: { events: [{ name: 'Income', amount: 100 }, { name: 'Expense', amount: -50 }] },
+      scenarios: [{ name: 'As planned' }],
+    });
+    seedPlan(config);
+    await act(async () => render(<App />, container));
+    await settle();
+    await act(async () => button('Run Forecast').click());
+    await settle(500);
+
+    const panel = container.querySelector<HTMLElement>('.breaking-point');
+    expect(panel).not.toBeNull();
+    const before = window.localStorage.getItem(KEYS.editorState);
+    const type = (name: string, value: string) => {
+      const label = [...panel!.querySelectorAll('label')].find((label) => label.textContent === name)!;
+      const box = panel!.querySelector<HTMLInputElement>(`#${CSS.escape(label.htmlFor)}`)!;
+      box.value = value;
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    act(() => {
+      type('Limit', '90');
+      type('Increment', '4');
+    });
+    await act(async () => button('Find the breaking point').click());
+    await settle();
+    expect(panel!.textContent).toContain('First tested failure at $92.00');
+    expect(panel!.textContent).toContain('$8.00 from $100.00');
+    expect(panel!.textContent).toContain('Cushion breaks in 2026-01.');
+    expect(window.localStorage.getItem(KEYS.editorState)).toBe(before);
+  });
+
   it('flips one choice from the results and keeps the path as a scenario when asked', async () => {
     const config = planWithAChoice();
     const first = config.scenarios[0]!.name;

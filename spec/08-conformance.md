@@ -25,6 +25,8 @@ expectedComparisons: […] # optional: differences and break-even months for nam
                          # ordered pairs (chapter 04 §9); see below.
 earliest: […]            # optional: earliest-month questions and their answers
                          # (chapter 04 §11); see below.
+breakingPoints: […]      # optional: breaking-point questions and answers
+                         # (chapter 04 §14); see below.
 ```
 
 An `expectedMetrics` entry may also pin the scenario's guardrail results (chapter 04
@@ -137,6 +139,12 @@ earliest:
          firstBreachDate: "2028-04", tightestDate: "2028-04", margin: -7.75}
     atEarliest: […]
 ```
+
+A `breakingPoints` entry gives an `ask` with the options of chapter 02 and a
+`want` with its expected `configured`, `outcome`, and the `value`, `distance`
+and `firstBreachDate` that apply. Use an `error` in place of `want` for a refused
+question. The check compares the answer exactly and verifies that asking it leaves
+the forecast and downloads intact.
 
 Every cell other than the date and a scenario's notes is numeric. A case passes when
 every numeric cell matches within `tolerance` (compare parsed values, not strings), and
