@@ -256,6 +256,19 @@ The app covers, at a coarse grain:
   A scenario with no applicable guardrail says so there. Request errors appear
   beside the search button. The answer describes the forecast as run and leaves
   the plan and downloads intact.
+  When the plan has shocks, the assumption list puts the forecast's assumptions
+  under Assumptions and the scenario's shock sizes under Shock sizes (chapter 04
+  §14), each named by its shock, its effect (numbered when the shock has two of
+  one kind) and its size. An effect that reaches nothing on the scenario is not
+  listed. In place of the forecast value, the hint gives where the search starts
+  and the size as written, such as "This shock uses a 35% fall", and says when a
+  returns change's investments have different own rates, so no distance is
+  given. Direction offers only Increase for a fall or months and only Decrease
+  for a returns rate, and starts toward the size as written. Limits and
+  increments are in percent, percentage points for a rate, or months. The answer
+  gives the breaking size and its distance from no change, no fall, no months,
+  the plan's inflation rate or the investments' own rate, or says the guardrail
+  already breaks at the starting value.
   Below it, **Rank assumptions** chooses a guardrail that applies and searches
   every assumption of the scenario over its default range (chapter 04 §14), one
   at a time, repainting between them. A progress line beside the button counts the
