@@ -1000,7 +1000,7 @@ key figures, these add nothing to the simulation of the scenario.
 A breaking-point question uses one active scenario's unshocked forecast as run,
 including choices and any optimizer adjustments. It varies one resolved cash-flow
 event's signed amount, one resolved investment's annual return rate, or the
-simulation's cash interest rate. Each candidate is a new forecast of only that
+simulation's cash interest rate, or the size of a shock ("Shock sizes" below). Each candidate is a new forecast of only that
 scenario with just that value changed. All other values, choices, schedules,
 growth and guardrail rules are fixed. The optimizer does not run on candidates.
 
@@ -1053,3 +1053,40 @@ needs more than 5,000 values. Event amounts are compared by percent and rates (t
 investment returns and the cash rate together) by percentage points. Amounts and
 rates are not compared with each other: no common scale exists without a judgment
 of how much each kind tends to vary, and the plan does not hold one.
+
+### Shock sizes
+
+A breaking-point question can instead vary one size of one effect of one shock
+(chapter 03, Shocks) on one active scenario: an `events` effect's `percent`, a
+`marketFall`'s `drop`, a `returns` effect's `annualReturnRate`, an `inflation`
+effect's `inflationRate`, or the `months` of an `events`, `returns` or `inflation`
+effect. A `cost` has no size to vary, and an effect that reaches nothing on the
+scenario's path (§13) offers none. Each candidate is that shock laid over the
+scenario as §13 lays it, with only the chosen size changed: the shock's other
+effects and sizes stay as written, no other shock is applied, and the guardrail is
+read at the shocked path's own prices. Shock sizes are not ranked. The rest of this
+section applies, with these differences.
+
+**The starting value** is the size at which the effect does nothing: 0 for a
+`percent`, a `drop` or `months`, and the plan's `inflationRate` (0 when unset) for an
+`inflation` rate, at which the shocked path is exactly the scenario's (§13). A
+`returns` effect replaces each reached investment's own rate, and those rates can
+differ, so it has no rate at which it does nothing: its search starts at the highest
+own rate among the investments it reaches on the path. The guardrail already breaks
+when it breaks on the path at the starting value. For a shock whose only effect is
+the chosen one, other than a `returns`, that path is the scenario.
+
+**The distance** is measured from the starting value: in percent for a `percent` or a
+`drop`, in months for `months`, and in percentage points for a rate. A `returns`
+rate's distance is reported only when every investment it reaches has the same own
+rate; otherwise the answer gives the breaking rate alone. The size as written is
+reported for reference.
+
+**Limits.** The limit must be a value the plan format accepts for the size (chapter
+03, Shocks): a `percent` of −100 or more, a `drop` more than 0 and at most 100, an
+`inflationRate` more than −100, or `months` a whole number, 1 or more. A `months`
+search also steps by a whole number. Every candidate then lies between the starting
+value and the limit and is a value the format accepts. A `returns` rate is searched
+only in the decrease direction. A `percent` and an `inflation` rate may go either
+way: an effect can list incomes and expenses, and higher prices can raise an income
+as well as a cost.

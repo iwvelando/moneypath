@@ -1,0 +1,92 @@
+description: >-
+  Shock sizes as breaking-point questions. Cash stays at 3000 while Salary 600
+  meets Rent 600, against a 500 cushion. "Pay stops" stops Salary for 9 months
+  from 2026-03: with its percent at -100, each month without pay costs 600, so
+  4 months leave 600 and hold and 5 leave 0 in 2026-07. With its months at 9,
+  a percent of -40 costs 240 a month and leaves 840, and -50 costs 300 and
+  leaves 300 in 2026-11, the ninth month. Without the shock cash is already
+  below the 3500 tight cushion in 2026-01. "Crash" drops the 10000 index in
+  2026-06 against a 7750 floor: 22% leaves 7800 and holds, 23% leaves 7700 and
+  breaks, with 35% written; it holds through a limit of 20%. "Low returns"
+  gives Fund (7%) and Bonds (5%), 12000 each, one month at a written -20%
+  against a 23990 floor: the search starts at 7%, the higher own rate, and at
+  0% they end 2026-01 at 24000 and hold, at -1% at 23980 and break; with two
+  own rates there is no distance. "Steady slump" does the same to two 6000
+  accounts at 6% against 11995: 0% leaves 12000, -2% leaves 11980 and breaks,
+  8 points below 6%. "Price surge" raises prices for 12 months from 2026-01,
+  so the 1000 reserve floor, which follows inflation, is 1020 times e in 2027,
+  where e is the shocked year's prices over the plan's 2%: (1 + r)/1.02. The
+  1100 reserve holds through 9.5% (1095) and breaks at 11% (1110), 9 points
+  above the plan's 2%. At its written 8% the floor never passes 1080, however
+  many months the surge lasts. "New roof" is a cost and offers no size.
+  "Recession" drops the index 30% in 2026-04 and stops Salary for 2 months, so
+  its months start from a path that already breaks the index floor. The Lean
+  scenario lacks Fund and Bonds, so "Low returns" offers nothing there.
+normative: true
+tolerance: 0.01
+shockSizeTargets:
+  - scenario: As planned
+    targets:
+      - {id: shock-1-effect-1-percent, shock: Pay stops, effect: 0, kind: events, size: percent, value: -100, start: 0, measuresDistance: true}
+      - {id: shock-1-effect-1-months, shock: Pay stops, effect: 0, kind: events, size: months, value: 9, start: 0, measuresDistance: true}
+      - {id: shock-2-effect-1-drop, shock: Crash, effect: 0, kind: marketFall, size: drop, value: 35, start: 0, measuresDistance: true}
+      - {id: shock-3-effect-1-annualReturnRate, shock: Low returns, effect: 0, kind: returns, size: annualReturnRate, value: -20, start: 7, measuresDistance: false}
+      - {id: shock-3-effect-1-months, shock: Low returns, effect: 0, kind: returns, size: months, value: 1, start: 0, measuresDistance: true}
+      - {id: shock-4-effect-1-annualReturnRate, shock: Steady slump, effect: 0, kind: returns, size: annualReturnRate, value: -2, start: 6, measuresDistance: true}
+      - {id: shock-4-effect-1-months, shock: Steady slump, effect: 0, kind: returns, size: months, value: 1, start: 0, measuresDistance: true}
+      - {id: shock-5-effect-1-inflationRate, shock: Price surge, effect: 0, kind: inflation, size: inflationRate, value: 8, start: 2, measuresDistance: true}
+      - {id: shock-5-effect-1-months, shock: Price surge, effect: 0, kind: inflation, size: months, value: 12, start: 0, measuresDistance: true}
+      - {id: shock-7-effect-1-drop, shock: Recession, effect: 0, kind: marketFall, size: drop, value: 30, start: 0, measuresDistance: true}
+      - {id: shock-7-effect-2-percent, shock: Recession, effect: 1, kind: events, size: percent, value: -100, start: 0, measuresDistance: true}
+      - {id: shock-7-effect-2-months, shock: Recession, effect: 1, kind: events, size: months, value: 2, start: 0, measuresDistance: true}
+  - scenario: Lean
+    targets:
+      - {id: shock-1-effect-1-percent, shock: Pay stops, effect: 0, kind: events, size: percent, value: -100, start: 0, measuresDistance: true}
+      - {id: shock-1-effect-1-months, shock: Pay stops, effect: 0, kind: events, size: months, value: 9, start: 0, measuresDistance: true}
+      - {id: shock-2-effect-1-drop, shock: Crash, effect: 0, kind: marketFall, size: drop, value: 35, start: 0, measuresDistance: true}
+      - {id: shock-4-effect-1-annualReturnRate, shock: Steady slump, effect: 0, kind: returns, size: annualReturnRate, value: -2, start: 6, measuresDistance: true}
+      - {id: shock-4-effect-1-months, shock: Steady slump, effect: 0, kind: returns, size: months, value: 1, start: 0, measuresDistance: true}
+      - {id: shock-5-effect-1-inflationRate, shock: Price surge, effect: 0, kind: inflation, size: inflationRate, value: 8, start: 2, measuresDistance: true}
+      - {id: shock-5-effect-1-months, shock: Price surge, effect: 0, kind: inflation, size: months, value: 12, start: 0, measuresDistance: true}
+      - {id: shock-7-effect-1-drop, shock: Recession, effect: 0, kind: marketFall, size: drop, value: 30, start: 0, measuresDistance: true}
+      - {id: shock-7-effect-2-percent, shock: Recession, effect: 1, kind: events, size: percent, value: -100, start: 0, measuresDistance: true}
+      - {id: shock-7-effect-2-months, shock: Recession, effect: 1, kind: events, size: months, value: 2, start: 0, measuresDistance: true}
+breakingPoints:
+  - ask: {scenario: As planned, target: shock-2-effect-1-drop, guardrail: Index floor, direction: increase, limit: 35, increment: 1}
+    want: {configured: 35, start: 0, outcome: firstFailure, value: 23, distance: 23, firstBreachDate: "2026-06"}
+  - ask: {scenario: As planned, target: shock-2-effect-1-drop, guardrail: Index floor, direction: increase, limit: 20, increment: 5}
+    want: {configured: 35, start: 0, outcome: holdsThroughLimit}
+  - ask: {scenario: As planned, target: shock-1-effect-1-months, guardrail: Cushion, direction: increase, limit: 9, increment: 1}
+    want: {configured: 9, start: 0, outcome: firstFailure, value: 5, distance: 5, firstBreachDate: "2026-07"}
+  - ask: {scenario: As planned, target: shock-1-effect-1-percent, guardrail: Cushion, direction: decrease, limit: -100, increment: 10}
+    want: {configured: -100, start: 0, outcome: firstFailure, value: -50, distance: 50, firstBreachDate: "2026-11"}
+  - ask: {scenario: As planned, target: shock-1-effect-1-percent, guardrail: Tight cushion, direction: decrease, limit: -100, increment: 10}
+    want: {configured: -100, start: 0, outcome: alreadyBreaks, firstBreachDate: "2026-01"}
+  - ask: {scenario: As planned, target: shock-3-effect-1-annualReturnRate, guardrail: Growth floor, direction: decrease, limit: -5, increment: 1}
+    want: {configured: -20, start: 7, outcome: firstFailure, value: -1, firstBreachDate: "2026-01"}
+  - ask: {scenario: As planned, target: shock-4-effect-1-annualReturnRate, guardrail: Steady floor, direction: decrease, limit: -4, increment: 2}
+    want: {configured: -2, start: 6, outcome: firstFailure, value: -2, distance: 8, firstBreachDate: "2026-01"}
+  - ask: {scenario: Lean, target: shock-4-effect-1-annualReturnRate, guardrail: Steady floor, direction: decrease, limit: -4, increment: 2}
+    want: {configured: -2, start: 6, outcome: firstFailure, value: -2, distance: 8, firstBreachDate: "2026-01"}
+  - ask: {scenario: As planned, target: shock-5-effect-1-inflationRate, guardrail: Reserve lasts, direction: increase, limit: 20, increment: 1.5}
+    want: {configured: 8, start: 2, outcome: firstFailure, value: 11, distance: 9, firstBreachDate: "2027-01"}
+  - ask: {scenario: As planned, target: shock-5-effect-1-months, guardrail: Reserve lasts, direction: increase, limit: 24, increment: 1}
+    want: {configured: 12, start: 0, outcome: holdsThroughLimit}
+  - ask: {scenario: As planned, target: shock-7-effect-2-months, guardrail: Index floor, direction: increase, limit: 6, increment: 1}
+    want: {configured: 2, start: 0, outcome: alreadyBreaks, firstBreachDate: "2026-04"}
+  - ask: {scenario: As planned, target: shock-2-effect-1-drop, guardrail: Index floor, direction: increase, limit: 101, increment: 1}
+    error: The limit must be more than 0% and at most 100%.
+  - ask: {scenario: As planned, target: shock-2-effect-1-drop, guardrail: Index floor, direction: decrease, limit: -5, increment: 1}
+    error: The limit must be more than 0% and at most 100%.
+  - ask: {scenario: As planned, target: shock-1-effect-1-months, guardrail: Cushion, direction: increase, limit: 0.5, increment: 1}
+    error: The limit must be a whole number of months, 1 or more.
+  - ask: {scenario: As planned, target: shock-1-effect-1-months, guardrail: Cushion, direction: increase, limit: 9, increment: 1.5}
+    error: The increment must be a whole number of months.
+  - ask: {scenario: As planned, target: shock-1-effect-1-percent, guardrail: Cushion, direction: decrease, limit: -101, increment: 1}
+    error: The limit must be -100% or more.
+  - ask: {scenario: As planned, target: shock-5-effect-1-inflationRate, guardrail: Reserve lasts, direction: decrease, limit: -100, increment: 1}
+    error: The limit must be more than -100%.
+  - ask: {scenario: As planned, target: shock-3-effect-1-annualReturnRate, guardrail: Growth floor, direction: increase, limit: 10, increment: 1}
+    error: A returns change is searched downward, from the highest rate it reaches.
+  - ask: {scenario: Lean, target: shock-3-effect-1-annualReturnRate, guardrail: Steady floor, direction: decrease, limit: -5, increment: 1}
+    error: Choose an assumption from this scenario.

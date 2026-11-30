@@ -1,0 +1,103 @@
+version: 2
+simulation:
+  startDate: 2026-01
+  endDate: 2027-12
+  startingCash: 3000.00
+  inflationRate: 2
+guardrails:
+  - name: Cushion
+    kind: cashFloor
+    amount: 500.00
+  - name: Tight cushion
+    kind: cashFloor
+    amount: 3500.00
+  - name: Index floor
+    kind: lasts
+    investments: [Index]
+    amount: 7750.00
+  - name: Growth floor
+    kind: lasts
+    investments: [Fund, Bonds]
+    amount: 23990.00
+  - name: Steady floor
+    kind: lasts
+    investments: [Steady, Steady two]
+    amount: 11995.00
+  - name: Reserve lasts
+    kind: lasts
+    investments: [Reserve]
+    amount: 1000.00
+    growth: inflation
+shocks:
+  - name: Pay stops
+    startDate: 2026-03
+    effects:
+      - kind: events
+        events: [Salary]
+        percent: -100
+        months: 9
+  - name: Crash
+    startDate: 2026-06
+    effects:
+      - kind: marketFall
+        drop: 35
+        investments: [Index]
+  - name: Low returns
+    effects:
+      - kind: returns
+        annualReturnRate: -20
+        months: 1
+        investments: [Fund, Bonds]
+  - name: Steady slump
+    effects:
+      - kind: returns
+        annualReturnRate: -2
+        months: 1
+        investments: [Steady, Steady two]
+  - name: Price surge
+    effects:
+      - kind: inflation
+        inflationRate: 8
+        months: 12
+  - name: New roof
+    startDate: 2026-05
+    effects:
+      - kind: cost
+        amount: -1000.00
+  - name: Recession
+    startDate: 2026-04
+    effects:
+      - kind: marketFall
+        drop: 30
+        investments: [Index]
+      - kind: events
+        events: [Salary]
+        percent: -100
+        months: 2
+common:
+  events:
+    - name: Salary
+      amount: 600.00
+    - name: Rent
+      amount: -600.00
+  investments:
+    - name: Index
+      startingValue: 10000.00
+    - name: Steady
+      startingValue: 6000.00
+      annualReturnRate: 6
+    - name: Steady two
+      startingValue: 6000.00
+      annualReturnRate: 6
+    - name: Reserve
+      startingValue: 1100.00
+scenarios:
+  - name: As planned
+    investments:
+      - name: Fund
+        startingValue: 12000.00
+        annualReturnRate: 7
+      - name: Bonds
+        startingValue: 12000.00
+        annualReturnRate: 5
+  - name: Lean

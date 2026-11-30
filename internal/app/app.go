@@ -261,6 +261,9 @@ type metricJSON struct {
 	// when the plan has none (spec chapter 02, Results JSON).
 	Shocks               []shockJSON                  `json:"shocks,omitempty"`
 	BreakingPointTargets []engine.BreakingPointTarget `json:"breakingPointTargets,omitempty"`
+	// ShockSizeTargets lists the shock sizes the scenario can search; absent
+	// when there are none (spec chapter 02, Results JSON).
+	ShockSizeTargets []engine.ShockSizeTarget `json:"shockSizeTargets,omitempty"`
 }
 
 // shockJSON is one shock laid over one scenario (spec chapter 02, Results
@@ -421,6 +424,7 @@ func ResultsJSON(f *Forecast, version string) ([]byte, error) {
 		for _, sc := range f.Config.Scenarios {
 			if sc.ResolvedActive {
 				out.Metrics[i].BreakingPointTargets = engine.BreakingPointTargets(f.Config, sc)
+				out.Metrics[i].ShockSizeTargets = engine.ShockSizeTargets(f.Config, sc)
 				i++
 			}
 		}
@@ -439,6 +443,7 @@ func ResultsJSON(f *Forecast, version string) ([]byte, error) {
 		}
 		for i := range td.Metrics {
 			td.Metrics[i].BreakingPointTargets = out.Metrics[i].BreakingPointTargets
+			td.Metrics[i].ShockSizeTargets = out.Metrics[i].ShockSizeTargets
 		}
 		if e := f.Earliest; e != nil {
 			converted := *e

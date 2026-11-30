@@ -137,7 +137,8 @@ func TestResultsJSONCarriesShocks(t *testing.T) {
 }
 
 // Spec chapter 02 and chapter 05: a plan's CSV and its scenarios' results are
-// the same with shocks as without, and a plan without shocks reports none.
+// the same with shocks as without, apart from the shocked paths and the shock
+// sizes, and a plan without shocks reports neither.
 // The flip and the earliest month are not shocked.
 func TestShocksChangeNothingElse(t *testing.T) {
 	flip := &Flip{Scenario: "steady", Choice: "Car", Option: "None"}
@@ -158,7 +159,7 @@ func TestShocksChangeNothingElse(t *testing.T) {
 		for i, m := range metrics {
 			copied := map[string]any{}
 			for k, e := range m.(map[string]any) {
-				if k != "shocks" {
+				if k != "shocks" && k != "shockSizeTargets" {
 					copied[k] = e
 				}
 			}
@@ -173,7 +174,7 @@ func TestShocksChangeNothingElse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(raw), `"shocks"`) {
+	if strings.Contains(string(raw), `"shocks"`) || strings.Contains(string(raw), `"shockSizeTargets"`) {
 		t.Error("a plan without shocks reports some")
 	}
 	if !strings.Contains(shocked.ConfigYAML, "shocks:\n    - name: Pay stops\n") {
