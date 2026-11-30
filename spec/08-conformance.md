@@ -29,6 +29,8 @@ breakingPoints: […]      # optional: breaking-point questions and answers
                          # (chapter 04 §14); see below.
 breakingPointTargets: […] # optional: each scenario's assumptions and their
                          # ranking searches (chapter 04 §14); see below.
+shockSizeTargets: […]    # optional: each scenario's searchable shock sizes
+                         # (chapter 04 §14, "Shock sizes"); see below.
 ```
 
 An `expectedMetrics` entry may also pin the scenario's guardrail results (chapter 04
@@ -144,7 +146,7 @@ earliest:
 
 A `breakingPoints` entry gives an `ask` with the options of chapter 02 and a
 `want` with its expected `configured`, `outcome`, and the `value`, `distance`,
-`percent` and `firstBreachDate` that apply. Use an `error` in place of `want` for a refused
+`percent`, `start` and `firstBreachDate` that apply. Use an `error` in place of `want` for a refused
 question. The check compares the answer exactly and verifies that asking it leaves
 the forecast and downloads intact.
 
@@ -162,6 +164,11 @@ breakingPointTargets:
       - {id: cash, name: Cash interest rate, kind: cashRate, value: 0,
          notRanked: "The cash interest rate is already 0%, the lowest it can go."}
 ```
+
+A `shockSizeTargets` entry names a `scenario` and gives its complete `targets`
+list in the same way, each with its `id`, `shock`, `effect`, `kind`, `size`,
+`value`, `start` and `measuresDistance`. A scenario with none is pinned as an
+empty list, which matches the list being absent.
 
 Every cell other than the date and a scenario's notes is numeric. A case passes when
 every numeric cell matches within `tolerance` (compare parsed values, not strings), and

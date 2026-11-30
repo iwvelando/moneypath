@@ -102,6 +102,23 @@ export interface BreakingPointTarget {
   notRanked?: string | null;
 }
 
+/**
+ * One size of one effect of one shock that a scenario can search. `value` is
+ * the size as written and `start` the value the search starts from.
+ */
+export interface ShockSizeTarget {
+  id: string;
+  shock: string;
+  /** The effect's position in the shock's effects, from 0. */
+  effect: number;
+  kind: 'events' | 'marketFall' | 'returns' | 'inflation';
+  size: 'percent' | 'drop' | 'annualReturnRate' | 'inflationRate' | 'months';
+  value: number;
+  start: number;
+  /** False only for a returns rate whose investments have different own rates. */
+  measuresDistance: boolean;
+}
+
 export interface BreakingPointRequest {
   scenario: string;
   target: string;
@@ -114,13 +131,17 @@ export interface BreakingPointRequest {
 
 export type BreakingPointAnswer = Omit<BreakingPointRequest, 'scenario' | 'maxSteps'> & {
   scenario: number;
+  /** The assumption's forecast value, or a shock size as written. */
   configured: number;
+  /** Where a shock size's search started; absent for other assumptions. */
+  start?: number;
 } & (
   | { outcome: 'alreadyBreaks'; firstBreachDate: string }
   | {
       outcome: 'firstFailure';
       value: number;
-      distance: number;
+      /** Absent only for a returns shock size whose investments have different own rates. */
+      distance?: number;
       /** An event amount's distance as a percent of its forecast value. */
       percent?: number;
       firstBreachDate: string;
@@ -137,6 +158,8 @@ export interface ScenarioMetrics {
   /** One per shock of the plan, in its order; absent when the plan has none. */
   shocks?: ShockResult[] | null;
   breakingPointTargets?: BreakingPointTarget[];
+  /** Absent when the scenario has no shock size to search. */
+  shockSizeTargets?: ShockSizeTarget[];
 }
 
 /** A month in which the lead changes hands; `leader` indexes `scenarios`. */

@@ -37,6 +37,9 @@ type manifest struct {
 	// BreakingPointTargets pins each scenario's assumptions and ranking
 	// searches (spec chapter 04 §14).
 	BreakingPointTargets []scenarioTargets `yaml:"breakingPointTargets"`
+	// ShockSizeTargets pins each scenario's searchable shock sizes (spec
+	// chapter 04 §14, "Shock sizes").
+	ShockSizeTargets []scenarioShockTargets `yaml:"shockSizeTargets"`
 }
 
 // earliestCase is one earliest-month question and its whole answer.
@@ -226,6 +229,7 @@ func runCase(t *testing.T, dir string) {
 	compareComparisons(t, mf.ExpectedComparisons, res, string(wantBytes), mf.Tolerance)
 	compareBreakingPoints(t, cdata, now, mf.Optimize, got, mf.BreakingPoints)
 	compareBreakingPointTargets(t, cdata, now, mf.Optimize, mf.BreakingPointTargets)
+	compareShockSizeTargets(t, cdata, now, mf.Optimize, mf.ShockSizeTargets)
 	for i, want := range mf.Earliest {
 		compareEarliest(t, fmt.Sprintf("earliest %d", i), cdata, now, mf.Optimize, want)
 	}

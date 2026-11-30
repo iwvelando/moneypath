@@ -36,7 +36,7 @@ function group(row: RankingRow): number {
 function measure(row: RankingRow): number {
   const answer = row.answer;
   if (answer?.outcome !== 'firstFailure') return 0;
-  return row.target.kind === 'eventAmount' ? answer.percent ?? Infinity : answer.distance;
+  return row.target.kind === 'eventAmount' ? answer.percent ?? Infinity : answer.distance ?? Infinity;
 }
 
 /**

@@ -297,6 +297,26 @@ and `increment` of its default search, whose direction is always `decrease`, or
 is present.
 Today’s dollars repeats these assumptions unchanged, in their configured units.
 
+For runs with guardrails and shocks, `metrics[].shockSizeTargets` lists the shock
+sizes that scenario can search (chapter 04 §14, "Shock sizes"), in the plan's order
+of shocks and then of effects, an effect's size before its `months`. It is absent
+when there are none: a `cost` has no size, and an effect that reaches nothing on the
+scenario's path offers none. Each entry has an `id`, `shock-N-effect-M-<size>`, with
+`N` and `M` the positions of the shock and the effect counted from one and `<size>`
+the field's key (`percent`, `drop`, `annualReturnRate`, `inflationRate` or
+`months`); the shock's name as `shock`; the effect's position in the shock's
+`effects`, from 0 as in `unreached`, as `effect`, and its `kind`; the field's key as
+`size`; the size as written as `value`; the search's starting value as `start`; and
+`measuresDistance`, false only for a `returns` rate whose reached investments have
+different own rates. Today’s dollars repeats the list unchanged.
+
+```json
+"shockSizeTargets": [
+  {"id": "shock-1-effect-1-drop", "shock": "Crash", "effect": 0, "kind": "marketFall",
+   "size": "drop", "value": 35, "start": 0, "measuresDistance": true}
+]
+```
+
 `breakingPoint` is present at the top level only when asked. It reports
 `scenario` (index), `target`, `guardrail`, `direction`, `limit`, `increment`,
 `configured` (the assumption's forecast value), and `outcome`. The outcome
@@ -305,6 +325,10 @@ adds `value` and `distance`, and for an event amount other than 0 `percent`.
 `firstFailure` and `alreadyBreaks` add
 `firstBreachDate` in YYYY-MM. The input amounts and the distance use the plan's
 units and are independent of the nominal or today's-dollars result reading.
+The `target` may instead be the `id` of one of the scenario's `shockSizeTargets`.
+Then `configured` is the size as written, `start` adds the search's starting
+value, `percent` is never present, and `distance` is left out when the target's
+`measuresDistance` is false.
 
 `earliest` is present only when the `earliest` option asked for it; every other field
 is then exactly what the same run reports without the option, and `csv` and

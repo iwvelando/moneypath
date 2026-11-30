@@ -133,6 +133,12 @@ type BreakingPoint struct {
 	Percent    float64
 	HasPercent bool
 	Breach     config.Month
+	// ShockSize says the question varied a shock's size: Configured is the
+	// size as written and Start the value the search started from.
+	// NoDistance says Distance is not reported (chapter 04 §14).
+	ShockSize  bool
+	Start      float64
+	NoDistance bool
 }
 
 type breakingCandidate struct {
@@ -151,6 +157,10 @@ func FindBreakingPoint(cfg *config.Config, sc *config.Scenario, baseline *Scenar
 	targets := BreakingPointTargets(cfg, sc)
 	i := slices.IndexFunc(targets, func(t BreakingPointTarget) bool { return t.ID == search.Target })
 	if i < 0 {
+		sizes := ShockSizeTargets(cfg, sc)
+		if j := slices.IndexFunc(sizes, func(t ShockSizeTarget) bool { return t.ID == search.Target }); j >= 0 {
+			return findShockSize(cfg, sc, g, sizes[j], search)
+		}
 		return BreakingPoint{}, fmt.Errorf("Choose an assumption from this scenario.")
 	}
 	t := targets[i]

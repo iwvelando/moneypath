@@ -24,6 +24,7 @@ type breakingPointAnswer struct {
 	Value           *float64 `json:"value" yaml:"value"`
 	Distance        *float64 `json:"distance" yaml:"distance"`
 	Percent         *float64 `json:"percent" yaml:"percent"`
+	Start           *float64 `json:"start" yaml:"start"`
 	FirstBreachDate string   `json:"firstBreachDate" yaml:"firstBreachDate"`
 }
 
@@ -95,6 +96,85 @@ func compareBreakingPointTargets(t *testing.T, plan []byte, now config.Month, op
 	}
 }
 
+// scenarioShockTargets pins one scenario's searchable shock sizes as
+// Results JSON reports them (spec chapter 08).
+type scenarioShockTargets struct {
+	Scenario string        `yaml:"scenario"`
+	Targets  []shockTarget `yaml:"targets"`
+}
+
+type shockTarget struct {
+	ID               string  `json:"id" yaml:"id"`
+	Shock            string  `json:"shock" yaml:"shock"`
+	Effect           int     `json:"effect" yaml:"effect"`
+	Kind             string  `json:"kind" yaml:"kind"`
+	Size             string  `json:"size" yaml:"size"`
+	Value            float64 `json:"value" yaml:"value"`
+	Start            float64 `json:"start" yaml:"start"`
+	MeasuresDistance bool    `json:"measuresDistance" yaml:"measuresDistance"`
+}
+
+func compareShockSizeTargets(t *testing.T, plan []byte, now config.Month, optimize bool, want []scenarioShockTargets) {
+	t.Helper()
+	if len(want) == 0 {
+		return
+	}
+	f, err := app.RunForecast(app.ForecastInput{ConfigYAML: plan, Now: now, Optimize: optimize})
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := app.ResultsJSON(f, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var payload struct {
+		Scenarios []string `json:"scenarios"`
+		Metrics   []struct {
+			ShockSizeTargets []json.RawMessage `json:"shockSizeTargets"`
+		} `json:"metrics"`
+		TodaysDollars *struct {
+			Metrics []struct {
+				ShockSizeTargets []json.RawMessage `json:"shockSizeTargets"`
+			} `json:"metrics"`
+		} `json:"todaysDollars"`
+	}
+	if err := json.Unmarshal(data, &payload); err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range want {
+		i := slices.Index(payload.Scenarios, w.Scenario)
+		if i < 0 {
+			t.Errorf("no scenario %q", w.Scenario)
+			continue
+		}
+		var got []shockTarget
+		for _, raw := range payload.Metrics[i].ShockSizeTargets {
+			// Unknown fields fail the check: the list is pinned whole.
+			dec := json.NewDecoder(bytes.NewReader(raw))
+			dec.DisallowUnknownFields()
+			var target shockTarget
+			if err := dec.Decode(&target); err != nil {
+				t.Fatalf("%s: %v in %s", w.Scenario, err, raw)
+			}
+			got = append(got, target)
+		}
+		if len(got) == 0 && len(w.Targets) == 0 {
+			continue
+		}
+		if !reflect.DeepEqual(got, w.Targets) {
+			g, _ := json.Marshal(got)
+			x, _ := json.Marshal(w.Targets)
+			t.Errorf("%s shock sizes =\n%s\nwant\n%s", w.Scenario, g, x)
+		}
+		// Today's dollars repeats the list unchanged (spec chapter 02).
+		if td := payload.TodaysDollars; td != nil {
+			if !reflect.DeepEqual(td.Metrics[i].ShockSizeTargets, payload.Metrics[i].ShockSizeTargets) {
+				t.Errorf("%s: today's dollars changes the shock sizes", w.Scenario)
+			}
+		}
+	}
+}
+
 func compareBreakingPoints(t *testing.T, plan []byte, now config.Month, optimize bool, csv string, cases []breakingPointCase) {
 	t.Helper()
 	for i, tc := range cases {
@@ -127,6 +207,20 @@ func compareBreakingPoints(t *testing.T, plan []byte, now config.Month, optimize
 			}
 			if err := json.Unmarshal(data, &payload); err != nil {
 				t.Fatal(err)
+			}
+			// Everything else the results report, read after the question,
+			// is what the plan reports without it.
+			plain, err := app.ResultsJSON(baseline, "test")
+			if err != nil {
+				t.Fatal(err)
+			}
+			var asked, unasked map[string]any
+			if json.Unmarshal(data, &asked) != nil || json.Unmarshal(plain, &unasked) != nil {
+				t.Fatal("results are not JSON")
+			}
+			delete(asked, "breakingPoint")
+			if !reflect.DeepEqual(asked, unasked) {
+				t.Fatal("the question changed what the results report")
 			}
 			if !reflect.DeepEqual(payload.BreakingPoint, &tc.Want) {
 				got, _ := json.Marshal(payload.BreakingPoint)

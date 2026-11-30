@@ -176,7 +176,8 @@ function rowName(target: BreakingPointTarget): string {
   return target.kind === 'investmentReturn' ? `${target.name} (annual return)` : target.name;
 }
 
-function points(value: number): string {
+// An assumption's first failure always has a distance.
+function points(value: number | undefined): string {
   return `${value} ${value === 1 ? 'point' : 'points'}`;
 }
 
