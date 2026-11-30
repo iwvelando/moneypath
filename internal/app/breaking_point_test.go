@@ -47,13 +47,16 @@ func TestBreakingPointTargetsListOwnEntriesBeforeShared(t *testing.T) {
 	if err := json.Unmarshal(data, &payload); err != nil {
 		t.Fatal(err)
 	}
+	rank := func(limit, increment float64) *engine.BreakingPointRanking {
+		return &engine.BreakingPointRanking{Limit: limit, Increment: increment}
+	}
 	want := []engine.BreakingPointTarget{
-		{ID: "event-1", Name: "Trip", Kind: "eventAmount", Value: -300},
-		{ID: "event-2", Name: "Salary", Kind: "eventAmount", Value: 500},
-		{ID: "event-3", Name: "Event 3", Kind: "eventAmount", Value: -20},
-		{ID: "investment-1", Name: "Brokerage", Kind: "investmentReturn", Value: 7},
-		{ID: "investment-2", Name: "Fund", Kind: "investmentReturn", Value: 5},
-		{ID: "cash", Name: "Cash interest rate", Kind: "cashRate", Value: 2},
+		{ID: "event-1", Name: "Trip", Kind: "eventAmount", Value: -300, Ranking: rank(-600, 3)},
+		{ID: "event-2", Name: "Salary", Kind: "eventAmount", Value: 500, Ranking: rank(0, 5)},
+		{ID: "event-3", Name: "Event 3", Kind: "eventAmount", Value: -20, Ranking: rank(-40, 0.2)},
+		{ID: "investment-1", Name: "Brokerage", Kind: "investmentReturn", Value: 7, Ranking: rank(-10, 0.1)},
+		{ID: "investment-2", Name: "Fund", Kind: "investmentReturn", Value: 5, Ranking: rank(-10, 0.1)},
+		{ID: "cash", Name: "Cash interest rate", Kind: "cashRate", Value: 2, Ranking: rank(0, 0.1)},
 	}
 	if got := payload.Metrics[0].BreakingPointTargets; !reflect.DeepEqual(got, want) {
 		t.Fatalf("targets = %+v, want %+v", got, want)

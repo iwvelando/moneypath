@@ -291,13 +291,18 @@ its configured `value` as run, and a `kind` of `eventAmount`,
 `investmentReturn` or `cashRate`. The order is resolved own events, shared
 events, own investments, shared investments, then cash rate. IDs, numbered from
 one within each entry kind, are `event-N`, `investment-N` and `cash`.
+Each also states its ranking search (chapter 04 §14): `ranking` gives the `limit`
+and `increment` of its default search, whose direction is always `decrease`, or
+`notRanked` gives the reason, in words, that it has none. Exactly one of the two
+is present.
 Today’s dollars repeats these assumptions unchanged, in their configured units.
 
 `breakingPoint` is present at the top level only when asked. It reports
 `scenario` (index), `target`, `guardrail`, `direction`, `limit`, `increment`,
 `configured` (the assumption's forecast value), and `outcome`. The outcome
 is `alreadyBreaks`, `firstFailure`, or `holdsThroughLimit`. `firstFailure`
-adds `value` and `distance`. `firstFailure` and `alreadyBreaks` add
+adds `value` and `distance`, and for an event amount other than 0 `percent`.
+`firstFailure` and `alreadyBreaks` add
 `firstBreachDate` in YYYY-MM. The input amounts and the distance use the plan's
 units and are independent of the nominal or today's-dollars result reading.
 

@@ -1,0 +1,28 @@
+version: 2
+simulation:
+  startDate: 2026-01
+  endDate: 2026-01
+  startingCash: 0
+guardrails:
+  - {name: Cushion, kind: cashFloor, amount: 50}
+scenarios:
+  - name: Payoff
+    events:
+      - {name: Income, amount: 1150}
+    loans:
+      - name: Loan
+        principal: 1200
+        interestRate: 0
+        term: 12
+        startDate: 2025-12
+        earlyPayoffThreshold: 50
+    investments:
+      - {name: Brokerage, startingValue: 900, fundLoanPayoffs: true}
+  - name: Unranked
+    events:
+      - {name: Placeholder, amount: 0}
+      - {name: Wage, amount: 100}
+    investments:
+      - {name: Falling, startingValue: 100, annualReturnRate: -10}
+      - {name: Edge, startingValue: 100, annualReturnRate: 490}
+      - {name: Moonshot, startingValue: 100, annualReturnRate: 600}

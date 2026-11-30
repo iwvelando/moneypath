@@ -30,7 +30,7 @@ function targetLabel(target: BreakingPointTarget): string {
   return target.name;
 }
 
-function valueLabel(value: number, kind: BreakingPointTarget['kind']): string {
+export function valueLabel(value: number, kind: BreakingPointTarget['kind']): string {
   if (kind !== 'eventAmount') return `${value}%`;
   if (Math.abs(value) < 1e21 && Number(value.toFixed(2)) === value) return formatMoney(value);
   return `${value < 0 ? '-' : ''}$${Math.abs(value)}`;

@@ -256,6 +256,23 @@ The app covers, at a coarse grain:
   A scenario with no applicable guardrail says so there. Request errors appear
   beside the search button. The answer describes the forecast as run and leaves
   the plan and downloads intact.
+  Below it, **Rank assumptions** chooses a guardrail that applies and searches
+  every assumption of the scenario over its default range (chapter 04 §14), one
+  at a time, repainting between them. A progress line beside the button counts the
+  assumptions searched, and Stop ends the ranking between assumptions, keeping what
+  finished and saying the ranking is incomplete. Answers appear as they finish, in
+  two lists: Event amounts, compared by percent of the planned amount, and Rates,
+  the investment returns and the cash interest rate, compared by percentage points.
+  Within each list, first failures come first, from the smallest distance, with
+  ties in the order of the assumptions; then those that held through their limit;
+  then those not ranked, each with its reason. Only first failures are numbered.
+  A row names the assumption and gives its breaking value, its distance from the
+  planned value and the guardrail's first breach month, or the limit it held
+  through. A guardrail that already breaks at the forecast says so once, with no
+  lists. When the optimizer adjusted the scenario, the ranking says it starts from
+  the adjusted values. Changing the guardrail, editing the plan or running the
+  forecast again clears the ranking. An error from a search appears beside the
+  button and stops the ranking.
   When the plan has shocks, a scenario's own view has a **Shocks** table under its
   summary: the scenario as it is first, then a row per shock, with the lowest cash and
   its month, the ending total, the ending net worth when the path owes or holds

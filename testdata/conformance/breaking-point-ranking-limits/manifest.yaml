@@ -1,0 +1,34 @@
+description: >-
+  Assumptions without a ranking search, and a ranking search whose guardrail
+  breaks and then holds again. The cash rate is 0, so it is not ranked. In
+  Payoff, the 1100 loan payoff fires once income plus the 900 brokerage
+  exceeds the payoff by at least 50. At 1150 income it fires and leaves 50 in
+  cash. At 1% less (1138.50) it fires and leaves 38.50, the first failure. It
+  holds again from 79% less (241.50, no payoff, 141.50 in cash). In Unranked, a
+  0 amount has no percent and a -10% return is already at the floor. A 490%
+  return needs exactly 5,000 steps of 0.1 to reach -10% and is ranked; 600%
+  needs 6,100 and is not. Wage 100 falls by 1 a step and breaks below the 50
+  cushion at 49, 51% down.
+normative: true
+tolerance: 0.01
+breakingPointTargets:
+  - scenario: Payoff
+    targets:
+      - {id: event-1, name: Income, kind: eventAmount, value: 1150, ranking: {limit: 0, increment: 11.5}}
+      - {id: investment-1, name: Brokerage, kind: investmentReturn, value: 0, ranking: {limit: -10, increment: 0.1}}
+      - {id: cash, name: Cash interest rate, kind: cashRate, value: 0, notRanked: "The cash interest rate is already 0%, the lowest it can go."}
+  - scenario: Unranked
+    targets:
+      - {id: event-1, name: Placeholder, kind: eventAmount, value: 0, notRanked: "Its amount is 0, so there is no percent to measure."}
+      - {id: event-2, name: Wage, kind: eventAmount, value: 100, ranking: {limit: 0, increment: 1}}
+      - {id: investment-1, name: Falling, kind: investmentReturn, value: -10, notRanked: "Its return is already -10% or lower, where the ranking stops."}
+      - {id: investment-2, name: Edge, kind: investmentReturn, value: 490, ranking: {limit: -10, increment: 0.1}}
+      - {id: investment-3, name: Moonshot, kind: investmentReturn, value: 600, notRanked: "Stepping down to -10% by 0.1 point needs more than 5,000 values."}
+      - {id: cash, name: Cash interest rate, kind: cashRate, value: 0, notRanked: "The cash interest rate is already 0%, the lowest it can go."}
+breakingPoints:
+  - ask: {scenario: Payoff, target: event-1, guardrail: Cushion, direction: decrease, limit: 0, increment: 11.5, maxSteps: 5000}
+    want: {configured: 1150, outcome: firstFailure, value: 1138.5, distance: 11.5, percent: 1, firstBreachDate: "2026-01"}
+  - ask: {scenario: Unranked, target: event-2, guardrail: Cushion, direction: decrease, limit: 0, increment: 1, maxSteps: 5000}
+    want: {configured: 100, outcome: firstFailure, value: 49, distance: 51, percent: 51, firstBreachDate: "2026-01"}
+  - ask: {scenario: Payoff, target: event-1, guardrail: Cushion, direction: decrease, limit: 241.5, increment: 908.5}
+    want: {configured: 1150, outcome: holdsThroughLimit}

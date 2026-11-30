@@ -15,14 +15,30 @@ const (
 	maxBreakingPointSteps     = 5000
 )
 
+// Ranking searches step rates by a tenth of a point (chapter 04 §14).
+var (
+	rankingRateStep    = big.NewRat(1, 10)
+	rankingReturnFloor = big.NewRat(-10, 1)
+)
+
 // BreakingPointTarget is one assumption on a resolved scenario's path.
 type BreakingPointTarget struct {
 	ID    string  `json:"id"`
 	Name  string  `json:"name"`
 	Kind  string  `json:"kind"`
 	Value float64 `json:"value"`
+	// Exactly one of Ranking and NotRanked is set (chapter 04 §14).
+	Ranking   *BreakingPointRanking `json:"ranking,omitempty"`
+	NotRanked string                `json:"notRanked,omitempty"`
 
 	field *float64
+}
+
+// BreakingPointRanking is an assumption's default ranking search, always
+// in the decrease direction.
+type BreakingPointRanking struct {
+	Limit     float64 `json:"limit"`
+	Increment float64 `json:"increment"`
 }
 
 // BreakingPointTargets lists assumptions in the order defined in chapter 02.
@@ -46,7 +62,64 @@ func BreakingPointTargets(cfg *config.Config, sc *config.Scenario) []BreakingPoi
 		})
 	}
 	rate := &cfg.Simulation.CashInterestRate
-	return append(out, BreakingPointTarget{ID: "cash", Name: "Cash interest rate", Kind: "cashRate", Value: *rate, field: rate})
+	out = append(out, BreakingPointTarget{ID: "cash", Name: "Cash interest rate", Kind: "cashRate", Value: *rate, field: rate})
+	for i := range out {
+		out[i].Ranking, out[i].NotRanked = rankingSearch(out[i])
+	}
+	return out
+}
+
+// rankingSearch gives a target's default ranking search, or the reason it
+// has none (chapter 04 §14).
+func rankingSearch(t BreakingPointTarget) (*BreakingPointRanking, string) {
+	value := decimal(t.Value)
+	if value == nil {
+		return nil, "Its value cannot be stepped through."
+	}
+	switch t.Kind {
+	case "eventAmount":
+		if value.Sign() == 0 {
+			return nil, "Its amount is 0, so there is no percent to measure."
+		}
+		// 1% of the amount, to 100% below it: an income reaches 0 and an
+		// expense doubles.
+		step := new(big.Rat).Quo(new(big.Rat).Abs(value), big.NewRat(100, 1))
+		limit := new(big.Rat)
+		if value.Sign() < 0 {
+			limit.Add(value, value)
+		}
+		return ranking(limit, step), ""
+	case "investmentReturn":
+		if value.Cmp(rankingReturnFloor) <= 0 {
+			return nil, "Its return is already -10% or lower, where the ranking stops."
+		}
+		if steps(value, rankingReturnFloor) {
+			return nil, "Stepping down to -10% by 0.1 point needs more than 5,000 values."
+		}
+		return ranking(rankingReturnFloor, rankingRateStep), ""
+	default:
+		zero := new(big.Rat)
+		if value.Cmp(zero) <= 0 {
+			return nil, "The cash interest rate is already 0%, the lowest it can go."
+		}
+		if steps(value, zero) {
+			return nil, "Stepping down to 0% by 0.1 point needs more than 5,000 values."
+		}
+		return ranking(zero, rankingRateStep), ""
+	}
+}
+
+// steps reports whether stepping a rate down to limit by a tenth of a point
+// needs more values than a search may test.
+func steps(value, limit *big.Rat) bool {
+	count := new(big.Rat).Quo(new(big.Rat).Sub(value, limit), rankingRateStep)
+	return count.Cmp(big.NewRat(maxBreakingPointSteps, 1)) > 0
+}
+
+func ranking(limit, increment *big.Rat) *BreakingPointRanking {
+	l, _ := limit.Float64()
+	i, _ := increment.Float64()
+	return &BreakingPointRanking{Limit: l, Increment: i}
 }
 
 // BreakingPoint is the outcome of testing one assumption (chapter 04 §14).
@@ -55,11 +128,15 @@ type BreakingPoint struct {
 	Outcome    string
 	Value      float64 // meaningful with firstFailure
 	Distance   float64 // meaningful with firstFailure
+	// Percent is the distance as a percent of an event amount's forecast
+	// value; meaningful with firstFailure when HasPercent.
+	Percent    float64
+	HasPercent bool
 	Breach     config.Month
 }
 
 type breakingCandidate struct {
-	value, distance float64
+	value, distance, percent float64
 }
 
 // BreakingPointSearch specifies the values to scan for one assumption.
@@ -100,6 +177,7 @@ func FindBreakingPoint(cfg *config.Config, sc *config.Scenario, baseline *Scenar
 			return BreakingPoint{
 				Configured: t.Value, Outcome: "firstFailure", Value: candidate.value,
 				Distance: candidate.distance, Breach: result.FirstBreach,
+				Percent: candidate.percent, HasPercent: t.Kind == "eventAmount" && t.Value != 0,
 			}, nil
 		}
 	}
@@ -162,11 +240,18 @@ func breakingCandidates(t BreakingPointTarget, search BreakingPointSearch) ([]br
 			current.Set(end)
 		}
 		value, _ := current.Float64()
-		distance, _ := new(big.Rat).Abs(new(big.Rat).Sub(current, start)).Float64()
+		gap := new(big.Rat).Abs(new(big.Rat).Sub(current, start))
+		distance, _ := gap.Float64()
 		if value == previous || math.IsInf(distance, 0) {
 			return nil, fmt.Errorf("Use a larger increment or a closer limit so each tested value is distinct and finite.")
 		}
-		out = append(out, breakingCandidate{value: value, distance: distance})
+		candidate := breakingCandidate{value: value, distance: distance}
+		if t.Kind == "eventAmount" && start.Sign() != 0 {
+			// The exact decimal distance over the exact forecast amount.
+			ratio := new(big.Rat).Quo(gap, new(big.Rat).Abs(start))
+			candidate.percent, _ = ratio.Mul(ratio, big.NewRat(100, 1)).Float64()
+		}
+		out = append(out, candidate)
 		if atLimit {
 			return out, nil
 		}

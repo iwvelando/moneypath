@@ -1028,3 +1028,28 @@ values and rates use annual percentage values.
 Feasibility can change several times. This checks each requested value in order
 and makes no claim about values between them. Asking an invalid question returns a
 readable error. Asking any question leaves the forecast and CSV intact.
+
+A first failure of a cash-flow event amount also reports its **percent**: the
+distance as a percent of the forecast amount's absolute value,
+`|value − forecast| / |forecast| × 100`, computed from the same decimal
+representations. An amount of 0 has no percent.
+
+### Ranking searches
+
+Ranking compares assumptions of one kind by how far each can fall before a
+guardrail breaks. Each assumption has a default search, always in the decrease
+direction, with every other rule of this section unchanged and a maximum of
+5,000 values:
+
+- A cash-flow event amount steps by 1% of the forecast amount's absolute value
+  to a limit 100% of that value below it: an income reaches 0 and an expense
+  doubles. These are exactly 100 candidates, each a whole percent.
+- An investment's annual return rate steps by 0.1 percentage point to −10%.
+- The cash interest rate steps by 0.1 percentage point to 0%.
+
+An assumption has no default search, and is not ranked, when its event amount is
+0, its return is already −10% or lower, the cash rate is already 0%, or its range
+needs more than 5,000 values. Event amounts are compared by percent and rates (the
+investment returns and the cash rate together) by percentage points. Amounts and
+rates are not compared with each other: no common scale exists without a judgment
+of how much each kind tends to vary, and the plan does not hold one.

@@ -1,0 +1,18 @@
+version: 2
+simulation:
+  startDate: 2026-01
+  endDate: 2026-01
+  startingCash: 1000
+  cashInterestRate: 12
+guardrails:
+  - {name: Cushion, kind: cashFloor, amount: 950}
+  - {name: Fund floor, kind: lasts, investments: [Fund], amount: 1205}
+scenarios:
+  - name: As planned
+    events:
+      - {name: Pay, amount: 2000}
+      - {name: Rent, amount: -2000}
+      - {name: Tip, amount: 50}
+    investments:
+      - {name: Fund, startingValue: 1200, annualReturnRate: 12}
+      - {name: Bonds, startingValue: 1000, annualReturnRate: 3}

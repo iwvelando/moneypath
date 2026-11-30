@@ -1,0 +1,36 @@
+description: >-
+  Each assumption's default ranking search, asked as a breaking-point question.
+  Cash starts at 1000, earns 10 at 12% APR and gains Pay 2000, Rent -2000 and
+  Tip 50, ending at 1060 against a 950 cushion. Pay steps by 20 (1%) toward 0:
+  at 5% cash is 960 and holds, at 6% (1880) it is 940 and breaks. Rent steps by
+  20 toward -4000 and also breaks at 6% (-2120), a tie. Tip falling to 0 leaves
+  1010, and a 0% cash rate leaves 1050, so both hold through their limits. The
+  1200 fund earns 12 at 12% against a 1205 floor: at 5.0% it earns exactly 5 and
+  holds, at 4.9% it earns 4.90 and breaks, 7.1 points down. Bonds never touch
+  the fund floor. A single search of Pay by 150 breaks at 1850, 7.5%.
+normative: true
+tolerance: 0.01
+breakingPointTargets:
+  - scenario: As planned
+    targets:
+      - {id: event-1, name: Pay, kind: eventAmount, value: 2000, ranking: {limit: 0, increment: 20}}
+      - {id: event-2, name: Rent, kind: eventAmount, value: -2000, ranking: {limit: -4000, increment: 20}}
+      - {id: event-3, name: Tip, kind: eventAmount, value: 50, ranking: {limit: 0, increment: 0.5}}
+      - {id: investment-1, name: Fund, kind: investmentReturn, value: 12, ranking: {limit: -10, increment: 0.1}}
+      - {id: investment-2, name: Bonds, kind: investmentReturn, value: 3, ranking: {limit: -10, increment: 0.1}}
+      - {id: cash, name: Cash interest rate, kind: cashRate, value: 12, ranking: {limit: 0, increment: 0.1}}
+breakingPoints:
+  - ask: {scenario: As planned, target: event-1, guardrail: Cushion, direction: decrease, limit: 0, increment: 20, maxSteps: 5000}
+    want: {configured: 2000, outcome: firstFailure, value: 1880, distance: 120, percent: 6, firstBreachDate: "2026-01"}
+  - ask: {scenario: As planned, target: event-2, guardrail: Cushion, direction: decrease, limit: -4000, increment: 20, maxSteps: 5000}
+    want: {configured: -2000, outcome: firstFailure, value: -2120, distance: 120, percent: 6, firstBreachDate: "2026-01"}
+  - ask: {scenario: As planned, target: event-3, guardrail: Cushion, direction: decrease, limit: 0, increment: 0.5, maxSteps: 5000}
+    want: {configured: 50, outcome: holdsThroughLimit}
+  - ask: {scenario: As planned, target: cash, guardrail: Cushion, direction: decrease, limit: 0, increment: 0.1, maxSteps: 5000}
+    want: {configured: 12, outcome: holdsThroughLimit}
+  - ask: {scenario: As planned, target: investment-1, guardrail: Fund floor, direction: decrease, limit: -10, increment: 0.1, maxSteps: 5000}
+    want: {configured: 12, outcome: firstFailure, value: 4.9, distance: 7.1, firstBreachDate: "2026-01"}
+  - ask: {scenario: As planned, target: investment-2, guardrail: Fund floor, direction: decrease, limit: -10, increment: 0.1, maxSteps: 5000}
+    want: {configured: 3, outcome: holdsThroughLimit}
+  - ask: {scenario: As planned, target: event-1, guardrail: Cushion, direction: decrease, limit: 1000, increment: 150}
+    want: {configured: 2000, outcome: firstFailure, value: 1850, distance: 150, percent: 7.5, firstBreachDate: "2026-01"}
