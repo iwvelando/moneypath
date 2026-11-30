@@ -96,6 +96,10 @@ export interface BreakingPointTarget {
   name: string;
   kind: 'eventAmount' | 'investmentReturn' | 'cashRate';
   value: number;
+  /** The default ranking search, always downward; absent with `notRanked`. */
+  ranking?: { limit: number; increment: number } | null;
+  /** Why the assumption has no ranking search, in words. */
+  notRanked?: string | null;
 }
 
 export interface BreakingPointRequest {
@@ -113,7 +117,14 @@ export type BreakingPointAnswer = Omit<BreakingPointRequest, 'scenario' | 'maxSt
   configured: number;
 } & (
   | { outcome: 'alreadyBreaks'; firstBreachDate: string }
-  | { outcome: 'firstFailure'; value: number; distance: number; firstBreachDate: string }
+  | {
+      outcome: 'firstFailure';
+      value: number;
+      distance: number;
+      /** An event amount's distance as a percent of its forecast value. */
+      percent?: number;
+      firstBreachDate: string;
+    }
   | { outcome: 'holdsThroughLimit' }
 );
 

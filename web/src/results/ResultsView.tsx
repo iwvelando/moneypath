@@ -18,6 +18,7 @@ import type {
 } from '../engine/types';
 import { formatDuration, formatMoney, formatMonths } from '../util/format';
 import { BreakingPoint } from './BreakingPoint';
+import { Ranking } from './Ranking';
 import { Chart } from './Chart';
 import { Comparison } from './Comparison';
 import { Difference } from './Difference';
@@ -57,6 +58,8 @@ interface ResultsViewProps {
   /** What it takes to ask for a scenario's earliest month; without it nothing is offered. */
   earliest?: EarliestAccess;
   runBreakingPoint?: (request: BreakingPointRequest) => Promise<BreakingPointAnswer>;
+  /** The plan has been edited since these results were run. */
+  planChanged?: boolean;
   /** The guardrails of the plan these results came from, to word each result by what it checked. */
   guardrails?: readonly GuardrailModel[];
   /** The shocks of the plan these results came from, to say which of their effects reach nothing. */
@@ -234,6 +237,7 @@ export function ResultsView({
   flip,
   earliest,
   runBreakingPoint,
+  planChanged = false,
   guardrails = [],
   shocks = [],
   reading = 'nominal',
@@ -477,6 +481,17 @@ export function ResultsView({
               results={results}
               scenario={index}
               optimizerRan={optimizerRan}
+              run={runBreakingPoint}
+            />
+          ) : null}
+
+          {runBreakingPoint && results.metrics[index]?.breakingPointTargets?.length ? (
+            <Ranking
+              key={scenarioName}
+              results={results}
+              scenario={index}
+              optimizerRan={optimizerRan}
+              stale={planChanged}
               run={runBreakingPoint}
             />
           ) : null}

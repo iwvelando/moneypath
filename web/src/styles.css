@@ -3169,9 +3169,111 @@ input[type='checkbox'], input[type='radio'] {
   margin-bottom: 12px;
 }
 
+/* Every assumption of a scenario, ranked within its kind. */
+.ranking {
+  margin-bottom: 28px;
+}
+
+.ranking__fields {
+  max-width: 360px;
+}
+
+.ranking__fields .field {
+  margin: 0;
+}
+
+.ranking__fields select {
+  width: 100%;
+  min-width: 0;
+}
+
+.ranking__ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 16px;
+}
+
+.ranking__ask p {
+  flex: 1 1 220px;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.83rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.ranking__ask .flip__error {
+  flex-basis: 100%;
+  color: var(--danger);
+}
+
+.ranking__breaks {
+  margin: 16px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.ranking__lists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 28px;
+  margin-top: 18px;
+}
+
+.ranking__kind h4 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+
+.ranking__list {
+  margin: 0;
+  padding-left: 1.6em;
+}
+
+.ranking__list li {
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+/* Only first failures carry a rank; holds and the unranked follow unnumbered. */
+.ranking__list li.is-unnumbered {
+  list-style: none;
+}
+
+.ranking__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ranking__row strong {
+  min-width: 0;
+}
+
+.ranking__measure {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ranking__detail {
+  margin: 3px 0 0;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  overflow-wrap: break-word;
+}
+
 @media (max-width: 620px) {
   .earliest__form,
   .breaking-point__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ranking__lists {
     grid-template-columns: minmax(0, 1fr);
   }
 }
