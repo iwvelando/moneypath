@@ -12,6 +12,7 @@ import {
   type WorstTimingRequest,
 } from '../engine/types';
 import { monthFromIndex } from '../config/month';
+import { nextFrame, pickNow } from '../test/firstFrame';
 import { RunGuardrails } from './Guardrails';
 import { WorstTiming } from './WorstTiming';
 
@@ -275,18 +276,20 @@ describe('the worst start month of a shock', () => {
     expect(status()).toContain('each of 3 start months');
   });
 
-  it('keeps a pick made in the first frame, before effects have run', async () => {
-    const plan = resultsOf();
-    // Outside act, as in a browser: effects wait for the next frame.
-    render(
-      <WorstTiming results={plan} scenario={0} effectCounts={[1, 1, 2]} optimizerRan={false} run={() => new Promise(() => undefined)} />,
-      host,
+  it('keeps a pick made before the next frame, on appearing and after a new run', async () => {
+    const panel = (results: ForecastResults) => (
+      <WorstTiming results={results} scenario={0} effectCounts={[1, 1, 2]} optimizerRan={false} run={() => new Promise(() => undefined)} />
     );
-    const select = field('Shock');
-    select.value = 'Recession';
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-    await new Promise((resolve) => setTimeout(resolve, 150));
+    render(panel(resultsOf()), host);
+    pickNow(field('Shock'), 'Recession');
+    await nextFrame();
     expect(field('Shock').value).toBe('Recession');
+    render(panel(resultsOf(6)), host);
+    pickNow(field('Shock'), 'Recession');
+    await nextFrame();
+    expect(field('Shock').value).toBe('Recession');
+    // The new run itself still starts the panel afresh.
+    expect(field('To').value).toBe('2026-06');
   });
 
   it('starts afresh for a new run', async () => {

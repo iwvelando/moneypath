@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { FlipSubject } from '../config/choices';
 import {
   EngineError,
@@ -57,8 +57,9 @@ export function Flip({ results, reading = 'nominal', scenario, subject, run, onK
     }
   }, [outcome]);
 
-  // A new run, or another scenario, starts from nothing picked.
-  useEffect(() => {
+  // A new run, or another scenario, starts from nothing picked, before a pick
+  // can be made.
+  useLayoutEffect(() => {
     request.current += 1;
     setOptionId('');
     setOutcome({ state: 'idle' });

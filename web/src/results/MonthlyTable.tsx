@@ -1,5 +1,5 @@
 import { Fragment } from 'preact';
-import { useEffect, useId, useState } from 'preact/hooks';
+import { useId, useLayoutEffect, useState } from 'preact/hooks';
 import { HALF_CENT, formatMoney, isNegativeMoney } from '../util/format';
 
 export interface MonthlyRow {
@@ -42,8 +42,9 @@ export function MonthlyTable({ rows, scenarioName, run }: MonthlyTableProps) {
   const columns = 1 + 2 + (owes ? 2 : 0) + (holds ? 2 : 0);
 
   // A fresh run starts closed, while another reading of the same run keeps
-  // what is open; ResultsView also keys this table by scenario.
-  useEffect(() => setExpanded(new Set()), [run ?? rows]);
+  // what is open; ResultsView also keys this table by scenario. It closes
+  // before a month can be opened.
+  useLayoutEffect(() => setExpanded(new Set()), [run ?? rows]);
 
   const toggle = (date: string) => {
     setExpanded((current) => {

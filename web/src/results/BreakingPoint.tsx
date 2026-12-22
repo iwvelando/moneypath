@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import {
   EngineError,
   type BreakingPointAnswer,
@@ -194,7 +194,8 @@ export function BreakingPoint({ results, scenario, optimizerRan, run }: Props) {
     clearAnswer();
   };
 
-  useEffect(() => {
+  // A new run, or another scenario, starts afresh, before a pick can be made.
+  useLayoutEffect(() => {
     setTargetId(subjects[0]?.target.id);
     setGuardrailName(guardrails[0]?.name);
     setMaximum(defaultMaximum);

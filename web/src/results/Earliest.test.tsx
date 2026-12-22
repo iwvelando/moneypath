@@ -10,6 +10,7 @@ import {
   type Reading,
   type Readings,
 } from '../engine/types';
+import { nextFrame, pickNow } from '../test/firstFrame';
 import { Earliest } from './Earliest';
 
 let host: HTMLDivElement;
@@ -129,6 +130,20 @@ function text(): string {
 }
 
 describe('the earliest month', () => {
+  it('keeps an entry picked before the next frame, on appearing and after a new run', async () => {
+    const earliest = (data: ForecastResults) => (
+      <Earliest results={data} scenario={0} subject={subject} guardrails={guardrails} run={() => new Promise(() => undefined)} />
+    );
+    render(earliest(results), host);
+    pickNow(field('Move'), 'b');
+    await nextFrame();
+    expect(field('Move').value).toBe('b');
+    render(earliest({ ...results }), host);
+    pickNow(field('Move'), 'c');
+    await nextFrame();
+    expect(field('Move').value).toBe('c');
+  });
+
   it('asks about the first entry over the whole plan, holding every guardrail that applies', async () => {
     const run = vi.fn<Run>(() => Promise.resolve(found));
     show(run);

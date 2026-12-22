@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { EarliestSubject, EarliestTarget } from '../config/earliest';
 import { HelpTip } from '../components/HelpTip';
 import { HELP } from '../config/help';
@@ -68,8 +68,8 @@ export function Earliest({ results, reading = 'nominal', scenario, subject, guar
   // Only the latest request may report; an earlier one finishing late is dropped.
   const request = useRef(0);
 
-  // A new run, or another scenario, starts afresh.
-  useEffect(() => {
+  // A new run, or another scenario, starts afresh, before a pick can be made.
+  useLayoutEffect(() => {
     request.current += 1;
     const next = subject.targets[0];
     setTargetKey(next?.key ?? '');

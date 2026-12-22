@@ -1,6 +1,7 @@
 import { render } from 'preact';
 import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { nextFrame } from '../test/firstFrame';
 import { MonthlyTable, type MonthlyRow } from './MonthlyTable';
 
 let host: HTMLDivElement;
@@ -37,6 +38,18 @@ afterEach(() => {
 });
 
 describe('monthly event disclosures', () => {
+  it('keeps a month opened before the next frame, on appearing and after a new run', async () => {
+    render(<MonthlyTable rows={rows} scenarioName="plan" />, host);
+    disclosure().click();
+    await nextFrame();
+    expect(disclosure().getAttribute('aria-expanded')).toBe('true');
+    render(<MonthlyTable rows={[...rows]} scenarioName="plan" />, host);
+    disclosure('2026-03').click();
+    await nextFrame();
+    expect(disclosure('2026-03').getAttribute('aria-expanded')).toBe('true');
+    expect(disclosure().getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('starts with three columns and preserves the values, negatives, and gaps', () => {
     show();
     expect([...host.querySelectorAll('thead th')].map((el) => el.textContent)).toEqual(['Date', 'Liquid', 'Total']);
