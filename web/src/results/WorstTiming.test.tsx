@@ -195,6 +195,17 @@ describe('the worst start month of a shock', () => {
     expect(host.querySelector('svg.chart__svg')).toBeNull();
   });
 
+  it('does not give one start month’s dates to all of them when they tie', async () => {
+    const months = ['2026-01', '2026-02', '2026-03', '2026-04'].map((m, i) => outcome(m, 0, cushion(1000, { tightestDate: `2026-0${i + 3}` })));
+    show({ run: () => Promise.resolve({ ...answer, months, breaks: [], worst: '2026-01', worstMonths: [{ from: '2026-01', to: '2026-04' }], mildest: '2026-01' }) });
+    await ask();
+    expect(textOf('.worst-timing__headline')).toBe('The start month makes no difference to Cushion from 2026-01 to 2026-04.');
+    expect(rows()).toEqual([
+      'If it starts in 2026-01 Holds Tightest 2026-03, $1,000.00 to spare',
+      'Without the shock Holds Tightest 2026-04, $5,000.00 to spare',
+    ]);
+  });
+
   it('answers for a range of one month without calling it a tie', async () => {
     show({ run: () => Promise.resolve({ ...answer, from: '2026-03', to: '2026-03', months: [answer.months[2]!], breaks: [{ from: '2026-03', to: '2026-03' }], mildest: '2026-03' }) });
     await ask();

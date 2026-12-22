@@ -207,6 +207,11 @@ function Answer({ answer, unshocked }: { answer: WorstTimingAnswer; unshocked: G
   const mildest = by(answer.mildest);
   const planned = by(answer.configured);
   const same = asBad === tried;
+  // Start months can tie and still break, tighten or owe in different months.
+  const alike = answer.months.every(
+    (m) => m.firstBreachDate === worst?.firstBreachDate && m.tightestDate === worst?.tightestDate && m.owed === worst?.owed,
+  );
+  const worstLabel = tried === 1 ? answer.worst : !same ? `Worst: ${answer.worst}` : alike ? 'In any of them' : `If it starts in ${answer.worst}`;
 
   return (
     <div class="worst-timing__answer">
@@ -223,7 +228,7 @@ function Answer({ answer, unshocked }: { answer: WorstTimingAnswer; unshocked: G
         )}
       </p>
       <dl class="worst-timing__rows">
-        {worst ? <Row label={tried === 1 ? answer.worst : same ? 'In any of them' : `Worst: ${answer.worst}`} result={worst} /> : null}
+        {worst ? <Row label={worstLabel} result={worst} /> : null}
         {mildest && !same ? <Row label={`Least harmful: ${answer.mildest}`} result={mildest} /> : null}
         {planned && !same ? <Row label={`In your plan: ${answer.configured}`} result={planned} /> : null}
         {unshocked ? <Row label="Without the shock" result={unshocked} /> : null}

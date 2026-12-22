@@ -315,7 +315,8 @@ The app covers, at a coarse grain:
   amount, or a debt-free, that some start month breaks, it draws the months in breach,
   and for a debt-free that none breaks, the months to spare. When every start month
   gives the same outcome, the answer says that the start month makes no difference and
-  draws no chart. When the optimizer adjusted the scenario, the panel says it uses the
+  draws no chart; when their dates still differ, the outcome it shows names the start month
+  it is for. When the optimizer adjusted the scenario, the panel says it uses the
   adjusted values. Changing the question or running the forecast again clears the
   answer; a refused question is explained beside the button. Like the other questions,
   it describes the plan as it was run and changes nothing in it.
