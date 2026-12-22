@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'preact/hooks';
+import { useId, useLayoutEffect, useMemo, useState } from 'preact/hooks';
 import type { Adjustment, AdjustmentStatus } from '../config/adjustments';
 import { flipSubject } from '../config/choices';
 import { earliestSubject } from '../config/earliest';
@@ -259,7 +259,9 @@ export function ResultsView({
   const comparing = selected === 'compare' && canCompare;
   const index = typeof selected === 'number' && selected < results.scenarios.length ? selected : 0;
 
-  useEffect(() => {
+  // A new run without the tab that was open falls back to the first, before
+  // another can be picked.
+  useLayoutEffect(() => {
     if (!comparing && selected !== index) setSelected(0);
   }, [comparing, selected, index]);
 

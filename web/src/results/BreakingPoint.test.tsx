@@ -7,6 +7,7 @@ import type {
   ForecastResults,
   ShockSizeTarget,
 } from '../engine/types';
+import { nextFrame, pickNow } from '../test/firstFrame';
 import { BreakingPoint } from './BreakingPoint';
 
 let host: HTMLDivElement;
@@ -104,6 +105,24 @@ async function ask() {
   await act(async () => { button.click(); });
   await act(async () => { await Promise.resolve(); });
 }
+
+describe('BreakingPoint before the next frame', () => {
+  it('keeps a pick made on appearing and after a new run', async () => {
+    const panel = (results: ForecastResults) => (
+      <BreakingPoint results={results} scenario={0} optimizerRan={false} run={answering({}).run} />
+    );
+    render(panel(resultsWith()), host);
+    pickNow(field('Guardrail'), 'Index floor');
+    await nextFrame();
+    expect(field('Guardrail').value).toBe('Index floor');
+    render(panel(resultsWith()), host);
+    pickNow(field('Assumption'), 'cash');
+    await nextFrame();
+    expect(field('Assumption').value).toBe('cash');
+    // The new run itself still starts the panel afresh.
+    expect(field('Guardrail').value).toBe('Cushion');
+  });
+});
 
 describe('BreakingPoint with shock sizes', () => {
   it('lists the shock sizes apart from the assumptions, naming each effect', async () => {

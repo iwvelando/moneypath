@@ -1,4 +1,4 @@
-import { useContext, useEffect, useId, useRef, useState } from 'preact/hooks';
+import { useContext, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { HelpTip } from '../components/HelpTip';
 import { MonthField } from '../components/fields';
 import { HELP, type Help } from '../config/help';
@@ -85,18 +85,14 @@ export function WorstTiming({ results, reading = 'nominal', scenario, effectCoun
     setOutcome({ state: 'idle' });
   };
 
-  // A new run, or another scenario, starts afresh. Mounting does not: effects
-  // wait for the next frame, and a pick made before then must stay.
-  const asked = useRef({ results, scenario });
-  useEffect(() => {
-    if (asked.current.results === results && asked.current.scenario === scenario) return;
-    asked.current = { results, scenario };
+  // A new run, or another scenario, starts afresh, before a pick can be made.
+  useLayoutEffect(() => {
     setShockName(shocks[0]);
     setGuardrailName(guardrails[0]);
     setRange(wholePlan(results));
     clear();
+    return () => { request.current += 1; };
   }, [results, scenario]);
-  useEffect(() => () => { request.current += 1; }, []);
 
   if (!metrics?.shocks?.length || !metrics.guardrails?.length) return null;
 

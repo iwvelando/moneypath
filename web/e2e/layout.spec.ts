@@ -1116,3 +1116,13 @@ test('the shocks editor and table never scroll sideways', async ({ page }) => {
   await section.locator('.shock-effect:visible').last().scrollIntoViewIfNeeded();
   expect(await overflow(page), 'an open shock').toBeLessThanOrEqual(0);
 });
+
+// Safari on an iPhone turned sideways enlarges the paragraphs it judges long,
+// unless told not to. No browser here does that, and Playwright's WebKit does
+// not know the setting, so this checks that the setting is there.
+test('text is told to keep the size the styles give it', async ({ page }) => {
+  await openApp(page);
+  const adjust = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue('-webkit-text-size-adjust'));
+  expect(adjust).toBe('100%');
+});

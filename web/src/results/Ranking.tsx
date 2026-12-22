@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import {
   EngineError,
   type BreakingPointAnswer,
@@ -62,14 +62,15 @@ export function Ranking({ results, scenario, optimizerRan, plan, run }: Props) {
     setError('');
   };
 
-  useEffect(() => {
+  // A new run, or another scenario, starts afresh, before a pick can be made.
+  useLayoutEffect(() => {
     setGuardrailName(guardrails[0]?.name);
     clear();
     return () => { generation.current += 1; };
   }, [results, scenario]);
 
   // An edit clears the ranking even when the results were already outdated.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (plan === rankedPlan.current) return;
     rankedPlan.current = plan;
     clear();

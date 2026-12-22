@@ -8,6 +8,7 @@ import {
   type ForecastResults,
   type GuardrailResult,
 } from '../engine/types';
+import { nextFrame, pickNow } from '../test/firstFrame';
 import { Ranking } from './Ranking';
 
 let host: HTMLDivElement;
@@ -106,6 +107,23 @@ async function click(name: string) {
 }
 
 describe('Ranking', () => {
+  it('keeps a guardrail picked before the next frame, on appearing and after a new run', async () => {
+    const two = (): ForecastResults =>
+      resultsWith([holding[0]!, { name: 'Reserve', kind: 'cashFloor', result: 'holds', tightestDate: '2026-01', margin: 5 }]);
+    const panel = (results: ForecastResults) => (
+      <Ranking results={results} scenario={0} optimizerRan={false} plan={planAsRun} run={stepper().run} />
+    );
+    const picker = () => host.querySelector('select')!;
+    render(panel(two()), host);
+    pickNow(picker(), 'Reserve');
+    await nextFrame();
+    expect(picker().value).toBe('Reserve');
+    render(panel(two()), host);
+    pickNow(picker(), 'Reserve');
+    await nextFrame();
+    expect(picker().value).toBe('Reserve');
+  });
+
   it('searches each assumption in turn, reporting progress, and ranks each kind on its own', async () => {
     const { asked, run, release } = stepper();
     await show({ run });

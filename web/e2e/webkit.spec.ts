@@ -53,23 +53,6 @@ test('a pointer selection works after keyboard focus in the workbar', async ({ p
 
 test('the comparison tab and its series control answer taps and keys', async ({ page }) => {
   const found = problems(page);
-  // WebKit styles a select's internal text with a blocked inline declaration.
-  // Match that event's target, rather than ignoring all stylesheet errors.
-  await page.addInitScript(() => {
-    const violations: { nativeSelect: boolean; directive: string; blocked: string }[] = [];
-    Object.assign(window, { comparisonPolicyViolations: violations });
-    document.addEventListener('securitypolicyviolation', (event) => {
-      violations.push({
-        nativeSelect:
-          event.target instanceof HTMLSelectElement &&
-          !event.target.hasAttribute('style') &&
-          event.effectiveDirective === 'style-src-attr' &&
-          event.blockedURI === 'inline',
-        directive: event.effectiveDirective,
-        blocked: event.blockedURI,
-      });
-    });
-  });
   await openApp(page);
   await runForecast(page);
   const tabs = page.getByRole('tablist', { name: 'Scenarios' }).getByRole('tab');
@@ -164,12 +147,7 @@ test('the comparison tab and its series control answer taps and keys', async ({ 
   await page.locator('.comparison').scrollIntoViewIfNeeded();
   await table.locator('tbody').getByRole('row').first().getByRole('cell').first().tap();
   await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
-  const violations: { nativeSelect: boolean; directive: string; blocked: string }[] =
-    await page.evaluate(() => Reflect.get(window, 'comparisonPolicyViolations'));
-  expect(violations.filter((violation) => !violation.nativeSelect)).toEqual([]);
-  const selectMessage = "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.";
-  expect(found.filter((problem) => problem !== selectMessage)).toEqual([]);
-  expect(found.filter((problem) => problem === selectMessage)).toHaveLength(violations.length);
+  expect(found).toEqual([]);
 });
 
 test('an iPhone picks an option, changes a baseline entry, and runs the plan', async ({ page }) => {
@@ -211,10 +189,7 @@ test('an iPhone picks an option, changes a baseline entry, and runs the plan', a
 
   await runForecast(page);
   expect(await overflow(page), 'results').toBeLessThanOrEqual(0);
-  // WebKit logs this once for every native dropdown on the page, whatever the
-  // app does (#71). Anything else it reports still fails the test.
-  const selectNoise = /^Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline'/;
-  expect(found.filter((message) => !selectNoise.test(message))).toEqual([]);
+  expect(found).toEqual([]);
 });
 
 test('an iPhone flips one choice of a scenario and keeps the path', async ({ page }) => {
@@ -246,10 +221,7 @@ test('an iPhone flips one choice of a scenario and keeps the path', async ({ pag
   await page.getByRole('tab', { name: 'Planning Workspace' }).tap();
   await expect(page.getByRole('heading', { name: 'as we are (Job: Go freelance)', exact: true })).toBeVisible();
   expect(await overflow(page), 'workspace').toBeLessThanOrEqual(0);
-  // WebKit logs this once for every native dropdown on the page, whatever the
-  // app does (#71). Anything else it reports still fails the test.
-  const selectNoise = /^Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline'/;
-  expect(found.filter((message) => !selectNoise.test(message))).toEqual([]);
+  expect(found).toEqual([]);
 });
 
 test('an iPhone asks for the earliest month a loan can start', async ({ page }) => {
@@ -266,8 +238,7 @@ test('an iPhone asks for the earliest month a loan can start', async ({ page }) 
   await panel.getByRole('button', { name: 'Find the earliest month' }).tap();
   await expect(panel.locator('.earliest__answer')).toContainText('Earliest month: 2026-03.');
   expect(await overflow(page), 'the answer').toBeLessThanOrEqual(0);
-  const selectNoise = /^Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline'/;
-  expect(found.filter((message) => !selectNoise.test(message))).toEqual([]);
+  expect(found).toEqual([]);
 });
 
 test('an iPhone shows a refused Keep beside the button', async ({ page }) => {
@@ -294,8 +265,7 @@ test('an iPhone shows a refused Keep beside the button', async ({ page }) => {
   await expect(message).toBeInViewport({ ratio: 1 });
   await expect(keep).not.toHaveAttribute('aria-disabled', 'true');
   expect(await overflow(page), 'refusal').toBeLessThanOrEqual(0);
-  const selectNoise = /^Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline'/;
-  expect(found.filter((message) => !selectNoise.test(message))).toEqual([]);
+  expect(found).toEqual([]);
 });
 
 test('an iPhone adds a guardrail, taps its kind, and reads the result', async ({ page }) => {
@@ -328,10 +298,7 @@ test('an iPhone adds a guardrail, taps its kind, and reads the result', async ({
   await expect(card).toContainText('Never overdrawn');
   await expect(card.locator('.guardrails__outcome')).toHaveText(/^(Holds|Breaks in \d{4}-\d{2})$/);
   expect(await overflow(page), 'results').toBeLessThanOrEqual(0);
-  // WebKit logs this once for every native dropdown on the page, whatever the
-  // app does (#71). Anything else it reports still fails the test.
-  const selectNoise = /^Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline'/;
-  expect(found.filter((message) => !selectNoise.test(message))).toEqual([]);
+  expect(found).toEqual([]);
 });
 
 test('an iPhone adds a shock, taps its effect’s kind and fields, and reads the result', async ({ page }) => {
@@ -375,8 +342,7 @@ test('an iPhone adds a shock, taps its effect’s kind and fields, and reads the
   await expect(table).toContainText('Pay stops');
   await table.scrollIntoViewIfNeeded();
   expect(await overflow(page), 'results').toBeLessThanOrEqual(0);
-  const selectNoise = /^Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline'/;
-  expect(found.filter((message) => !selectNoise.test(message))).toEqual([]);
+  expect(found).toEqual([]);
 });
 
 test('an iPhone picks the loans and investments a guardrail checks', async ({ page }) => {
@@ -407,8 +373,7 @@ test('an iPhone picks the loans and investments a guardrail checks', async ({ pa
   expect(await overflow(page), 'investment checklist').toBeLessThanOrEqual(0);
   await runForecast(page);
   await expect(page.locator('.guardrails__list')).toContainText('Brokerage lasts Holds Tightest 2026-01, $40,600.00 left');
-  const selectNoise = /^Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline'/;
-  expect(found.filter((message) => !selectNoise.test(message))).toEqual([]);
+  expect(found).toEqual([]);
 });
 
 test('an iPhone sets an amount to grow at its own rate', async ({ page }) => {
@@ -443,8 +408,7 @@ test('an iPhone sets an amount to grow at its own rate', async ({ page }) => {
   );
   await runForecast(page);
   expect(await overflow(page), 'results').toBeLessThanOrEqual(0);
-  const selectNoise = /^Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline'/;
-  expect(found.filter((message) => !selectNoise.test(message))).toEqual([]);
+  expect(found).toEqual([]);
 });
 
 // Safari does not focus a button it taps, so Show more is pressed with focus

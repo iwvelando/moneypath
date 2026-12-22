@@ -10,6 +10,7 @@ import {
   type Reading,
   type Readings,
 } from '../engine/types';
+import { nextFrame, pickNow } from '../test/firstFrame';
 import { Flip } from './Flip';
 
 let host: HTMLDivElement;
@@ -109,6 +110,20 @@ const keepButton = () =>
   [...host.querySelectorAll('button')].find((b) => b.textContent?.includes('Keep as a scenario')) ?? null;
 
 describe('flipping one choice of a scenario', () => {
+  it('keeps an option picked before the next frame, on appearing and after a scenario switch', async () => {
+    const flip = (scenario: number) => (
+      <Flip results={results} scenario={scenario} subject={subject} run={() => new Promise(() => undefined)} onKeep={() => null} />
+    );
+    render(flip(0), host);
+    pickNow(picker(1), 'op-sell');
+    await nextFrame();
+    expect(picker(1).value).toBe('op-sell');
+    render(flip(1), host);
+    pickNow(picker(1), 'op-move');
+    await nextFrame();
+    expect(picker(1).value).toBe('op-move');
+  });
+
   it('offers the choices and, for the chosen one, the options the scenario does not take', () => {
     const run = vi.fn(async (request: FlipRequest) => answer(request));
     show(run);
