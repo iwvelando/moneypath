@@ -12,7 +12,7 @@ LDFLAGS := -ldflags "-X main.version=$(VERSION)"
 # CI passes NPM_INSTALL="npm ci" so the lockfile is used exactly.
 NPM_INSTALL ?= npm install --no-fund --no-audit
 
-.PHONY: all dist wasm notices fmt fmt-check vet typecheck test test-go test-web test-browser test-webkit check pre-pr preview-lan share-card clean dev-setup
+.PHONY: all dist wasm notices fmt fmt-check vet typecheck test test-go test-web test-scripts test-browser test-webkit check pre-pr preview-lan share-card clean dev-setup
 
 all: dist
 
@@ -55,7 +55,7 @@ fmt-check:
 typecheck:
 	cd web && npm run typecheck
 
-test: test-go test-web
+test: test-go test-web test-scripts
 
 test-go:
 	go test ./...
@@ -63,6 +63,10 @@ test-go:
 # The unit tests run the real engine, so they build it first.
 test-web: wasm
 	cd web && npm run test -- --run
+
+# The scripts CI's own workflows run (scripts/*.mjs). Needs only Node.
+test-scripts:
+	node --test scripts/*.test.mjs
 
 # Browser tests against `vite preview` of the production build, under the
 # production CSP. Needs `npx playwright install chromium` (and webkit) once.
@@ -73,9 +77,9 @@ test-webkit: dist
 	cd web && WEBKIT=1 npx playwright test --project=webkit
 
 # What CI's `check` job runs short of the browser: formatting, vet, the
-# production build (which typechecks), then the Go and frontend suites. dist
-# comes before test-go so its bundle check sees the real build.
-check: fmt-check vet dist test-go test-web
+# production build (which typechecks), then the Go, frontend and script
+# suites. dist comes before test-go so its bundle check sees the real build.
+check: fmt-check vet dist test-go test-web test-scripts
 
 # Everything a pull request needs locally (AGENTS.md, "Delivering a change"):
 # `check`, then the full Chromium and WebKit browser suites on that build.
