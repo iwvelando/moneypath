@@ -1520,6 +1520,13 @@ select.input {
   border: 1px solid var(--danger);
 }
 
+.chart__swatch--worst {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
 .chart__frame {
   position: relative;
 }
@@ -1622,6 +1629,12 @@ select.input {
 
 .chart__dot--networth {
   fill: var(--series-networth);
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+
+.chart__dot--worst {
+  fill: var(--danger);
   stroke: var(--surface);
   stroke-width: 1.5;
 }
@@ -3063,11 +3076,13 @@ input[type='checkbox'], input[type='radio'] {
 
 /* The earliest month one entry can take, on a scenario's own tab. */
 .earliest,
+.worst-timing,
 .breaking-point {
   margin-bottom: 28px;
 }
 
 .earliest__form,
+.worst-timing__form,
 .breaking-point__fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3075,6 +3090,7 @@ input[type='checkbox'], input[type='radio'] {
 }
 
 .earliest__form .field,
+.worst-timing__form .field,
 .breaking-point__fields .field {
   margin: 0;
 }
@@ -3085,12 +3101,14 @@ input[type='checkbox'], input[type='radio'] {
 }
 
 .earliest__form select,
+.worst-timing__form select,
 .breaking-point__fields select {
   width: 100%;
   min-width: 0;
 }
 
 .earliest__ask,
+.worst-timing__ask,
 .breaking-point__ask {
   display: flex;
   flex-wrap: wrap;
@@ -3100,6 +3118,7 @@ input[type='checkbox'], input[type='radio'] {
 }
 
 .earliest__ask p,
+.worst-timing__ask p,
 .breaking-point__ask p {
   flex: 1 1 220px;
   min-width: 0;
@@ -3110,12 +3129,14 @@ input[type='checkbox'], input[type='radio'] {
 }
 
 .earliest__ask .flip__error,
+.worst-timing__ask .flip__error,
 .breaking-point__ask .flip__error {
   flex-basis: 100%;
   color: var(--danger);
 }
 
 .earliest__answer,
+.worst-timing__answer,
 .breaking-point__answer {
   margin-top: 16px;
   overflow-wrap: anywhere;
@@ -3132,6 +3153,7 @@ input[type='checkbox'], input[type='radio'] {
   min-width: 0;
 }
 
+.worst-timing__optimizer,
 .breaking-point__optimizer {
   margin: 0 0 16px;
   font-size: 0.9rem;
@@ -3149,8 +3171,35 @@ input[type='checkbox'], input[type='radio'] {
   color: var(--danger);
 }
 
-.earliest__headline {
+.earliest__headline,
+.worst-timing__headline {
   font-size: 1rem;
+}
+
+.worst-timing__headline {
+  margin: 0 0 12px;
+}
+
+/* The start months worth comparing, side by side while they fit. */
+.worst-timing__rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px 24px;
+  margin: 0 0 16px;
+}
+
+.worst-timing__rows dt {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.worst-timing__rows dd {
+  margin: 2px 0 0;
+}
+
+.worst-timing__breaks {
+  margin: 0 0 16px;
+  font-size: 0.9rem;
 }
 
 .earliest__holds {
@@ -3269,6 +3318,7 @@ input[type='checkbox'], input[type='radio'] {
 
 @media (max-width: 620px) {
   .earliest__form,
+  .worst-timing__form,
   .breaking-point__fields {
     grid-template-columns: minmax(0, 1fr);
   }

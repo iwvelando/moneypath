@@ -55,7 +55,8 @@ func TestNativeWASMParity(t *testing.T) {
 		t.Run(e.Name(), func(t *testing.T) {
 			dir := filepath.Join(root, e.Name())
 			var mf struct {
-				Optimize bool `yaml:"optimize"`
+				Optimize     bool              `yaml:"optimize"`
+				WorstTimings []worstTimingCase `yaml:"worstTimings"`
 			}
 			mdata, err := os.ReadFile(filepath.Join(dir, "manifest.yaml"))
 			if err != nil {
@@ -106,6 +107,27 @@ func TestNativeWASMParity(t *testing.T) {
 			// but the WASM build must report the reading too.
 			if cfg.Simulation.InflationRate != 0 && len(payload.TodaysDollars) == 0 {
 				t.Errorf("the plan has an inflation rate, but the WASM results have no today's dollars")
+			}
+
+			// The WASM build answers the case's worst-timing questions as the
+			// manifest does, so the bridge passes them through whole.
+			for i, tc := range mf.WorstTimings {
+				if tc.Error != "" {
+					continue
+				}
+				ask, err := json.Marshal(tc.Ask)
+				if err != nil {
+					t.Fatal(err)
+				}
+				options := fmt.Sprintf(`{"optimize":%v,"now":%q,"worstTiming":%s}`, mf.Optimize, arbitraryNow, ask)
+				out := runCmd(t, node, harness, wasmExec, wasmPath, filepath.Join(dir, "config.yaml"), options)
+				var answered struct {
+					WorstTiming *worstTimingAnswer `json:"worstTiming"`
+				}
+				if err := json.Unmarshal([]byte(out), &answered); err != nil || answered.WorstTiming == nil {
+					t.Fatalf("worstTiming/%d: no answer from the WASM build: %v\n%.300s", i, err, out)
+				}
+				compareWorstTiming(t, fmt.Sprintf("worstTiming/%d, WASM", i), tc, tc.worstTimingReading, *answered.WorstTiming)
 			}
 		})
 	}

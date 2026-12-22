@@ -1,0 +1,186 @@
+description: >-
+  When a shock hurts a guardrail most. Working keeps cash at 8000: pay meets
+  rent, 1000 a month in 2026 and 2000 in 2027, against a 4000 cushion. "Pay
+  stops" loses three months of pay. Started 2026-01 to 2026-10 it costs 3000
+  and leaves 1000 to spare; 2026-11 costs 4000 and meets the floor exactly;
+  2026-12 costs 5000 and is 1000 short from 2027-02, 11 months. Starts from
+  2027-01 to 2027-10 all cost 6000 and are 2000 short from their third month,
+  so 2027-01, in breach for 10 months, is worst although 2026-12 is in breach
+  for 11. 2027-11 is clipped to two months and 2027-12 to one, which leaves
+  2000 to spare. "Bill" costs 5000 in 2026 and 5100 in 2027, so 2027-01 is
+  worst in nominal dollars, 1100 short for 12 months, and 2026-01 in today's,
+  1000 short against 1100/1.12. The mildest is 2026-12 in nominal dollars, the
+  1000 short for 13 months, and 2027-12 in today's, 1100/(1.12 rho^11) with
+  rho the twelfth root of 1.12. "Price surge" raises the 7000 rising floor of
+  2027 from 7840 by eps for each month of the surge before 2027-01, eps the
+  twelfth root of 1.24/1.12: 8680 from 2026-01, 680 short, and 680/1.24 in
+  today's dollars at the surge's own prices. Three months of it break the
+  floor (8042.05) and two do not (7974.13), and one that starts in 2027 leaves
+  the floor alone. Retired draws 1000 a month from a 20000 index from 2026-07.
+  "Crash" halves it: started by 2026-07, ten withdrawals empty it in 2027-04,
+  so nine months of nothing left; each withdrawal made first keeps it going
+  half a month more, and only 2027-12 leaves anything (3000 halved, less
+  1000). Borrower owes 3600 at 0% over 36 months and pays it off once cash
+  after the payoff is at least 8900: with 300 a month to spare and a 1500
+  bonus in 2026-06, in month 10, 2026-10. Three months without pay move that
+  to month 15, 2027-03, and to month 20, 2027-08, when they include the bonus
+  (starts 2026-04 to 2026-06). Six months without pay reach month 20 without
+  the bonus and never pay it off with it (starts 2026-01 to 2026-06). A start
+  after 2026-10 comes after the payoff.
+normative: true
+tolerance: 0.01
+worstTimings:
+  # Ties on the shortfall go to the longest breach.
+  - ask: {scenario: Working, shock: Pay stops, guardrail: Cushion, from: "2026-01", to: "2027-12"}
+    configured: "2026-01"
+    breaks: [{from: "2026-12", to: "2027-10"}]
+    worst: "2027-01"
+    worstMonths: [{from: "2027-01", to: "2027-01"}]
+    mildest: "2027-12"
+    months:
+      - {startDate: "2026-01", breachMonths: 0, name: Cushion, kind: cashFloor, result: holds, tightestDate: "2026-03", margin: 1000}
+      - {startDate: "2026-11", breachMonths: 0, name: Cushion, kind: cashFloor, result: holds, tightestDate: "2027-01", margin: 0}
+      - {startDate: "2026-12", breachMonths: 11, name: Cushion, kind: cashFloor, result: breaks, firstBreachDate: "2027-02", tightestDate: "2027-02", margin: -1000}
+      - {startDate: "2027-01", breachMonths: 10, name: Cushion, kind: cashFloor, result: breaks, firstBreachDate: "2027-03", tightestDate: "2027-03", margin: -2000}
+      - {startDate: "2027-10", breachMonths: 1, name: Cushion, kind: cashFloor, result: breaks, firstBreachDate: "2027-12", tightestDate: "2027-12", margin: -2000}
+      - {startDate: "2027-12", breachMonths: 0, name: Cushion, kind: cashFloor, result: holds, tightestDate: "2027-12", margin: 2000}
+    todaysDollars:
+      worst: "2027-01"
+      worstMonths: [{from: "2027-01", to: "2027-01"}]
+      mildest: "2027-12"
+      months:
+        - {startDate: "2027-01", breachMonths: 10, name: Cushion, kind: cashFloor, result: breaks, firstBreachDate: "2027-03", tightestDate: "2027-03", margin: -1752.30}
+  # Every start month of the range gives the same outcome.
+  - ask: {scenario: Working, shock: Pay stops, guardrail: Cushion, from: "2026-03", to: "2026-08"}
+    configured: "2026-01"
+    breaks: []
+    worst: "2026-03"
+    worstMonths: [{from: "2026-03", to: "2026-08"}]
+    mildest: "2026-03"
+    months: []
+    todaysDollars:
+      worst: "2026-08"
+      worstMonths: [{from: "2026-08", to: "2026-08"}]
+      mildest: "2026-03"
+      months:
+        - {startDate: "2026-08", breachMonths: 0, name: Cushion, kind: cashFloor, result: holds, tightestDate: "2026-10", margin: 918.52}
+  # A range of one month.
+  - ask: {scenario: Working, shock: Pay stops, guardrail: Cushion, from: "2027-12", to: "2027-12"}
+    configured: "2026-01"
+    breaks: []
+    worst: "2027-12"
+    worstMonths: [{from: "2027-12", to: "2027-12"}]
+    mildest: "2027-12"
+    months: []
+    todaysDollars:
+      worst: "2027-12"
+      worstMonths: [{from: "2027-12", to: "2027-12"}]
+      mildest: "2027-12"
+      months: []
+  # The two readings name different months.
+  - ask: {scenario: Working, shock: Bill, guardrail: Cushion, from: "2026-01", to: "2027-12"}
+    configured: "2026-06"
+    breaks: [{from: "2026-01", to: "2027-12"}]
+    worst: "2027-01"
+    worstMonths: [{from: "2027-01", to: "2027-01"}]
+    mildest: "2026-12"
+    months:
+      - {startDate: "2026-01", breachMonths: 24, name: Cushion, kind: cashFloor, result: breaks, firstBreachDate: "2026-01", tightestDate: "2026-01", margin: -1000}
+      - {startDate: "2026-12", breachMonths: 13, name: Cushion, kind: cashFloor, result: breaks, firstBreachDate: "2026-12", tightestDate: "2026-12", margin: -1000}
+      - {startDate: "2027-01", breachMonths: 12, name: Cushion, kind: cashFloor, result: breaks, firstBreachDate: "2027-01", tightestDate: "2027-01", margin: -1100}
+    todaysDollars:
+      worst: "2026-01"
+      worstMonths: [{from: "2026-01", to: "2026-01"}]
+      mildest: "2027-12"
+      months:
+        - {startDate: "2026-01", breachMonths: 24, name: Cushion, kind: cashFloor, result: breaks, firstBreachDate: "2026-01", tightestDate: "2026-01", margin: -1000}
+        - {startDate: "2027-01", breachMonths: 12, name: Cushion, kind: cashFloor, result: breaks, firstBreachDate: "2027-01", tightestDate: "2027-01", margin: -982.14}
+        - {startDate: "2027-12", breachMonths: 1, name: Cushion, kind: cashFloor, result: breaks, firstBreachDate: "2027-12", tightestDate: "2027-12", margin: -885.23}
+  # A floor that follows the shock's own prices.
+  - ask: {scenario: Working, shock: Price surge, guardrail: Rising floor, from: "2026-01", to: "2027-12"}
+    configured: "2026-07"
+    breaks: [{from: "2026-01", to: "2026-10"}]
+    worst: "2026-01"
+    worstMonths: [{from: "2026-01", to: "2026-01"}]
+    mildest: "2027-01"
+    months:
+      - {startDate: "2026-01", breachMonths: 12, name: Rising floor, kind: cashFloor, result: breaks, firstBreachDate: "2027-01", tightestDate: "2027-01", margin: -680}
+      - {startDate: "2026-10", breachMonths: 12, name: Rising floor, kind: cashFloor, result: breaks, firstBreachDate: "2027-01", tightestDate: "2027-01", margin: -42.05}
+      - {startDate: "2026-11", breachMonths: 0, name: Rising floor, kind: cashFloor, result: holds, tightestDate: "2027-01", margin: 25.87}
+      - {startDate: "2027-01", breachMonths: 0, name: Rising floor, kind: cashFloor, result: holds, tightestDate: "2027-01", margin: 160}
+    todaysDollars:
+      worst: "2026-01"
+      worstMonths: [{from: "2026-01", to: "2026-01"}]
+      mildest: "2027-01"
+      months:
+        - {startDate: "2026-01", breachMonths: 12, name: Rising floor, kind: cashFloor, result: breaks, firstBreachDate: "2027-01", tightestDate: "2027-01", margin: -548.39}
+  # A lasts with no amount: every breach has nothing left, so the longest is worst.
+  - ask: {scenario: Retired, shock: Crash, guardrail: Index lasts, from: "2026-01", to: "2027-12"}
+    configured: "2026-10"
+    breaks: [{from: "2026-01", to: "2027-11"}]
+    worst: "2026-01"
+    worstMonths: [{from: "2026-01", to: "2026-07"}]
+    mildest: "2027-12"
+    months:
+      - {startDate: "2026-07", breachMonths: 9, name: Index lasts, kind: lasts, result: breaks, firstBreachDate: "2027-04", tightestDate: "2027-04", margin: 0}
+      - {startDate: "2026-08", breachMonths: 8, name: Index lasts, kind: lasts, result: breaks, firstBreachDate: "2027-05", tightestDate: "2027-05", margin: 0}
+      - {startDate: "2027-11", breachMonths: 1, name: Index lasts, kind: lasts, result: breaks, firstBreachDate: "2027-12", tightestDate: "2027-12", margin: 0}
+      - {startDate: "2027-12", breachMonths: 0, name: Index lasts, kind: lasts, result: holds, tightestDate: "2027-12", margin: 500}
+    todaysDollars:
+      worst: "2026-01"
+      worstMonths: [{from: "2026-01", to: "2026-07"}]
+      mildest: "2027-12"
+      months:
+        - {startDate: "2027-12", breachMonths: 0, name: Index lasts, kind: lasts, result: holds, tightestDate: "2027-12", margin: 402.38}
+  # Debt cleared later is worse.
+  - ask: {scenario: Borrower, shock: Pay stops, guardrail: Loan gone by 2027, from: "2026-01", to: "2027-12"}
+    configured: "2026-01"
+    breaks: [{from: "2026-01", to: "2026-10"}]
+    worst: "2026-04"
+    worstMonths: [{from: "2026-04", to: "2026-06"}]
+    mildest: "2026-11"
+    months:
+      - {startDate: "2026-01", breachMonths: 2, name: Loan gone by 2027, kind: debtFree, result: breaks, firstBreachDate: "2027-01", owed: 2300, tightestDate: "2027-03", marginMonths: -2}
+      - {startDate: "2026-04", breachMonths: 7, name: Loan gone by 2027, kind: debtFree, result: breaks, firstBreachDate: "2027-01", owed: 2300, tightestDate: "2027-08", marginMonths: -7}
+      - {startDate: "2026-11", breachMonths: 0, name: Loan gone by 2027, kind: debtFree, result: holds, tightestDate: "2026-10", marginMonths: 3}
+    todaysDollars:
+      worst: "2026-04"
+      worstMonths: [{from: "2026-04", to: "2026-06"}]
+      mildest: "2026-11"
+      months:
+        - {startDate: "2026-04", breachMonths: 7, name: Loan gone by 2027, kind: debtFree, result: breaks, firstBreachDate: "2027-01", owed: 2053.57, tightestDate: "2027-08", marginMonths: -7}
+  # Debt never cleared is worse than debt cleared late.
+  - ask: {scenario: Borrower, shock: Long layoff, guardrail: Loan gone by 2027, from: "2026-01", to: "2027-12"}
+    configured: "2026-08"
+    breaks: [{from: "2026-01", to: "2026-10"}]
+    worst: "2026-01"
+    worstMonths: [{from: "2026-01", to: "2026-06"}]
+    mildest: "2026-11"
+    months:
+      - {startDate: "2026-06", breachMonths: 12, name: Loan gone by 2027, kind: debtFree, result: breaks, firstBreachDate: "2027-01", owed: 2300}
+      - {startDate: "2026-07", breachMonths: 7, name: Loan gone by 2027, kind: debtFree, result: breaks, firstBreachDate: "2027-01", owed: 2300, tightestDate: "2027-08", marginMonths: -7}
+    todaysDollars:
+      worst: "2026-01"
+      worstMonths: [{from: "2026-01", to: "2026-06"}]
+      mildest: "2026-11"
+      months: []
+  - ask: {scenario: Elsewhere, shock: Crash, guardrail: Cushion, from: "2026-01", to: "2027-12"}
+    error: Choose an active scenario in this forecast.
+  - ask: {scenario: Working, shock: Flood, guardrail: Cushion, from: "2026-01", to: "2027-12"}
+    error: Choose a shock from this plan.
+  - ask: {scenario: Working, shock: Bill, guardrail: Moat, from: "2026-01", to: "2027-12"}
+    error: Choose a guardrail from this plan.
+  - ask: {scenario: Working, shock: Bill, guardrail: Index lasts, from: "2026-01", to: "2027-12"}
+    error: Guardrail “Index lasts” does not apply to “Working”.
+  - ask: {scenario: Working, shock: Crash, guardrail: Cushion, from: "2026-01", to: "2027-12"}
+    error: "“Crash” names nothing that “Working” has, so its timing changes nothing there."
+  - ask: {scenario: Working, shock: Bill, guardrail: Cushion, from: "2026", to: "2027-12"}
+    error: The first month of the range, “2026”, is not a month. Write the year and the month, like 2030-01.
+  - ask: {scenario: Working, shock: Bill, guardrail: Cushion, from: "2026-01", to: ""}
+    error: The last month of the range, “”, is not a month. Write the year and the month, like 2030-01.
+  - ask: {scenario: Working, shock: Bill, guardrail: Cushion, from: "2027-02", to: "2027-01"}
+    error: The range starts in 2027-02, after it ends in 2027-01.
+  - ask: {scenario: Working, shock: Bill, guardrail: Cushion, from: "2025-12", to: "2027-12"}
+    error: The range must lie inside the plan, from 2026-01 to 2027-12.
+  - ask: {scenario: Working, shock: Bill, guardrail: Cushion, from: "2026-01", to: "2028-01"}
+    error: The range must lie inside the plan, from 2026-01 to 2027-12.

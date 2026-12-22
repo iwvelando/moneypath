@@ -37,6 +37,9 @@ type GuardrailResult struct {
 	MarginMonths int
 	// Owed is what a debtFree's loans owe at its first breach, unrounded.
 	Owed float64
+	// BreachMonths is how many months of the window fail; 0 exactly when the
+	// guardrail holds (spec chapter 04 §15).
+	BreachMonths int
 }
 
 // EvaluateGuardrails reads every guardrail from a simulated path whose
@@ -138,22 +141,24 @@ func guardrailBalance(g *config.Guardrail, start config.Month, path *ScenarioRes
 func floorTest(out *GuardrailResult, first, last config.Month, floor, balance func(config.Month) float64, strict bool) {
 	margin := func(m config.Month) float64 { return round2(balance(m)) - round2(floor(m)) }
 	tightest := first
-	breached := false
 	for m := first; m <= last; m++ {
 		b, f := round2(balance(m)), round2(floor(m))
 		fails := b < f
 		if strict {
 			fails = b <= f
 		}
-		if !breached && fails {
-			out.FirstBreach, breached = m, true
+		if fails {
+			if out.BreachMonths == 0 {
+				out.FirstBreach = m
+			}
+			out.BreachMonths++
 		}
 		if round2(margin(m)) < round2(margin(tightest)) {
 			tightest = m
 		}
 	}
 	out.Result = GuardrailHolds
-	if breached {
+	if out.BreachMonths > 0 {
 		out.Result = GuardrailBreaks
 	}
 	out.HasTightest, out.Tightest = true, tightest
@@ -176,8 +181,10 @@ func debtFreeTest(out *GuardrailResult, g *config.Guardrail, start, first, last 
 	out.Result = GuardrailHolds
 	for m := first; m <= last; m++ {
 		if round2(owed(m)) != 0 {
-			out.Result, out.FirstBreach, out.Owed = GuardrailBreaks, m, owed(m)
-			break
+			if out.BreachMonths == 0 {
+				out.Result, out.FirstBreach, out.Owed = GuardrailBreaks, m, owed(m)
+			}
+			out.BreachMonths++
 		}
 	}
 	if round2(owed(last)) != 0 {

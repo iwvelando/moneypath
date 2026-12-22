@@ -34,22 +34,35 @@ type breakingPointJSON struct {
 	FirstBreachDate string   `json:"firstBreachDate,omitempty"`
 }
 
-func runBreakingPoint(q *BreakingPoint, f *Forecast) (*breakingPointJSON, error) {
-	index := slices.IndexFunc(f.Result.Scenarios, func(sr *engine.ScenarioResult) bool {
-		return sr.Name == q.Scenario
-	})
+// activeScenario finds an active scenario by name: its position in the run,
+// and the scenario as run.
+func activeScenario(f *Forecast, name string) (int, *config.Scenario, error) {
+	index := slices.IndexFunc(f.Result.Scenarios, func(sr *engine.ScenarioResult) bool { return sr.Name == name })
 	if index < 0 {
-		return nil, refuse("Choose an active scenario in this forecast.")
+		return 0, nil, refuse("Choose an active scenario in this forecast.")
 	}
-	cfg := f.Config
-	sc := cfg.Scenarios[slices.IndexFunc(cfg.Scenarios, func(sc *config.Scenario) bool {
-		return sc.ResolvedActive && sc.Name == q.Scenario
-	})]
-	i := slices.IndexFunc(cfg.Guardrails, func(g *config.Guardrail) bool { return g.Name == q.Guardrail })
+	i := slices.IndexFunc(f.Config.Scenarios, func(sc *config.Scenario) bool { return sc.ResolvedActive && sc.Name == name })
+	return index, f.Config.Scenarios[i], nil
+}
+
+func planGuardrail(cfg *config.Config, name string) (*config.Guardrail, error) {
+	i := slices.IndexFunc(cfg.Guardrails, func(g *config.Guardrail) bool { return g.Name == name })
 	if i < 0 {
 		return nil, refuse("Choose a guardrail from this plan.")
 	}
-	answer, err := engine.FindBreakingPoint(cfg, sc, f.Result.Scenarios[index], cfg.Guardrails[i], engine.BreakingPointSearch{
+	return cfg.Guardrails[i], nil
+}
+
+func runBreakingPoint(q *BreakingPoint, f *Forecast) (*breakingPointJSON, error) {
+	index, sc, err := activeScenario(f, q.Scenario)
+	if err != nil {
+		return nil, err
+	}
+	g, err := planGuardrail(f.Config, q.Guardrail)
+	if err != nil {
+		return nil, err
+	}
+	answer, err := engine.FindBreakingPoint(f.Config, sc, f.Result.Scenarios[index], g, engine.BreakingPointSearch{
 		Target: q.Target, Direction: q.Direction, Limit: q.Limit, Increment: q.Increment, MaxSteps: q.MaxSteps,
 	})
 	if err != nil {

@@ -40,6 +40,9 @@ type manifest struct {
 	// ShockSizeTargets pins each scenario's searchable shock sizes (spec
 	// chapter 04 §14, "Shock sizes").
 	ShockSizeTargets []scenarioShockTargets `yaml:"shockSizeTargets"`
+	// WorstTimings asks worst-timing questions of the plan (spec chapter 04
+	// §15).
+	WorstTimings []worstTimingCase `yaml:"worstTimings"`
 }
 
 // earliestCase is one earliest-month question and its whole answer.
@@ -61,8 +64,8 @@ type earliestCase struct {
 }
 
 type monthSpan struct {
-	From string `yaml:"from"`
-	To   string `yaml:"to"`
+	From string `yaml:"from" json:"from"`
+	To   string `yaml:"to" json:"to"`
 }
 
 type guardrailMonths struct {
@@ -230,6 +233,7 @@ func runCase(t *testing.T, dir string) {
 	compareBreakingPoints(t, cdata, now, mf.Optimize, got, mf.BreakingPoints)
 	compareBreakingPointTargets(t, cdata, now, mf.Optimize, mf.BreakingPointTargets)
 	compareShockSizeTargets(t, cdata, now, mf.Optimize, mf.ShockSizeTargets)
+	compareWorstTimings(t, cdata, now, mf.Optimize, got, mf.WorstTimings)
 	for i, want := range mf.Earliest {
 		compareEarliest(t, fmt.Sprintf("earliest %d", i), cdata, now, mf.Optimize, want)
 	}

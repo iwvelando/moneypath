@@ -261,6 +261,45 @@ export interface EarliestAnswer {
   atEarliest?: GuardrailResult[] | null;
 }
 
+/** One shock, one guardrail and a range of start months, inclusive, to try the shock in. */
+export interface WorstTimingRequest {
+  scenario: string;
+  shock: string;
+  guardrail: string;
+  from: string;
+  to: string;
+}
+
+/**
+ * The guardrail's result with the shock started in `startDate`, and how many
+ * months of its window fail.
+ */
+export interface StartMonthOutcome extends GuardrailResult {
+  startDate: string;
+  breachMonths: number;
+}
+
+/**
+ * The engine's answer to a worst-timing question. `months` has every start
+ * month tried, in order. `worst` and `mildest` are ranked by the engine from
+ * the amounts of the reading they come with, and `worstMonths` is every start
+ * month as bad as the worst.
+ */
+export interface WorstTimingAnswer {
+  scenario: number;
+  shock: string;
+  guardrail: string;
+  from: string;
+  to: string;
+  /** The start month the plan gives the shock; it can be outside the range. */
+  configured: string;
+  months: StartMonthOutcome[];
+  breaks: MonthSpan[];
+  worst: string;
+  worstMonths: MonthSpan[];
+  mildest: string;
+}
+
 /**
  * One month of one scenario. `liabilities` is what its loans still owe,
  * `assets` what its listed assets are worth, `netWorth` is `total` plus
@@ -296,6 +335,7 @@ export interface TodaysDollars {
   comparisons?: ScenarioComparison[] | null;
   flip?: FlipComparison | null;
   earliest?: EarliestAnswer | null;
+  worstTiming?: WorstTimingAnswer | null;
 }
 
 /** How amounts are read: as they will be paid, or in today's dollars. */
@@ -320,6 +360,8 @@ export interface ForecastResults {
   /** Present only when the run was asked an earliest-month question. */
   earliest?: EarliestAnswer | null;
   breakingPoint?: BreakingPointAnswer | null;
+  /** Present only when the run was asked a worst-timing question. */
+  worstTiming?: WorstTimingAnswer | null;
   /** Present only when the plan's inflation rate is set and not 0. */
   todaysDollars?: TodaysDollars | null;
   warnings?: string[] | null;
@@ -335,6 +377,8 @@ export interface ForecastOptions {
   /** Also ask for the earliest month an entry can take. */
   earliest?: EarliestRequest;
   breakingPoint?: BreakingPointRequest;
+  /** Also ask in which start month a shock hurts a guardrail most. */
+  worstTiming?: WorstTimingRequest;
 }
 
 /**
