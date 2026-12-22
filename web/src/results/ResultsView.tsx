@@ -15,6 +15,8 @@ import type {
   Reading,
   Readings,
   ScenarioMetrics,
+  WorstTimingAnswer,
+  WorstTimingRequest,
 } from '../engine/types';
 import { formatDuration, formatMoney, formatMonths } from '../util/format';
 import { BreakingPoint } from './BreakingPoint';
@@ -32,6 +34,7 @@ import { pathHasBalance, pathHolds } from './balance';
 import { inReading, readingLabel } from './reading';
 import { OverlaySparkline, Sparkline } from './Sparkline';
 import { Shocks } from './Shocks';
+import { WorstTiming } from './WorstTiming';
 
 /**
  * What an adjustment was held to, as the engine reported it: the floor, the
@@ -58,6 +61,7 @@ interface ResultsViewProps {
   /** What it takes to ask for a scenario's earliest month; without it nothing is offered. */
   earliest?: EarliestAccess;
   runBreakingPoint?: (request: BreakingPointRequest) => Promise<BreakingPointAnswer>;
+  runWorstTiming?: (request: WorstTimingRequest) => Promise<Readings<WorstTimingAnswer>>;
   /** The plan as it stands in the editor, so that an edit can clear what describes the run. */
   editedPlan?: unknown;
   /** The guardrails of the plan these results came from, to word each result by what it checked. */
@@ -237,6 +241,7 @@ export function ResultsView({
   flip,
   earliest,
   runBreakingPoint,
+  runWorstTiming,
   editedPlan,
   guardrails = [],
   shocks = [],
@@ -452,6 +457,18 @@ export function ResultsView({
             todaysDollars={reading === 'today' && today !== null}
             changesInflation={shocks.some((shock) => shock.effects.some((effect) => effect.kind === 'inflation'))}
           />
+
+          {runWorstTiming ? (
+            <WorstTiming
+              key={`worst-timing-${scenarioName}`}
+              results={results}
+              reading={reading}
+              scenario={index}
+              effectCounts={shocks.map((shock) => shock.effects.length)}
+              optimizerRan={optimizerRan}
+              run={runWorstTiming}
+            />
+          ) : null}
 
           {flip && flipOf ? (
             <Flip

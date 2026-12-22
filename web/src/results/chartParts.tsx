@@ -155,10 +155,12 @@ interface ChartAxesProps {
   plot: Plot;
   scale: Scale;
   dates: string[];
+  /** How a value reads on the axis; dollars unless given. */
+  format?: (value: number) => string;
 }
 
 /** Value grid with its tick labels, the zero baseline, and the date axis. */
-export function ChartAxes({ plot, scale, dates }: ChartAxesProps) {
+export function ChartAxes({ plot, scale, dates, format = formatMoneyShort }: ChartAxesProps) {
   const { pad, width, x, y } = plot;
   return (
     <>
@@ -167,7 +169,7 @@ export function ChartAxes({ plot, scale, dates }: ChartAxesProps) {
           <g key={tick}>
             <line x1={pad.left} x2={width - pad.right} y1={y(tick)} y2={y(tick)} />
             <text class="chart__tick" x={pad.left - 10} y={y(tick)} text-anchor="end" dy="0.32em">
-              {formatMoneyShort(tick)}
+              {format(tick)}
             </text>
           </g>
         ))}

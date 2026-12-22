@@ -28,6 +28,8 @@ import {
   type Problem,
   type Reading,
   type Readings,
+  type WorstTimingAnswer,
+  type WorstTimingRequest,
 } from './engine/types';
 import { ResultsView } from './results/ResultsView';
 import {
@@ -338,6 +340,22 @@ export function App() {
     [engine, lastRunInput, ranWithOptimizer],
   );
 
+  /* ---- the start month in which a shock hurts most ---- */
+
+  const runWorstTiming = useCallback(
+    async (request: WorstTimingRequest): Promise<Readings<WorstTimingAnswer>> => {
+      if (!engine || lastRunInput === null) throw new EngineError('The engine is not available.');
+      const forecast = await engine.forecast(lastRunInput, {
+        optimize: ranWithOptimizer,
+        now: ranNow.current,
+        worstTiming: request,
+      });
+      if (!forecast.worstTiming) throw new EngineError('The engine did not report the worst start month.');
+      return { nominal: forecast.worstTiming, today: forecast.todaysDollars?.worstTiming ?? null };
+    },
+    [engine, lastRunInput, ranWithOptimizer],
+  );
+
   // Like an optimizer adjustment, a flipped path enters the plan only when asked.
   const keepFlip = useCallback(
     (scenarioId: string, choiceId: string, optionId: string, name: string): string | null => {
@@ -595,6 +613,7 @@ export function App() {
                 }
                 earliest={ranConfig.current ? { plan: ranConfig.current, run: runEarliest } : undefined}
                 runBreakingPoint={runBreakingPoint}
+                runWorstTiming={runWorstTiming}
                 editedPlan={config}
                 guardrails={ranConfig.current?.guardrails}
                 shocks={ranConfig.current?.shocks}

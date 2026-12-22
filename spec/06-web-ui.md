@@ -300,6 +300,25 @@ The app covers, at a coarse grain:
   Shocks table, a row per scenario and a column per shock, that says which guardrails
   each shock breaks there or that none does. The CSV carries no shock. A plan without
   shocks shows none of this.
+  When the plan has shocks and guardrails, a scenario's own view follows its Shocks
+  section with **Worst timing** (chapter 04 §15): in which start month a shock hurts a
+  guardrail most. It offers the shocks that reach something on the scenario, the
+  guardrails that apply to it, and the first and last start months to try, which begin
+  as the whole plan, or as its first 600 months when it is longer. The line beside the
+  button says how many start months will be tried. The answer names the worst start
+  month and any that are as bad, and sets four outcomes side by side, worded as the
+  Guardrails table words them with the months in breach: the worst month's, the least
+  harmful month's, the plan's own month's when the range has it, and the scenario's
+  without the shock. It then says which start months break the guardrail, and charts
+  the outcome by start month, with those tinted, the worst marked and the difference
+  chart's month readout. The chart draws the margin; for an investments-last without an
+  amount, or a debt-free, that some start month breaks, it draws the months in breach,
+  and for a debt-free that none breaks, the months to spare. When every start month
+  gives the same outcome, the answer says that the start month makes no difference and
+  draws no chart. When the optimizer adjusted the scenario, the panel says it uses the
+  adjusted values. Changing the question or running the forecast again clears the
+  answer; a refused question is explained beside the button. Like the other questions,
+  it describes the plan as it was run and changes nothing in it.
   Editing the config
   marks all of these as describing an earlier version of the plan; they stay readable,
   being the baseline the next run will be compared against.
@@ -309,9 +328,11 @@ The app covers, at a coarse grain:
   plan's start month's prices (chapter 04 §12). The second names that month ("Today's
   dollars (June 2026)") unless it is the current month. The choice switches every
   amount on the results page, the tabs' sparklines, the chart, the table, the key figures,
-  guardrails, optimizer figures, shocks, the comparison, the flip and the earliest month, to the
-  engine's second set. Months, results and notes stay as they are. A flip or an
-  earliest-month answer already shown keeps its question and switches with the rest.
+  guardrails, optimizer figures, shocks, the comparison, the flip, the earliest month and the worst timing, to the
+  engine's second set. Months, results and notes stay as they are. A flip, an
+  earliest-month or a worst-timing answer already shown keeps its question and switches
+  with the rest; the worst start month can then be another one, since each reading
+  compares its own amounts.
   Breaking-point inputs and answers use the units of the plan.
   The choice lasts across runs while the page is open and is not saved with the plan.
   A plan without a rate has no such choice. The CSV download is the same whichever

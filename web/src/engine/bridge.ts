@@ -41,6 +41,7 @@ export function decodeForecast(raw: string): ForecastResults {
     flip: results.flip ?? null,
     earliest: results.earliest ?? null,
     breakingPoint: results.breakingPoint ?? null,
+    worstTiming: results.worstTiming ?? null,
     todaysDollars: decodeTodaysDollars(results.todaysDollars),
     warnings: Array.isArray(results.warnings) ? results.warnings : [],
     configYaml: results.configYaml ?? '',

@@ -9,12 +9,12 @@ import {
   type EarliestAnswer,
   type EarliestRequest,
   type ForecastResults,
-  type MonthSpan,
   type Reading,
   type Readings,
 } from '../engine/types';
 import { GuardrailList } from './Guardrails';
 import { pick } from './reading';
+import { spans } from './spans';
 
 interface EarliestProps {
   /** The run's results, in nominal dollars. */
@@ -35,17 +35,6 @@ type Outcome =
   | { state: 'running' }
   | { state: 'failed'; message: string }
   | { state: 'done'; answer: Readings<EarliestAnswer> };
-
-function span({ from, to }: MonthSpan): string {
-  return from === to ? from : `${from} to ${to}`;
-}
-
-/** "a", "a and b", "a, b and c". */
-function spans(list: MonthSpan[]): string {
-  const parts = list.map(span);
-  if (parts.length < 2) return parts.join('');
-  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
-}
 
 /** The range a target starts from: the whole plan, short of the month the entry keeps. */
 function rangeFor(target: EarliestTarget | undefined, first: string, last: string): { from: string; to: string } {

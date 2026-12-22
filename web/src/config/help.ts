@@ -391,6 +391,21 @@ export const HELP = {
     'A guardrail that does not apply to this scenario starts unticked.',
   ),
 
+  /* worst timing */
+  worstTimingShock: tiered(
+    'The shock to move. All of its effects start together, in each month tried.',
+    'Its sizes and lengths stay as your plan has them, and no other shock is laid over the scenario. Near the end of the plan only part of a shock fits, so late months can look mild.',
+  ),
+  worstTimingGuardrail: tiered(
+    'What each start month is judged by: the one that leaves this guardrail furthest short is worst.',
+    'Breaking it is worse than holding it. Between two breaks, the larger shortfall is worse, and between equal shortfalls, the one with more months in breach. For a debt-free, clearing the debt later is worse, and never clearing it is worst. In today’s dollars, shortfalls are compared in today’s dollars, so another month can be worst.',
+  ),
+  worstTimingFrom: tiered(
+    'The first start month to try. Every month from here to the last one is tried.',
+    'Up to 600 start months can be tried at a time, which is 50 years.',
+  ),
+  worstTimingTo: 'The last start month to try.',
+
   /* results */
   netWorth: 'Net worth is cash, investments and the assets you list, less what your loans still owe.',
   equity: 'Equity is what your listed assets are worth, less what the loans secured on them still owe.',
