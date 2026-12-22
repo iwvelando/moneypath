@@ -760,7 +760,7 @@ optimize:
   minDate: 2025-10      # startDate/endDate: required lower bound (inclusive)
   maxDate: 2026-08      # startDate/endDate: required upper bound (inclusive)
   tolerance: 0.5        # optional; default 0.01 for amount, 1 (month/count) otherwise
-  maxIterations: 60     # optional; default 50
+  maxIterations: 60     # optional; default 50; caps the narrowing, not the scan (chapter 04 §7)
   guardrail: Cushion    # optional; the guardrail the value is held to (default: the emergency fund)
 ```
 

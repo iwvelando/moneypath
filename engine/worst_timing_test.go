@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -49,6 +51,25 @@ func TestCompareHarm(t *testing.T) {
 		}
 		if got := compareHarm(tc.b, tc.a); got != -tc.want {
 			t.Errorf("%s, turned round: got %d, want %d", tc.name, got, -tc.want)
+		}
+	}
+}
+
+// A question reads only a path's numbers, so its paths are simulated without
+// writing notes, and are otherwise the paths a run reports.
+func TestQuietPathsDifferOnlyInTheirNotes(t *testing.T) {
+	cfg := loadConfig(t, retirementPlan)
+	for _, sc := range cfg.Scenarios {
+		loud, quiet := simulateScenario(cfg, sc, 0, nil), simulateQuietly(cfg, sc, nil)
+		if quiet.Notes != nil {
+			t.Errorf("%s: a quiet path has notes", sc.Name)
+		}
+		if !slices.ContainsFunc(loud.Notes, func(n []string) bool { return len(n) > 0 }) {
+			t.Errorf("%s: the reported path has no notes, so this compares nothing", sc.Name)
+		}
+		loud.Notes = nil
+		if !reflect.DeepEqual(loud, quiet) {
+			t.Errorf("%s: a quiet path differs from the reported one", sc.Name)
 		}
 	}
 }

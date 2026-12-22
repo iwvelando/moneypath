@@ -1,6 +1,11 @@
 // Package engine implements the moneypath simulation core
 // (spec chapter 04). It is pure: config in, results out — no I/O,
 // no clock reads, no logging.
+//
+// Every build computes the same bits (spec chapter 02, Determinism). Where a
+// processor can, Go compiles x*y + z to one instruction that rounds once,
+// and WASM rounds twice, so a product that is added to or subtracted from
+// is written float64(x*y), which rounds it first everywhere.
 package engine
 
 import (
@@ -144,10 +149,11 @@ func round2(x float64) float64 { return math.Round(x*100) / 100 }
 // ceilCents snaps up to the next cent, the value space the optimizer searches
 // for amounts (spec chapter 04 §7). A value already within floating-point
 // noise of a cent is taken as that cent, so snapping twice cannot walk a
-// value upward one cent at a time.
+// value upward one cent at a time. The noise grows with the amount: at
+// $10,000,000 one step of a float64 is about a ten-millionth of a cent.
 func ceilCents(x float64) float64 {
-	c := x * 100
-	if r := math.Round(c); math.Abs(c-r) < 1e-9 {
+	c := float64(x * 100)
+	if r := math.Round(c); math.Abs(c-r) < 1e-5 {
 		return r / 100
 	}
 	return math.Ceil(c) / 100
@@ -204,6 +210,17 @@ func forecast(cfg *config.Config, opts Options) *Result {
 // simulateScenario simulates one scenario, with a shock laid over it when ov
 // is not nil (spec chapter 04 §13).
 func simulateScenario(cfg *config.Config, sc *config.Scenario, emMonths float64, ov *overlay) *ScenarioResult {
+	return simulatePath(cfg, sc, emMonths, ov, false)
+}
+
+// simulateQuietly is simulateScenario for a question that reads only the
+// path's numbers: it has no emergency fund and no notes. A question can try
+// hundreds of paths, and writing out their notes takes most of the time.
+func simulateQuietly(cfg *config.Config, sc *config.Scenario, ov *overlay) *ScenarioResult {
+	return simulatePath(cfg, sc, 0, ov, true)
+}
+
+func simulatePath(cfg *config.Config, sc *config.Scenario, emMonths float64, ov *overlay, quiet bool) *ScenarioResult {
 	start, end := cfg.Simulation.ResolvedStart, cfg.Simulation.ResolvedEnd
 	// Every month from start through end is simulated and recorded (spec
 	// chapter 04 §1); validation refuses an end before the start.
@@ -214,7 +231,9 @@ func simulateScenario(cfg *config.Config, sc *config.Scenario, emMonths float64,
 		Total:  make([]float64, n),
 		Assets: make([]float64, n),
 		Equity: make([]float64, n),
-		Notes:  make([][]string, n),
+	}
+	if !quiet {
+		sr.Notes = make([][]string, n)
 	}
 
 	// The scenario's two resolved lists (spec chapter 04 §1): its own entries
@@ -260,6 +279,7 @@ func simulateScenario(cfg *config.Config, sc *config.Scenario, emMonths float64,
 	for _, iv := range invs {
 		iv.shock = ov.investment(iv.inv)
 		iv.prices = prices
+		iv.quiet = quiet
 	}
 
 	sr.Owed = make(map[string][]float64, len(loans))
@@ -289,7 +309,7 @@ func simulateScenario(cfg *config.Config, sc *config.Scenario, emMonths float64,
 
 		// 1. Cash interest (§1.1) on the prior month's balance, then events.
 		// Only a positive balance earns; debt is not charged the savings rate.
-		cashInterest := math.Max(0, cash) * cashRate
+		cashInterest := float64(math.Max(0, cash) * cashRate)
 		eventDelta := 0.0
 		negEvents := 0.0
 		for _, ev := range events {
@@ -382,7 +402,9 @@ func simulateScenario(cfg *config.Config, sc *config.Scenario, emMonths float64,
 		}
 		sr.Liquid[idx] = cash
 		sr.Total[idx] = cash + invTotal
-		sr.Notes[idx] = slices.Concat(saleNotes, payoffNotes, invNotes)
+		if !quiet {
+			sr.Notes[idx] = slices.Concat(saleNotes, payoffNotes, invNotes)
+		}
 
 		// 7. Emergency-fund stats over the first 12 simulated months.
 		if idx < 12 {

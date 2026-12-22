@@ -359,7 +359,7 @@ export const HELP = {
   /* optimizer */
   optimizeBlock: tiered(
     'Available on scenario events only.',
-    'When adjusting a negative amount, the optimizer finds the largest affordable expense within your bounds while the scenario stays within what the value is held to: the emergency-fund floor, or a guardrail you choose. For other targets, it finds the smallest change from what you configured that keeps to it.',
+    'When adjusting a negative amount, the optimizer finds the largest affordable expense within your bounds while the scenario stays within what the value is held to: the emergency-fund floor, or a guardrail you choose. For other targets, it finds the smallest change from what you configured that keeps to it. It tries evenly spaced values as well as your bounds, so only a very narrow range that works can be missed.',
   ),
   optimizeField: tiered(
     'Which field to adjust: amount, frequency, start month or end month.',
@@ -373,7 +373,10 @@ export const HELP = {
     'Optional. How close the search must get before stopping.',
     'Defaults to 0.01 for amount and 1 (month or count) otherwise. Amounts are searched in whole cents, so asking for less than a cent changes nothing.',
   ),
-  optimizeMaxIterations: 'Optional, default 50. Caps how many candidate values the search evaluates.',
+  optimizeMaxIterations: tiered(
+    'Optional, default 50. Caps how many values the search tries while narrowing in on its answer.',
+    'The search also tries your bounds and up to 63 evenly spaced values on the way to each. Those are not counted.',
+  ),
   optimizeGuardrail: tiered(
     'What the value is held to.',
     'The emergency fund keeps cash at or above this scenario’s emergency-fund target once it is reached. A guardrail must hold in every month it checks, on this scenario.',

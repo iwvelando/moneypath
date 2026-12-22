@@ -192,8 +192,7 @@ func shockScenario(cfg *config.Config, sc *config.Scenario) []*ShockResult {
 	for i, sh := range cfg.Shocks {
 		start := cfg.Simulation.ResolvedStart
 		ov, unreached := newOverlay(sh, sc.Resolved, sc.ResolvedShared, start, cfg.Simulation.InflationRate)
-		path := simulateScenario(cfg, sc, 0, ov)
-		path.Notes = nil
+		path := simulateQuietly(cfg, sc, ov)
 		path.Guardrails = evaluateGuardrails(cfg.Guardrails, start, path, ov.prices)
 		out[i] = &ShockResult{Name: sh.Name, Path: path, Unreached: unreached, prices: ov.prices}
 	}

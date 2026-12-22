@@ -22,6 +22,9 @@ type invSim struct {
 	// prices is a shock's inflation effect, which amounts that follow
 	// inflation follow; nil for none (§13).
 	prices *priceShock
+	// quiet leaves the monthly note unwritten, for a path whose notes nobody
+	// reads.
+	quiet bool
 }
 
 func newInvSim(inv *config.Investment, scope string, start config.Month) *invSim {
@@ -44,7 +47,7 @@ func (s *invSim) processMonth(m config.Month) invMonthResult {
 	if sh != nil && sh.returns != nil && sh.returns.ActiveAt(sh.start, m) {
 		r = *sh.returns.AnnualReturnRate / 100 / 12
 	}
-	g := s.value * r
+	g := float64(s.value * r)
 	tax := 0.0
 	if g > 0 && inv.TaxRate > 0 {
 		tax = g * inv.TaxRate / 100
@@ -110,7 +113,14 @@ func (s *invSim) processMonth(m config.Month) invMonthResult {
 	// 4. Withdrawal tax on the growth portion.
 	wTax := fromGrowth * inv.WithdrawalTaxRate / 100
 
-	// 5. Note (§6) and ledger effects.
+	// 5. Ledger effects and note (§6).
+	res := invMonthResult{netWithdrawal: w - wTax}
+	if inv.ContributionsFromCash {
+		res.cashContribution = c
+	}
+	if s.quiet {
+		return res
+	}
 	var parts []string
 	if c != 0 {
 		label := "contribution"
@@ -138,10 +148,6 @@ func (s *invSim) processMonth(m config.Month) invMonthResult {
 		parts = append(parts, fmt.Sprintf("withdrawal tax %.2f", wTax))
 	}
 
-	res := invMonthResult{netWithdrawal: w - wTax}
-	if inv.ContributionsFromCash {
-		res.cashContribution = c
-	}
 	if len(parts) > 0 {
 		res.note = fmt.Sprintf("%s %s: %s", s.scope, inv.Name, strings.Join(parts, ", "))
 	}
@@ -168,7 +174,7 @@ func withdrawalSplitSuffix(fromBasis, fromGrowth float64) string {
 // (spec chapter 04 §3.5).
 func (s *invSim) netLiquidationValue() float64 {
 	t := s.inv.WithdrawalTaxRate / 100
-	return s.value - t*math.Min(s.value, s.growthBalance)
+	return s.value - float64(t*math.Min(s.value, s.growthBalance))
 }
 
 // withdrawNet performs a loan-payoff-funding withdrawal netting up to n
@@ -181,7 +187,7 @@ func (s *invSim) withdrawNet(n float64) (float64, string) {
 	if n <= gAvail*(1-t) {
 		gross = n / (1 - t)
 	} else {
-		gross = n + t*gAvail
+		gross = n + float64(t*gAvail)
 	}
 	gross = math.Min(gross, s.value)
 	if gross <= 0 {

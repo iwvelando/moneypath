@@ -74,8 +74,10 @@ away on its own. DEVELOPMENT.md, "Errors, warnings and messages", has the detail
 - All finance math lives in Go, compiled to WASM for the site. The frontend
   (`web/`) only edits configs and renders results.
 - CSV rendering is Go code. The fixtures are checked against a native build and
-  the site ships the WASM build, so the two must stay byte-identical
-  (`TestNativeWASMParity` enforces this).
+  the site ships the WASM build, so their results must stay byte-identical, unrounded
+  numbers included (`TestNativeWASMParity` enforces this). Write a product that is then
+  added to or subtracted from as `float64(x*y) + z`; `TestNoFusedArithmetic` names the
+  line that does not.
 - There is no command-line tool and no conversion of finance-forecast plans.
   The web app is the only product surface.
 

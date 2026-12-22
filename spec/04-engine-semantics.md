@@ -486,12 +486,12 @@ Setup:
   `endDate` — month index (`year·12 + month − 1`). Every candidate is snapped to its
   field's space and then clamped to `[min, max]`. `frequency` and the date fields snap by
   rounding to the nearest integer; `amount` snaps **upward** to the next cent,
-  `ceilCents(x) = math.Ceil(x*100)/100` with a value already within `1e-9` of a cent
-  taken as that cent (so the snap is idempotent). Amount snaps up rather than to nearest
-  because, in a plan without threshold payoffs funded from investments, cash rises with
-  an event's amount, so rounding up moves a candidate toward more cash. A bound that is not
-  itself a whole cent is used as written, and a `tolerance` below one cent buys no extra
-  precision.
+  `ceilCents(x) = math.Ceil(x*100)/100` with a value already within `1e-5` of a cent
+  taken as that cent (so the snap is idempotent, for amounts in the millions too).
+  Amount snaps up rather than to nearest because, in a plan without threshold payoffs
+  funded from investments, cash rises with an event's amount, so rounding up moves a
+  candidate toward more cash. A bound that is not itself a whole cent is used as
+  written, and a `tolerance` below one cent buys no extra precision.
 
 Feasibility of a candidate value `v`: write `v` into the event's field and run the full
 forecast. Then read the target scenario's path:
@@ -514,15 +514,24 @@ These comparisons are made in whole cents (`round2` on both sides, per the pream
 cent either side of zero.
 
 **What the search guarantees.** Every value the search chooses is one it evaluated,
-snapped and clamped: the anchor, a bound, or a bisection midpoint. The chosen value is
-therefore always feasible when the target is reported converged, and the figures
-reported with it describe its own forecast, which is the final forecast's. That holds
-for every floor. Bisection finds the feasible value closest to the anchor only when
-feasibility changes once between the anchor and the bound. That is not guaranteed. A
-threshold payoff funded from investments (§3.5) fires earlier as cash grows, and it can
-draw cash down to nothing, so a larger amount can make a plan fail a floor that a
-smaller one meets. Against any floor, the search can then choose a feasible value that
-is not the closest, or find neither bound feasible when a value between them is.
+snapped and clamped: the anchor, a bound, a bisection midpoint or a value of the scan.
+The chosen value is therefore always feasible when the target is reported converged, and
+the figures reported with it describe its own forecast, which is the final forecast's.
+That holds for every floor.
+
+Feasibility can change more than once between the anchor and a bound. A threshold payoff
+funded from investments (§3.5) fires earlier as cash grows, and it can draw cash down to
+nothing, so a larger amount can make a plan fail a floor that a smaller one meets.
+Bisection alone would then choose a feasible value that is not the closest, or find
+neither bound feasible when a value between them is. So the search also **scans** evenly
+spaced values between the anchor and each bound, and no value the scan evaluated that is
+closer to the anchor than the chosen one, on its side, is feasible. It follows that:
+
+- When at most 64 steps of the field's space (whole cents, months or counts) separate
+  the anchor from a bound, every value that could be closer is tried, and the chosen
+  value is the closest feasible one on that side.
+- Over a longer way, a stretch of feasible values narrower than one step of the scan can
+  still be missed. One wider than a step by a whole cent, month or count cannot be.
 
 A target is one of a scenario's own events. It cannot sit in `common` or in an option
 (chapter 03): both are shared between scenarios, and a chosen value is found against one
@@ -536,7 +545,19 @@ them):
    to the original value (snapped, clamped). Evaluate the anchor and both bounds.
 2. Anchor feasible → choose it. `converged = true`, `iterations = 0`. In particular,
    an affordable lower bound is chosen for an expense instead of keeping the original.
-3. Neither bound feasible (and anchor isn't) → keep the original value,
+3. Otherwise search from the anchor toward each bound, the lower first:
+   - **Bisect**, when the bound is feasible, on the interval between the anchor and the
+     bound: maintain (infeasibleSide, feasibleSide), evaluate the midpoint
+     (snapped/clamped), narrow toward the boundary, stop when the interval ≤ `tolerance`
+     or `maxIterations` midpoints have been evaluated for the target. The feasible side is
+     this direction's candidate.
+   - **Scan** the way from the anchor to that candidate, or to the bound when it is not
+     feasible. Divide it into 64 equal steps, or into steps of the field's space (one
+     cent, one month, one count) when those are longer, and evaluate the values between
+     its ends (snapped/clamped) from the anchor outward. At the first feasible one stop,
+     and bisect as above between it and the value before it, the anchor for the first.
+     The feasible side replaces the direction's candidate.
+4. No candidate in either direction → keep the original value,
    `converged = false`, and report the better of the two bounds, the lower bound when
    neither is better. Bounds are formatted per field in the note: currency for amount,
    integer for frequency, `YYYY-MM` for dates.
@@ -547,13 +568,11 @@ them):
      bound with a cleared month is better than one without, and of two with one, the
      greater `marginMonths` is better. Report that bound's figures and guardrail result,
      with the note `unable to hold guardrail “<name>” within bounds <min> to <max>`.
-4. Otherwise, for each feasible bound, bisect on the interval between the anchor
-   and that bound: maintain (infeasibleSide, feasibleSide), evaluate the midpoint
-   (snapped/clamped), narrow toward the boundary, stop when the interval ≤ `tolerance`
-   or `maxIterations` evaluations have been spent; the candidate is the closest feasible
-   value found. Choose the candidate (across the one or two feasible directions)
-   minimizing |candidate − anchor|, ties to the smaller value. `converged = true`;
-   `iterations` = total midpoint evaluations.
+5. Choose the candidate (across the one or two directions) minimizing
+   |candidate − anchor|, ties to the smaller value. `converged = true`;
+   `iterations` = total midpoint evaluations. `maxIterations` caps those midpoints only:
+   the scan's values are not counted, and one it found is a candidate even when no
+   midpoint is left to narrow it with.
 
 Applying results: chosen values are written into the config (the exported/echoed YAML
 reflects them), the final forecast runs on the adjusted config, and each target yields a
@@ -820,7 +839,8 @@ whose rate is absent or 0 has no today's-dollars reading.
   and slightly less in the months after it: about 2.7 % less in the eleventh, at 3 %.
 - `ρ` is computed as `√(√(∛(1 + i/100)))`: the cube root, then two square roots. The
   powers are computed by multiplying `k` and `j` times, and `D(m)` is their product.
-  No fractional power is taken, so every build computes the same bits.
+  No fractional power is taken, and the cube root's last step rounds its product before
+  adding it, so every build computes the same bits (chapter 02, Determinism).
 - A figure `x` of month `m` reads `x / D(m)` in today's dollars, unrounded like every
   reported number.
 

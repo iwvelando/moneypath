@@ -1,0 +1,40 @@
+version: 2
+simulation:
+  startDate: 2025-01
+  endDate: 2025-03
+  startingCash: 10000.00
+guardrails:
+  - name: Cushion
+    kind: cashFloor
+    amount: 5000.00
+scenarios:
+  - name: works as configured
+    events:
+      - name: Sale of the old house
+        amount: 300000.21
+        startDate: 2025-02
+        endDate: 2025-02
+        optimize:
+          field: amount
+          min: 299999.21
+          max: 300000.71
+          guardrail: Cushion
+      - name: New house
+        amount: -305000.21
+        startDate: 2025-02
+        endDate: 2025-02
+  - name: fifty cents short
+    events:
+      - name: Sale of the old house
+        amount: 299999.71
+        startDate: 2025-02
+        endDate: 2025-02
+        optimize:
+          field: amount
+          min: 299999.21
+          max: 300000.71
+          guardrail: Cushion
+      - name: New house
+        amount: -305000.21
+        startDate: 2025-02
+        endDate: 2025-02

@@ -181,7 +181,7 @@ func FindBreakingPoint(cfg *config.Config, sc *config.Scenario, baseline *Scenar
 	defer func() { *t.field = t.Value }()
 	for _, candidate := range candidates {
 		*t.field = candidate.value
-		path := simulateScenario(cfg, sc, 0, nil)
+		path := simulateQuietly(cfg, sc, nil)
 		result := EvaluateGuardrail(g, start, path)
 		if result.Result == GuardrailBreaks {
 			return BreakingPoint{

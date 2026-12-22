@@ -56,7 +56,7 @@ func runOptimized(cfg *config.Config, opts Options) (*Result, error) {
 				return nil, fmt.Errorf("optimization failed: scenario %q has no positive emergency-fund floor", sc.Name)
 			}
 		}
-		summary, err := optimizeTarget(cfg, opts, tr.scIdx, tr.evIdx)
+		summary, err := optimizeTarget(cfg, tr.scIdx, tr.evIdx)
 		if err != nil {
 			return nil, err
 		}
@@ -89,7 +89,7 @@ type evalResult struct {
 }
 
 // better reports whether e is the better of two infeasible bounds (spec
-// chapter 04 §7 step 3): the greater headroom or margin, and for a debtFree
+// chapter 04 §7 step 4): the greater headroom or margin, and for a debtFree
 // a cleared month over none, then more months to spare.
 func (e evalResult) better(than evalResult) bool {
 	if g, h := e.guardrail, than.guardrail; g != nil && h != nil && g.Kind == config.GuardrailDebtFree {
@@ -101,7 +101,7 @@ func (e evalResult) better(than evalResult) bool {
 	return e.headroom > than.headroom
 }
 
-func optimizeTarget(cfg *config.Config, opts Options, scIdx, evIdx int) (*Optimization, error) {
+func optimizeTarget(cfg *config.Config, scIdx, evIdx int) (*Optimization, error) {
 	sc := cfg.Scenarios[scIdx]
 	ev := sc.Events[evIdx]
 	o := ev.Optimize
@@ -127,17 +127,11 @@ func optimizeTarget(cfg *config.Config, opts Options, scIdx, evIdx int) (*Optimi
 			return evalResult{}, err
 		}
 		setEventField(cp.Scenarios[scIdx].Events[evIdx], field, v)
-		res := forecast(cp, opts)
-		for _, sr := range res.Scenarios {
-			if sr.Name != sc.Name {
-				continue
-			}
-			if g := o.ResolvedGuardrail; g != nil {
-				return guardrailFeasibility(g, res.Start, sr), nil
-			}
-			return feasibility(sr.Liquid, sr.EmergencyFund.TargetAmount), nil
+		path := simulatePath(cp, cp.Scenarios[scIdx], cp.ResolvedEmergencyFundMonths, nil, true)
+		if g := o.ResolvedGuardrail; g != nil {
+			return guardrailFeasibility(g, cp.Simulation.ResolvedStart, path), nil
 		}
-		return evalResult{}, fmt.Errorf("scenario %q missing from optimizer evaluation", sc.Name)
+		return feasibility(path.Liquid, path.EmergencyFund.TargetAmount), nil
 	}
 
 	sum := &Optimization{
@@ -181,7 +175,24 @@ func optimizeTarget(cfg *config.Config, opts Options, scIdx, evIdx int) (*Optimi
 		return nil, err
 	}
 
-	if !loEval.feasible && !hiEval.feasible {
+	// Search from the (infeasible) anchor toward each bound.
+	unit := 1.0
+	if field == "amount" {
+		unit = 0.01
+	}
+	look := search{snap: snapClamp, unit: unit, tol: o.ResolvedTol, budget: o.ResolvedMaxIter, evaluate: evaluate}
+	var candidates []candidate
+	for _, end := range []candidate{{lo, loEval}, {hi, hiEval}} {
+		found, ok, err := look.toward(anchor, end)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			candidates = append(candidates, found)
+		}
+	}
+
+	if len(candidates) == 0 {
 		// Keep the original value; report the better bound, the lower one
 		// when neither is better.
 		best := loEval
@@ -201,38 +212,6 @@ func optimizeTarget(cfg *config.Config, opts Options, scIdx, evIdx int) (*Optimi
 		return sum, nil
 	}
 
-	// Bisect between the (infeasible) anchor and each feasible bound.
-	type candidate struct {
-		value float64
-		eval  evalResult
-	}
-	var candidates []candidate
-	iterations := 0
-	budget := o.ResolvedMaxIter
-	for _, dir := range []candidate{{lo, loEval}, {hi, hiEval}} {
-		if !dir.eval.feasible {
-			continue
-		}
-		inf, feas, feasEval := anchor, dir.value, dir.eval
-		for math.Abs(feas-inf) > o.ResolvedTol && iterations < budget {
-			mid := snapClamp((inf + feas) / 2)
-			if mid == inf || mid == feas {
-				break
-			}
-			iterations++
-			e, err := evaluate(mid)
-			if err != nil {
-				return nil, err
-			}
-			if e.feasible {
-				feas, feasEval = mid, e
-			} else {
-				inf = mid
-			}
-		}
-		candidates = append(candidates, candidate{feas, feasEval})
-	}
-
 	best := candidates[0]
 	for _, c := range candidates[1:] {
 		dBest := math.Abs(best.value - anchor)
@@ -244,9 +223,90 @@ func optimizeTarget(cfg *config.Config, opts Options, scIdx, evIdx int) (*Optimi
 	sum.Value = best.value
 	sum.ValueDisplay = displayValue(field, best.value)
 	report(best.eval)
-	sum.Iterations = iterations
+	sum.Iterations = look.iterations
 	sum.Converged = true
 	return sum, nil
+}
+
+// scanSteps is how many equal steps the scan divides the way to a bound into
+// (spec chapter 04 §7).
+const scanSteps = 64
+
+// candidate is a value the search evaluated, with its outcome.
+type candidate struct {
+	value float64
+	eval  evalResult
+}
+
+// search looks for the feasible value nearest an infeasible anchor (spec
+// chapter 04 §7).
+type search struct {
+	// snap puts a value in its field's space and inside the bounds, and unit
+	// is the space's step.
+	snap      func(float64) float64
+	unit, tol float64
+	// budget caps iterations, the midpoints evaluated so far in either
+	// direction. The scan's values are not counted.
+	budget, iterations int
+	evaluate           func(float64) (evalResult, error)
+}
+
+// toward searches from anchor to the bound end. Bisecting from a feasible
+// bound finds the nearest feasible value when feasibility changes once on
+// the way. It can change more often, so the scan then tries evenly spaced
+// values from the anchor out, and narrows to the edge of the first feasible
+// stretch it meets. ok is false when nothing tried is feasible.
+func (s *search) toward(anchor float64, end candidate) (found candidate, ok bool, err error) {
+	found, ok = end, end.eval.feasible
+	if ok {
+		if found, err = s.narrow(anchor, end); err != nil {
+			return candidate{}, false, err
+		}
+	}
+	span := math.Abs(found.value - anchor)
+	step := math.Copysign(math.Max(s.unit, span/scanSteps), found.value-anchor)
+	last := anchor
+	for i := 1; i < scanSteps; i++ {
+		v := s.snap(anchor + float64(step*float64(i)))
+		if math.Abs(v-anchor) >= span {
+			break
+		}
+		if v == last {
+			continue
+		}
+		e, err := s.evaluate(v)
+		if err != nil {
+			return candidate{}, false, err
+		}
+		if e.feasible {
+			found, err = s.narrow(last, candidate{v, e})
+			return found, err == nil, err
+		}
+		last = v
+	}
+	return found, ok, nil
+}
+
+// narrow bisects between an infeasible and a feasible value, and returns the
+// feasible side once they are within the tolerance or the budget is spent.
+func (s *search) narrow(infeasible float64, feasible candidate) (candidate, error) {
+	for math.Abs(feasible.value-infeasible) > s.tol && s.iterations < s.budget {
+		mid := s.snap((infeasible + feasible.value) / 2)
+		if mid == infeasible || mid == feasible.value {
+			break
+		}
+		s.iterations++
+		e, err := s.evaluate(mid)
+		if err != nil {
+			return candidate{}, err
+		}
+		if e.feasible {
+			feasible = candidate{mid, e}
+		} else {
+			infeasible = mid
+		}
+	}
+	return feasible, nil
 }
 
 // feasibility: find the first month where liquid >= floor; feasible iff it

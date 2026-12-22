@@ -158,7 +158,7 @@ scenarios:
 	}
 }
 
-// Spec chapter 04 §7 step 3: neither bound feasible keeps the original,
+// Spec chapter 04 §7 step 4: nothing feasible keeps the original,
 // converged = false, with the exact note format.
 func TestOptimizerInfeasible(t *testing.T) {
 	cfg := loadConfig(t, `

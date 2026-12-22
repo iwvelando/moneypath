@@ -49,7 +49,7 @@ func FindWorstTiming(cfg *config.Config, sc *config.Scenario, sh *config.Shock, 
 		if len(unreached) == len(sh.Effects) {
 			return nil, fmt.Errorf("“%s” names nothing that “%s” has, so its timing changes nothing there.", sh.Name, sc.Name)
 		}
-		result := evaluateGuardrail(g, start, simulateScenario(cfg, sc, 0, ov), ov.prices)
+		result := evaluateGuardrail(g, start, simulateQuietly(cfg, sc, ov), ov.prices)
 		if result.Result == GuardrailDoesNotApply {
 			return nil, fmt.Errorf("Guardrail “%s” does not apply to “%s”.", g.Name, sc.Name)
 		}

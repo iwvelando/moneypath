@@ -174,7 +174,7 @@ func findShockSize(cfg *config.Config, sc *config.Scenario, g *config.Guardrail,
 	shocked := func(v float64) GuardrailResult {
 		t.set(v)
 		ov, _ := newOverlay(t.shock, sc.Resolved, sc.ResolvedShared, start, cfg.Simulation.InflationRate)
-		path := simulateScenario(cfg, sc, 0, ov)
+		path := simulateQuietly(cfg, sc, ov)
 		return evaluateGuardrail(g, start, path, ov.prices)
 	}
 	answer := BreakingPoint{Configured: t.Value, Start: t.Start, ShockSize: true, NoDistance: !t.MeasuresDistance}

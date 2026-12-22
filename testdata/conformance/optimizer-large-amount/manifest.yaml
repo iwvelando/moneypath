@@ -1,0 +1,43 @@
+description: >-
+  Optimizer targets of about $300,000, where a whole cent times 100 is not always
+  a whole number in floating point. The new house leaves cash at exactly the
+  $5,000.00 cushion when the old one brings $300,000.21, and a cent less breaks
+  it. A sale configured at that amount already works and keeps it to the cent. One
+  configured fifty cents short is raised to it, not to the cent after. The
+  tolerance is below a cent, so a value one cent off fails.
+normative: true
+optimize: true
+tolerance: 0.001
+expectedMetrics:
+  - scenario: works as configured
+    optimizations:
+      - targetName: Sale of the old house
+        field: amount
+        original: 300000.21
+        value: 300000.21
+        originalDisplay: "$300,000.21"
+        valueDisplay: "$300,000.21"
+        floor: 5000.00
+        minimumCash: 5000.00
+        headroom: 0.00
+        guardrail: {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2025-02", margin: 0.00}
+        iterations: 0
+        converged: true
+    guardrails:
+      - {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2025-02", margin: 0.00}
+  - scenario: fifty cents short
+    optimizations:
+      - targetName: Sale of the old house
+        field: amount
+        original: 299999.71
+        value: 300000.21
+        originalDisplay: "$299,999.71"
+        valueDisplay: "$300,000.21"
+        floor: 5000.00
+        minimumCash: 5000.00
+        headroom: 0.00
+        guardrail: {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2025-02", margin: 0.00}
+        iterations: 6
+        converged: true
+    guardrails:
+      - {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2025-02", margin: 0.00}

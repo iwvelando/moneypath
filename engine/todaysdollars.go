@@ -26,9 +26,25 @@ func NewDeflator(start config.Month, inflationRate float64) *Deflator {
 		return nil
 	}
 	year := 1 + inflationRate/100
-	// The twelfth root without a fractional power, which builds compute
-	// differently in the last bit.
-	return &Deflator{start: start, year: year, month: math.Sqrt(math.Sqrt(math.Cbrt(year)))}
+	return &Deflator{start: start, year: year, month: twelfthRoot(year)}
+}
+
+// twelfthRoot is the twelfth root of a year's prices over the last's, the
+// cube root and then two square roots (spec chapter 04 §12). It takes no
+// fractional power, which builds compute differently in the last bit.
+func twelfthRoot(year float64) float64 {
+	return math.Sqrt(math.Sqrt(cubeRoot(year)))
+}
+
+// cubeRoot is math.Cbrt with its last step taken here. The library's step is
+// a product and a sum that some processors fuse, so about one result in ten
+// million differs between builds. It starts from the library's root in
+// single precision, where such a difference is rounded away and t*t is exact.
+func cubeRoot(x float64) float64 {
+	t := float64(float32(math.Cbrt(x)))
+	r := x / (t * t)
+	r = (r - t) / (t + t + r)
+	return t + float64(t*r)
 }
 
 // Deflator is the result's deflator, nil when the plan has no inflation rate.

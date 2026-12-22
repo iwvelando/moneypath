@@ -39,6 +39,11 @@ request for the wasm from the build on disk. `make test-web` rebuilds the engine
 `npm test` and `npm run dev` in `web/` build it only when it is missing
 (`web/scripts/ensure-wasm.mjs`), so run `make wasm` after editing Go.
 
+`web/package.json` overrides one transitive dependency: `node-html-parser`, which the
+Preact preset brings in, gets `css-select` 7, because the version it asks for needs a
+`css-what` with a known vulnerability. Drop the override once `npm ls css-what` shows
+8.1.0 or later without it.
+
 Engine work needs no frontend toolchain: `go test ./...` runs the units and the
 conformance fixtures natively.
 

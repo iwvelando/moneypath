@@ -94,7 +94,7 @@ func buildLoanSchedule(l *config.Loan, start, simEnd, sale config.Month, prices 
 			return ls
 		}
 
-		interest := remaining * r
+		interest := float64(remaining * r)
 		extra := ls.extraPrincipalAt(cur, remaining)
 		principalPaid := math.Min(M-interest+extra, remaining)
 		mi := 0.0
@@ -128,7 +128,7 @@ func buildLoanSchedule(l *config.Loan, start, simEnd, sale config.Month, prices 
 // payoffAmount is what retiring a loan costs in a month: the balance left
 // after the previous month plus the interest it accrued since, the same
 // interest a regular payment that month would carry (§3.5).
-func payoffAmount(remaining, r float64) float64 { return remaining * (1 + r) }
+func payoffAmount(remaining, r float64) float64 { return float64(remaining * (1 + r)) }
 
 func (ls *loanSim) record(m config.Month, pay, escrow, remaining float64) {
 	ls.payments[m] = pay
@@ -164,11 +164,11 @@ func (ls *loanSim) endLoan(m config.Month, kept bool, simEnd config.Month) {
 			break
 		}
 		if d.IsDecember() {
-			ls.payments[d] += 12 * ls.escrowAt(d)
+			ls.payments[d] += float64(12 * ls.escrowAt(d))
 		}
 	}
 	if ls.sale > m {
-		ls.payments[ls.sale] += float64(ls.sale.MonthNumber()) * ls.escrowAt(ls.sale)
+		ls.payments[ls.sale] += float64(float64(ls.sale.MonthNumber()) * ls.escrowAt(ls.sale))
 	}
 }
 

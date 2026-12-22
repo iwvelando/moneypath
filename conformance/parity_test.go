@@ -6,43 +6,40 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	"gopkg.in/yaml.v3"
 
 	"github.com/iwvelando/moneypath/config"
-	"github.com/iwvelando/moneypath/engine"
-	"github.com/iwvelando/moneypath/render"
+	"github.com/iwvelando/moneypath/internal/app"
 )
 
+// parityQuestions is what a parity case asks beside its forecast: every
+// question its manifest pins, in the shape the bridge takes (chapter 02).
+type parityQuestions struct {
+	Optimize       bool                `yaml:"optimize"`
+	Earliest       []earliestCase      `yaml:"earliest"`
+	BreakingPoints []breakingPointCase `yaml:"breakingPoints"`
+	WorstTimings   []worstTimingCase   `yaml:"worstTimings"`
+}
+
 // TestNativeWASMParity is the parity check of spec chapter 08: for every
-// conformance config, the CSV from the native engine, which the fixtures are
-// checked against, and from the WASM build, which the site ships, must be
-// byte-identical. The WASM module runs under Node via the Go glue script.
+// conformance config, the results from the native engine, which the fixtures
+// are checked against, and from the WASM build, which the site ships, must
+// be byte-identical, unrounded numbers included, and so must the answer to
+// each question the manifest asks.
 func TestNativeWASMParity(t *testing.T) {
-	if testing.Short() {
-		t.Skip("short mode")
+	wasm := wasmRunner(t)
+	if wasm == nil {
+		t.Skip("short mode, or node not available; parity check skipped")
 	}
-	node, err := exec.LookPath("node")
+	now, err := config.ParseMonth(arbitraryNow)
 	if err != nil {
-		t.Skip("node not available; parity check skipped")
+		t.Fatal(err)
 	}
-
-	goroot := strings.TrimSpace(runCmd(t, "go", "env", "GOROOT"))
-	wasmExec := filepath.Join(goroot, "lib", "wasm", "wasm_exec.js")
-	if _, err := os.Stat(wasmExec); err != nil {
-		t.Fatalf("wasm_exec.js not found at %s", wasmExec)
-	}
-
-	wasmPath := filepath.Join(t.TempDir(), "moneypath.wasm")
-	build := exec.Command("go", "build", "-o", wasmPath, "github.com/iwvelando/moneypath/cmd/moneypath-wasm")
-	build.Env = append(os.Environ(), "GOOS=js", "GOARCH=wasm")
-	if out, err := build.CombinedOutput(); err != nil {
-		t.Fatalf("building wasm: %v\n%s", err, out)
-	}
-
-	harness := filepath.Join("..", "scripts", "parity_harness.cjs")
 	root := filepath.Join("..", "testdata", "conformance")
 	entries, err := os.ReadDir(root)
 	if err != nil {
@@ -53,83 +50,107 @@ func TestNativeWASMParity(t *testing.T) {
 			continue
 		}
 		t.Run(e.Name(), func(t *testing.T) {
+			t.Parallel()
 			dir := filepath.Join(root, e.Name())
-			var mf struct {
-				Optimize     bool              `yaml:"optimize"`
-				WorstTimings []worstTimingCase `yaml:"worstTimings"`
-			}
 			mdata, err := os.ReadFile(filepath.Join(dir, "manifest.yaml"))
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := yaml.Unmarshal(mdata, &mf); err != nil {
+			var ask parityQuestions
+			if err := yaml.Unmarshal(mdata, &ask); err != nil {
 				t.Fatal(err)
 			}
-
-			// Native CSV.
-			cdata, err := os.ReadFile(filepath.Join(dir, "config.yaml"))
+			configPath := filepath.Join(dir, "config.yaml")
+			plan, err := os.ReadFile(configPath)
 			if err != nil {
 				t.Fatal(err)
 			}
-			cfg, _, err := config.Parse(cdata)
-			if err != nil {
-				t.Fatal(err)
-			}
-			now, _ := config.ParseMonth(arbitraryNow)
-			if _, err := config.Validate(cfg, now); err != nil {
-				t.Fatal(err)
-			}
-			res, err := engine.Run(cfg, engine.Options{Optimize: mf.Optimize})
-			if err != nil {
-				t.Fatal(err)
-			}
-			nativeCSV := render.CSV(res)
 
-			// WASM CSV via Node.
-			options := fmt.Sprintf(`{"optimize":%v,"now":%q}`, mf.Optimize, arbitraryNow)
-			out := runCmd(t, node, harness, wasmExec, wasmPath, filepath.Join(dir, "config.yaml"), options)
-			var payload struct {
-				CSV           string          `json:"csv"`
-				TodaysDollars json.RawMessage `json:"todaysDollars"`
-				Error         string          `json:"error"`
-			}
-			if err := json.Unmarshal([]byte(out), &payload); err != nil {
-				t.Fatalf("wasm output is not JSON: %v\n%s", err, out)
-			}
-			if payload.Error != "" {
-				t.Fatalf("wasm returned error: %s", payload.Error)
-			}
-			if payload.CSV != nativeCSV {
-				t.Errorf("CSV differs between native and WASM builds\n--- native ---\n%s\n--- wasm ---\n%s", nativeCSV, payload.CSV)
-			}
-			// The CSV above holds today's dollars for a plan with a rate. The
-			// results JSON is not held to the bit (chapter 02, Determinism),
-			// but the WASM build must report the reading too.
-			if cfg.Simulation.InflationRate != 0 && len(payload.TodaysDollars) == 0 {
-				t.Errorf("the plan has an inflation rate, but the WASM results have no today's dollars")
-			}
-
-			// The WASM build answers the case's worst-timing questions as the
-			// manifest does, so the bridge passes them through whole.
-			for i, tc := range mf.WorstTimings {
-				if tc.Error != "" {
-					continue
+			check := func(label string, in app.ForecastInput, question string) {
+				t.Helper()
+				in.ConfigYAML, in.Now, in.Optimize = plan, now, ask.Optimize
+				f, err := app.RunForecast(in)
+				if err != nil {
+					t.Fatalf("%s: %v", label, err)
 				}
-				ask, err := json.Marshal(tc.Ask)
+				// The version a build without one reports.
+				native, err := app.ResultsJSON(f, "dev")
 				if err != nil {
 					t.Fatal(err)
 				}
-				options := fmt.Sprintf(`{"optimize":%v,"now":%q,"worstTiming":%s}`, mf.Optimize, arbitraryNow, ask)
-				out := runCmd(t, node, harness, wasmExec, wasmPath, filepath.Join(dir, "config.yaml"), options)
-				var answered struct {
-					WorstTiming *worstTimingAnswer `json:"worstTiming"`
+				options := fmt.Sprintf(`{"optimize":%v,"now":%q%s}`, ask.Optimize, arbitraryNow, question)
+				if got := wasm(configPath, options, "forecast"); got != string(native) {
+					t.Errorf("%s: results differ between the native and WASM builds: %s", label, firstDifference(string(native), got))
 				}
-				if err := json.Unmarshal([]byte(out), &answered); err != nil || answered.WorstTiming == nil {
-					t.Fatalf("worstTiming/%d: no answer from the WASM build: %v\n%.300s", i, err, out)
+			}
+			question := func(name string, q any) string {
+				t.Helper()
+				data, err := json.Marshal(q)
+				if err != nil {
+					t.Fatal(err)
 				}
-				compareWorstTiming(t, fmt.Sprintf("worstTiming/%d, WASM", i), tc, tc.worstTimingReading, *answered.WorstTiming)
+				return fmt.Sprintf(`,%q:%s`, name, data)
+			}
+
+			check("forecast", app.ForecastInput{}, "")
+			for i, c := range ask.Earliest {
+				a := c.Ask
+				check(fmt.Sprintf("earliest/%d", i), app.ForecastInput{Earliest: &app.Earliest{
+					Scenario: a.Scenario, Entry: a.Entry, Field: a.Field, From: a.From, To: a.To, Guardrails: a.Guardrails,
+				}}, question("earliest", map[string]any{
+					"scenario": a.Scenario, "entry": a.Entry, "field": a.Field, "from": a.From, "to": a.To, "guardrails": a.Guardrails,
+				}))
+			}
+			for i, c := range ask.BreakingPoints {
+				if c.Error == "" {
+					check(fmt.Sprintf("breakingPoint/%d", i), app.ForecastInput{BreakingPoint: &c.Ask}, question("breakingPoint", c.Ask))
+				}
+			}
+			for i, c := range ask.WorstTimings {
+				if c.Error == "" {
+					check(fmt.Sprintf("worstTiming/%d", i), app.ForecastInput{WorstTiming: &c.Ask}, question("worstTiming", c.Ask))
+				}
 			}
 		})
+	}
+}
+
+// firstDifference shows two strings around the first byte they differ in.
+func firstDifference(a, b string) string {
+	i := 0
+	for i < min(len(a), len(b)) && a[i] == b[i] {
+		i++
+	}
+	around := func(s string) string { return s[max(0, min(i, len(s))-60):min(i+40, len(s))] }
+	return fmt.Sprintf("at byte %d\n native: %s\n   wasm: %s", i, around(a), around(b))
+}
+
+// fused matches the instructions that multiply and add with one rounding.
+var fused = regexp.MustCompile(`\(([^()]*\.go:\d+)\)\s+(FN?M(?:ADD|SUB)[SD])\b`)
+
+// TestNoFusedArithmetic holds the source to spec chapter 02, Determinism:
+// where a processor can, Go compiles x*y + z to one instruction that rounds
+// once, and WASM, which has none, rounds twice. An explicit conversion,
+// float64(x*y) + z, asks for both roundings everywhere. The build is for
+// arm64, which fuses, whatever machine runs the test.
+func TestNoFusedArithmetic(t *testing.T) {
+	build := exec.Command("go", "build", "-gcflags=github.com/iwvelando/moneypath/...=-S",
+		"../config", "../engine", "../internal/...", "../render")
+	build.Env = append(os.Environ(), "GOOS=linux", "GOARCH=arm64", "CGO_ENABLED=0")
+	out, err := build.CombinedOutput()
+	if err != nil {
+		t.Fatalf("building for arm64: %v\n%s", err, out)
+	}
+	if !strings.Contains(string(out), "FMULD") {
+		t.Fatal("the listing has no floating-point multiplication, so it shows nothing about fused ones")
+	}
+	var places []string
+	for _, m := range fused.FindAllStringSubmatch(string(out), -1) {
+		places = append(places, filepath.Join(filepath.Base(filepath.Dir(m[1])), filepath.Base(m[1])))
+	}
+	slices.Sort(places)
+	for _, p := range slices.Compact(places) {
+		t.Errorf("%s: a multiplication is fused with an addition; write float64(x*y) + z", p)
 	}
 }
 
