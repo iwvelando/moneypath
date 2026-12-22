@@ -7,7 +7,7 @@ name: Rerun unacquired jobs
 # a person. scripts/rerun-unacquired.mjs decides, and reruns only when
 # - every failed job ran no step and carries that annotation;
 # - the run is still the newest for its branch, and a run on main is still
-#   main's tip, so an older build never deploys over a newer one;
+#   main's tip, so an outdated build is not rerun to deploy over a newer one;
 # - it has been rerun fewer than five times (DEVELOPMENT.md, "Jobs no runner
 #   acquired").
 # A manual run reports the decision for any run without rerunning it.

@@ -81,14 +81,37 @@ test("a run on main is rerun only while its commit is main's tip", async () => {
   assert.match(decision.reason, /main has moved/);
 });
 
-test('the deploy of a Dependabot merge, started by dispatch, is rerun', async () => {
+test("the deploy of a Dependabot merge, started by dispatch, is rerun while its commit is main's tip", async () => {
   const responses = fixture(MAIN, 1);
   responses[runPath(MAIN)].event = 'workflow_dispatch';
   const list = pathWith(responses, '/workflows/');
   responses[list.replace('event=push', 'event=workflow_dispatch')] = responses[list];
   delete responses[list];
-  const decision = await judge(MAIN, 1, responses);
+  let decision = await judge(MAIN, 1, responses);
   assert.equal(decision.rerun, true, decision.reason);
+
+  // A later push is not in the list of dispatched runs, so only main's tip
+  // shows that this build is outdated.
+  responses[`repos/${repo}/branches/main`].commit.sha = 'd'.repeat(40);
+  decision = await judge(MAIN, 1, responses);
+  assert.equal(decision.rerun, false);
+  assert.match(decision.reason, /main has moved/);
+});
+
+test('a job that timed out beside the unacquired one is left alone', async () => {
+  const responses = fixture(PULL, 1);
+  jobNamed(responses, 'check').conclusion = 'timed_out';
+  const decision = await judge(PULL, 1, responses);
+  assert.equal(decision.rerun, false);
+  assert.match(decision.reason, /check ran 15 steps and finished timed_out/);
+});
+
+test('a failed run with no failed job is left alone', async () => {
+  const responses = fixture(MAIN, 1);
+  jobNamed(responses, 'webkit').conclusion = 'success';
+  const decision = await judge(MAIN, 1, responses);
+  assert.equal(decision.rerun, false);
+  assert.match(decision.reason, /No job failed/);
 });
 
 test('a run is rerun five times at most', async () => {

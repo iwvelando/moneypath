@@ -316,7 +316,7 @@ completes and reruns its failed jobs, for pull requests, `main` and Dependabot a
 
 - every failed or canceled job ran no step and carries GitHub's "not acquired" message;
 - the run is still the newest `Verify` run for its branch, and a run on `main` is still
-  main's latest commit, so an older build never deploys over a newer one;
+  main's latest commit, so an outdated build is not rerun to deploy over a newer one;
 - it has been rerun fewer than five times.
 
 An automatic rerun needs no note in the PR. A sixth attempt with no runner, about an
