@@ -486,12 +486,12 @@ Setup:
   `endDate` — month index (`year·12 + month − 1`). Every candidate is snapped to its
   field's space and then clamped to `[min, max]`. `frequency` and the date fields snap by
   rounding to the nearest integer; `amount` snaps **upward** to the next cent,
-  `ceilCents(x) = math.Ceil(x*100)/100` with a value already within `1e-9` of a cent
-  taken as that cent (so the snap is idempotent). Amount snaps up rather than to nearest
-  because, in a plan without threshold payoffs funded from investments, cash rises with
-  an event's amount, so rounding up moves a candidate toward more cash. A bound that is not
-  itself a whole cent is used as written, and a `tolerance` below one cent buys no extra
-  precision.
+  `ceilCents(x) = math.Ceil(x*100)/100` with a value already within `1e-5` of a cent
+  taken as that cent (so the snap is idempotent, for amounts in the millions too).
+  Amount snaps up rather than to nearest because, in a plan without threshold payoffs
+  funded from investments, cash rises with an event's amount, so rounding up moves a
+  candidate toward more cash. A bound that is not itself a whole cent is used as
+  written, and a `tolerance` below one cent buys no extra precision.
 
 Feasibility of a candidate value `v`: write `v` into the event's field and run the full
 forecast. Then read the target scenario's path:

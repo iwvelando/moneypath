@@ -370,4 +370,9 @@ func TestCubeRoot(t *testing.T) {
 	if got := cubeRoot(1); got != 1 {
 		t.Errorf("cubeRoot(1) = %v, want 1", got)
 	}
+	// Exact to the last bit where the library's root is not, so the twelfth
+	// root is seen to take this one.
+	if got, want := twelfthRoot(1+0.0033/100), 0x1.00002e22fb3eap+00; got != want {
+		t.Errorf("twelfthRoot(1.000033) = %x, want %x", got, want)
+	}
 }

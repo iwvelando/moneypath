@@ -149,10 +149,11 @@ func round2(x float64) float64 { return math.Round(x*100) / 100 }
 // ceilCents snaps up to the next cent, the value space the optimizer searches
 // for amounts (spec chapter 04 §7). A value already within floating-point
 // noise of a cent is taken as that cent, so snapping twice cannot walk a
-// value upward one cent at a time.
+// value upward one cent at a time. The noise grows with the amount: at
+// $10,000,000 one step of a float64 is about a ten-millionth of a cent.
 func ceilCents(x float64) float64 {
 	c := float64(x * 100)
-	if r := math.Round(c); math.Abs(c-r) < 1e-9 {
+	if r := math.Round(c); math.Abs(c-r) < 1e-5 {
 		return r / 100
 	}
 	return math.Ceil(c) / 100

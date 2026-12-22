@@ -75,6 +75,37 @@ func TestOptimizerScanTriesEveryValueOfAShortRange(t *testing.T) {
 	}
 }
 
+// Spec chapter 04 §7: a whole cent snaps to itself and the scan tries every
+// cent of a short range, for amounts large enough that floating-point noise
+// in x*100 is more than a billionth of a cent.
+func TestOptimizerScanTriesEveryCentOfALargeAmount(t *testing.T) {
+	for _, anchor := range []float64{100_000, 300_000, 1_000_000, 10_000_000} {
+		for start := range 100 {
+			first := math.Round(anchor*100) + float64(37*start)
+			for _, dir := range []float64{1, -1} {
+				tried := map[float64]bool{}
+				s := search{snap: ceilCents, unit: 0.01, tol: 0.01, budget: 50,
+					evaluate: func(v float64) (evalResult, error) {
+						tried[v] = true
+						return evalResult{}, nil
+					}}
+				if _, _, err := s.toward(first/100, candidate{value: (first + 64*dir) / 100}); err != nil {
+					t.Fatal(err)
+				}
+				for i := 1.0; i < 64; i++ {
+					cent := (first + dir*i) / 100
+					if got := ceilCents(cent); got != cent {
+						t.Fatalf("%.2f snaps to %.2f", cent, got)
+					}
+					if !tried[cent] {
+						t.Fatalf("from %.2f toward %.2f, %.2f was not tried", first/100, (first+64*dir)/100, cent)
+					}
+				}
+			}
+		}
+	}
+}
+
 // Spec chapter 04 §7: maxIterations caps the narrowing and not the scan, and
 // a value the scan found is chosen even when nothing is left to narrow with.
 func TestOptimizerScanKeepsItsValueWithoutIterationsLeft(t *testing.T) {
