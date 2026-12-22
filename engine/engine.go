@@ -209,6 +209,17 @@ func forecast(cfg *config.Config, opts Options) *Result {
 // simulateScenario simulates one scenario, with a shock laid over it when ov
 // is not nil (spec chapter 04 §13).
 func simulateScenario(cfg *config.Config, sc *config.Scenario, emMonths float64, ov *overlay) *ScenarioResult {
+	return simulatePath(cfg, sc, emMonths, ov, false)
+}
+
+// simulateQuietly is simulateScenario for a question that reads only the
+// path's numbers: it has no emergency fund and no notes. A question can try
+// hundreds of paths, and writing out their notes takes most of the time.
+func simulateQuietly(cfg *config.Config, sc *config.Scenario, ov *overlay) *ScenarioResult {
+	return simulatePath(cfg, sc, 0, ov, true)
+}
+
+func simulatePath(cfg *config.Config, sc *config.Scenario, emMonths float64, ov *overlay, quiet bool) *ScenarioResult {
 	start, end := cfg.Simulation.ResolvedStart, cfg.Simulation.ResolvedEnd
 	// Every month from start through end is simulated and recorded (spec
 	// chapter 04 §1); validation refuses an end before the start.
@@ -219,7 +230,9 @@ func simulateScenario(cfg *config.Config, sc *config.Scenario, emMonths float64,
 		Total:  make([]float64, n),
 		Assets: make([]float64, n),
 		Equity: make([]float64, n),
-		Notes:  make([][]string, n),
+	}
+	if !quiet {
+		sr.Notes = make([][]string, n)
 	}
 
 	// The scenario's two resolved lists (spec chapter 04 §1): its own entries
@@ -265,6 +278,7 @@ func simulateScenario(cfg *config.Config, sc *config.Scenario, emMonths float64,
 	for _, iv := range invs {
 		iv.shock = ov.investment(iv.inv)
 		iv.prices = prices
+		iv.quiet = quiet
 	}
 
 	sr.Owed = make(map[string][]float64, len(loans))
@@ -387,7 +401,9 @@ func simulateScenario(cfg *config.Config, sc *config.Scenario, emMonths float64,
 		}
 		sr.Liquid[idx] = cash
 		sr.Total[idx] = cash + invTotal
-		sr.Notes[idx] = slices.Concat(saleNotes, payoffNotes, invNotes)
+		if !quiet {
+			sr.Notes[idx] = slices.Concat(saleNotes, payoffNotes, invNotes)
+		}
 
 		// 7. Emergency-fund stats over the first 12 simulated months.
 		if idx < 12 {

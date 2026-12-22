@@ -50,6 +50,7 @@ func TestNativeWASMParity(t *testing.T) {
 			continue
 		}
 		t.Run(e.Name(), func(t *testing.T) {
+			t.Parallel()
 			dir := filepath.Join(root, e.Name())
 			mdata, err := os.ReadFile(filepath.Join(dir, "manifest.yaml"))
 			if err != nil {

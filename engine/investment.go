@@ -22,6 +22,9 @@ type invSim struct {
 	// prices is a shock's inflation effect, which amounts that follow
 	// inflation follow; nil for none (§13).
 	prices *priceShock
+	// quiet leaves the monthly note unwritten, for a path whose notes nobody
+	// reads.
+	quiet bool
 }
 
 func newInvSim(inv *config.Investment, scope string, start config.Month) *invSim {
@@ -110,7 +113,14 @@ func (s *invSim) processMonth(m config.Month) invMonthResult {
 	// 4. Withdrawal tax on the growth portion.
 	wTax := fromGrowth * inv.WithdrawalTaxRate / 100
 
-	// 5. Note (§6) and ledger effects.
+	// 5. Ledger effects and note (§6).
+	res := invMonthResult{netWithdrawal: w - wTax}
+	if inv.ContributionsFromCash {
+		res.cashContribution = c
+	}
+	if s.quiet {
+		return res
+	}
 	var parts []string
 	if c != 0 {
 		label := "contribution"
@@ -138,10 +148,6 @@ func (s *invSim) processMonth(m config.Month) invMonthResult {
 		parts = append(parts, fmt.Sprintf("withdrawal tax %.2f", wTax))
 	}
 
-	res := invMonthResult{netWithdrawal: w - wTax}
-	if inv.ContributionsFromCash {
-		res.cashContribution = c
-	}
 	if len(parts) > 0 {
 		res.note = fmt.Sprintf("%s %s: %s", s.scope, inv.Name, strings.Join(parts, ", "))
 	}
