@@ -1,0 +1,44 @@
+description: >-
+  An optimizer target whose bounds both fail, with a stretch of working values
+  between them. The house loan is paid off by threshold, drawing on the
+  brokerage, and the payoff takes cash to nothing, below the $3,000.00 cushion.
+  Under $2,885.92 of income, cash falls below the cushion without a payoff; over
+  $2,913.79, the payoff fires inside the plan. Only the incomes in between work.
+  Searched from $2,600.00 the smallest change is $2,885.92, one end of the
+  stretch, and from $3,600.00 it is $2,913.79, the other end.
+normative: true
+optimize: true
+tolerance: 0.01
+expectedMetrics:
+  - scenario: from below
+    optimizations:
+      - targetName: Income
+        field: amount
+        original: 2600.00
+        value: 2885.92
+        originalDisplay: "$2,600.00"
+        valueDisplay: "$2,885.92"
+        floor: 3000.00
+        minimumCash: 3000.04
+        headroom: 0.04
+        guardrail: {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2026-12", margin: 0.04}
+        iterations: 11
+        converged: true
+    guardrails:
+      - {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2026-12", margin: 0.04}
+  - scenario: from above
+    optimizations:
+      - targetName: Income
+        field: amount
+        original: 3600.00
+        value: 2913.79
+        originalDisplay: "$3,600.00"
+        valueDisplay: "$2,913.79"
+        floor: 3000.00
+        minimumCash: 3529.57
+        headroom: 529.57
+        guardrail: {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2026-12", margin: 529.57}
+        iterations: 11
+        converged: true
+    guardrails:
+      - {name: Cushion, kind: cashFloor, result: holds, tightestDate: "2026-12", margin: 529.57}

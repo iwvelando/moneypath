@@ -35,7 +35,7 @@ func payoffConfig(t *testing.T, recommendations, guardrails, income string) *con
 	).Replace(payoffPlan))
 }
 
-// Spec chapter 04 §7 step 3: with neither bound holding a cash floor, the
+// Spec chapter 04 §7 step 4: with nothing tried holding a cash floor, the
 // original value is kept, the bound with the greater margin is reported with
 // its guardrail result, and the note names the guardrail.
 func TestOptimizerGuardrailInfeasibleCashFloor(t *testing.T) {
@@ -79,7 +79,7 @@ scenarios:
 	}
 }
 
-// Spec chapter 04 §7 step 3, debtFree: a bound with a cleared month beats
+// Spec chapter 04 §7 step 4, debtFree: a bound with a cleared month beats
 // one without, and of two with one, more months to spare wins. A debtFree
 // has no dollar floor, so floor, minimum cash and headroom stay zero.
 func TestOptimizerGuardrailInfeasibleDebtFree(t *testing.T) {
@@ -140,9 +140,8 @@ func TestOptimizerEmergencyFundTargetStillNeedsTheRecommendation(t *testing.T) {
 func TestOptimizerGuardrailChosenValueHolds(t *testing.T) {
 	for _, tc := range []struct{ name, guardrail, optimize string }{
 		// The payoff draws cash to nothing from about $3,000 of income, and
-		// $2,800 is too little to hold the floor, so only a lower bound
-		// between the two holds (the search's limit when feasibility changes
-		// more than once).
+		// $2,800 is too little to hold the floor, so of the bounds only the
+		// lower one holds.
 		{"cash floor", "  - {name: G, kind: cashFloor, amount: 3000}",
 			"{field: amount, min: 2900, max: 3600, guardrail: G}"},
 		{"lasts", "  - {name: G, kind: lasts, investments: [Brokerage], amount: 30000}",
