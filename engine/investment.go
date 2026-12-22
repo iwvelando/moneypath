@@ -44,7 +44,7 @@ func (s *invSim) processMonth(m config.Month) invMonthResult {
 	if sh != nil && sh.returns != nil && sh.returns.ActiveAt(sh.start, m) {
 		r = *sh.returns.AnnualReturnRate / 100 / 12
 	}
-	g := s.value * r
+	g := float64(s.value * r)
 	tax := 0.0
 	if g > 0 && inv.TaxRate > 0 {
 		tax = g * inv.TaxRate / 100
@@ -168,7 +168,7 @@ func withdrawalSplitSuffix(fromBasis, fromGrowth float64) string {
 // (spec chapter 04 §3.5).
 func (s *invSim) netLiquidationValue() float64 {
 	t := s.inv.WithdrawalTaxRate / 100
-	return s.value - t*math.Min(s.value, s.growthBalance)
+	return s.value - float64(t*math.Min(s.value, s.growthBalance))
 }
 
 // withdrawNet performs a loan-payoff-funding withdrawal netting up to n
@@ -181,7 +181,7 @@ func (s *invSim) withdrawNet(n float64) (float64, string) {
 	if n <= gAvail*(1-t) {
 		gross = n / (1 - t)
 	} else {
-		gross = n + t*gAvail
+		gross = n + float64(t*gAvail)
 	}
 	gross = math.Min(gross, s.value)
 	if gross <= 0 {

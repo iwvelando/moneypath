@@ -1,10 +1,6 @@
 package engine
 
-import (
-	"math"
-
-	"github.com/iwvelando/moneypath/config"
-)
+import "github.com/iwvelando/moneypath/config"
 
 // priceShock is a shock's inflation effect as it raises prices on a path:
 // the extra price level E (spec chapter 04 §13). A nil priceShock is no
@@ -28,7 +24,7 @@ func newPriceShock(e *config.Effect, s, start config.Month, planRate float64) *p
 		to:   s + config.Month(e.ResolvedMonths),
 		year: year,
 		// The twelfth root as the deflator takes it (§12).
-		month: math.Sqrt(math.Sqrt(math.Cbrt(year))),
+		month: twelfthRoot(year),
 	}
 }
 

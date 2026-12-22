@@ -820,7 +820,8 @@ whose rate is absent or 0 has no today's-dollars reading.
   and slightly less in the months after it: about 2.7 % less in the eleventh, at 3 %.
 - `ρ` is computed as `√(√(∛(1 + i/100)))`: the cube root, then two square roots. The
   powers are computed by multiplying `k` and `j` times, and `D(m)` is their product.
-  No fractional power is taken, so every build computes the same bits.
+  No fractional power is taken, and the cube root's last step rounds its product before
+  adding it, so every build computes the same bits (chapter 02, Determinism).
 - A figure `x` of month `m` reads `x / D(m)` in today's dollars, unrounded like every
   reported number.
 

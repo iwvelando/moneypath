@@ -32,7 +32,7 @@ func TestTheDeflator(t *testing.T) {
 	start := month(t, "2026-06")
 	d := NewDeflator(start, 3)
 	g := growthOf(t, "inflation")
-	rho := math.Sqrt(math.Sqrt(math.Cbrt(1.03)))
+	rho := twelfthRoot(1.03)
 	if math.Abs(math.Pow(rho, 12)-1.03) > 1e-14 {
 		t.Fatalf("ρ^12 = %v", math.Pow(rho, 12))
 	}
@@ -350,5 +350,24 @@ func TestFeasibilityRecordsTheMonthOfTheLeastCash(t *testing.T) {
 		if got := feasibility(c.liquid, c.floor).minMonth; got != c.want {
 			t.Errorf("%s: month %d, want %d", c.name, got, c.want)
 		}
+	}
+}
+
+// Spec chapter 04 §12: the cube root is as close as the library's, whose last
+// step some processors fuse. That no step of this one is fused is
+// TestNoFusedArithmetic's to check.
+func TestCubeRoot(t *testing.T) {
+	for i := 1; i <= 3000; i++ {
+		x := 1 + float64(i)/100/100
+		got, want := cubeRoot(x), math.Cbrt(x)
+		if math.Abs(got-want) > 2.3e-16 {
+			t.Errorf("cubeRoot(%v) = %v, want %v within a last digit", x, got, want)
+		}
+	}
+	if got := cubeRoot(1.331); math.Abs(got-1.1) > 2.3e-16 {
+		t.Errorf("cubeRoot(1.331) = %v, want 1.1", got)
+	}
+	if got := cubeRoot(1); got != 1 {
+		t.Errorf("cubeRoot(1) = %v, want 1", got)
 	}
 }

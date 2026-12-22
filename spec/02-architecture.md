@@ -430,9 +430,15 @@ the converted shocked path less the converted scenario. In `worstTiming`, each s
   stepped with calendar-month arithmetic (Go `time.AddDate(0, n, 0)` semantics).
 - Rendered currency values are formatted to exactly two decimals (`%.2f` semantics —
   round half away from zero is NOT required; use Go's default `%.2f` behavior).
-- **Parity requirement:** for any config, the CSV string produced by the engine built
-  natively, which the conformance fixtures are checked against, and by the WASM build,
-  which the site ships, MUST be byte-identical. This is a conformance test (chapter 08).
+- **Parity requirement:** for any config and options, the results JSON produced by the
+  engine built natively, which the conformance fixtures are checked against, and by the
+  WASM build, which the site ships, MUST be byte-identical, its unrounded numbers and its
+  CSV string included. This is a conformance test (chapter 08).
+- So every product that is then added to or subtracted from MUST be rounded on its own
+  first, written `float64(x*y) + z` in Go. Without the conversion Go compiles the two
+  steps to one instruction with one rounding on processors that have it, and WASM has
+  none. A library function whose last bit depends on this is not used as it is (chapter
+  04 §12, the cube root).
 - Engine-internal balance comparisons that need cent precision (e.g. "did the loan reach
   zero") MUST round to 2 decimals before comparing, so float drift never changes behavior.
 
