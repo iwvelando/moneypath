@@ -34,6 +34,8 @@ func TestCompareHarm(t *testing.T) {
 		{"a shortfall within a cent, for longer", breaks(-1000.001, 3), breaks(-1000.004, 2), 1},
 		{"a breach against a hold", breaks(-0.01, 1), holds(0), 1},
 		{"a breach with nothing left against a hold with less than a cent to spare", breaks(0, 1), holds(0.001), 1},
+		// 99.994 breaks a floor of 99.996, and 99.995 meets one of 100.0049, to the cent.
+		{"a breach against a hold whose unrounded margin is lower", breaks(-0.002, 1), holds(-0.0099), 1},
 		{"less to spare", holds(10), holds(20), 1},
 		{"the same to spare", holds(10), holds(10), 0},
 		{"debt cleared later", cleared(GuardrailBreaks, -7, 7), cleared(GuardrailBreaks, -2, 2), 1},
