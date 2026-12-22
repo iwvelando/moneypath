@@ -119,6 +119,12 @@ body {
   padding: 0;
 }
 
+/* Safari on an iPhone turned sideways enlarges paragraphs it judges long. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   background: var(--bg);
   color: var(--text);
