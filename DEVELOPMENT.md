@@ -307,7 +307,8 @@ owed.
 
 A failure is this repository's when a step here handled it wrongly, when it reproduces
 locally, or when a test ran and failed. A slow runner that lets a test's wait run out is
-a test failure and follows the steps below.
+a test failure and follows the steps below. So does a runner lost more than once at the
+same step, since a job that uses up its runner's memory or CPU can end that way.
 
 #### Steps for a failure
 
