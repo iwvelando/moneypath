@@ -280,7 +280,36 @@ committed. Keep them outside the repository or under `.codex/`, which is ignored
 
 One failure has one issue, and that issue is its count. This covers every failure the
 change under test did not cause, in CI or locally, including one that passes when
-rerun. A failure the change caused is fixed in that PR and needs no issue.
+rerun, unless it is upstream (below). A failure the change caused is fixed in that PR
+and needs no issue.
+
+#### Upstream failures get no issue
+
+An issue is for something this repository can change. Before opening one, name what
+that is: a test, a script, a workflow, a timeout, the product. The change has to fit how
+the project runs, which includes staying on GitHub's free plan, so paid or self-hosted
+runners do not count. If nothing qualifies, the failure is upstream: open no issue, add
+no comment to an old one, rerun the failed jobs (`gh run rerun <run id> --failed`) and
+write only `Reran: upstream (<kind>)` in the PR. These are upstream:
+
+- **No runner, or a lost one**: "The job was not acquired by Runner of type hosted even
+  after multiple attempts", "The runner has received a shutdown signal", or lost
+  communication with the runner. The first is most often the `webkit` job, when GitHub
+  is short of macOS runners. It ends after about 15 minutes with no step run.
+- **A service error outside the repository**: an HTTP 5xx or a dropped connection while
+  checking out, downloading an action, a package or a browser, or storing an artifact.
+
+Repetition does not make an upstream failure actionable. When no runner was available,
+wait about half an hour before trying again, since an immediate rerun often meets the
+same shortage. On `main` that failure skips the deploy and opens no "Production deploy
+failed" issue, so keep rerunning until the deploy finishes, or report that it is still
+owed.
+
+A failure is this repository's when a step here handled it wrongly, when it reproduces
+locally, or when a test ran and failed. A slow runner that lets a test's wait run out is
+a test failure and follows the steps below.
+
+#### Steps for a failure
 
 1. Search before rerunning, open and closed issues both:
    `gh issue list --state all --search '"<test name>"'`.
@@ -291,6 +320,9 @@ rerun. A failure the change caused is fixed in that PR and needs no issue.
 3. Then rerun, and write only `Reran for #<issue>` in the PR.
 4. At the second occurrence in a week, or the third in all, say so in the handoff so
    the owner can decide whether it is fixed next.
+
+When diagnosis shows that an issue's cause is upstream, close it as not planned with a
+comment that names the cause.
 
 Do not add a retry or lengthen a wait to get past a failure whose cause is unknown. A
 bug noticed outside the change follows the same rule: fix it in the current PR, test

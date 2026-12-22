@@ -20,8 +20,9 @@ you reproduced apart from what was reported.
 
 A takeover after an implementer's handoff includes the PR's CI: the implementer opens
 the PR without waiting for it, so its first results are the reviewer's to read. Before
-rerunning a failure the change did not cause, record it in its issue (DEVELOPMENT.md,
-"Recording failures and bugs").
+rerunning a failure the change did not cause, record it in its issue, unless it is
+upstream, such as a runner that was never available (DEVELOPMENT.md, "Recording
+failures and bugs").
 
 ## Follow the change beyond the diff
 
