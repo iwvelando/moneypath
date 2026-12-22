@@ -6,6 +6,7 @@ import type { Adjustment, AdjustmentStatus } from '../config/adjustments';
 import { fromConfigDocument } from '../config/serialize';
 import type { ConfigModel } from '../config/types';
 import type { ForecastResults, OptimizationSummary, Reading } from '../engine/types';
+import { nextFrame } from '../test/firstFrame';
 import { ResultsView } from './ResultsView';
 
 let host: HTMLDivElement;
@@ -145,6 +146,10 @@ describe('the optimizer adjustments card', () => {
 });
 
 function showScenarios(names: string[], plan?: ConfigModel, earliestPlan?: ConfigModel): void {
+  act(() => renderScenarios(names, plan, earliestPlan));
+}
+
+function renderScenarios(names: string[], plan?: ConfigModel, earliestPlan?: ConfigModel): void {
   const results: ForecastResults = {
     version: 'test',
     scenarios: names,
@@ -157,21 +162,19 @@ function showScenarios(names: string[], plan?: ConfigModel, earliestPlan?: Confi
     warnings: [],
     configYaml: '',
   };
-  act(() => {
-    render(
-      <ResultsView
-        results={results}
-        durationMs={1}
-        optimizerRan={false}
-        onDownloadCsv={() => {}}
-        statusOf={(_: Adjustment) => 'missing'}
-        onApply={() => {}}
-        flip={plan ? { plan, run: () => new Promise(() => {}), onKeep: () => null } : undefined}
-        earliest={earliestPlan ? { plan: earliestPlan, run: () => new Promise(() => {}) } : undefined}
-      />,
-      host,
-    );
-  });
+  render(
+    <ResultsView
+      results={results}
+      durationMs={1}
+      optimizerRan={false}
+      onDownloadCsv={() => {}}
+      statusOf={(_: Adjustment) => 'missing'}
+      onApply={() => {}}
+      flip={plan ? { plan, run: () => new Promise(() => {}), onKeep: () => null } : undefined}
+      earliest={earliestPlan ? { plan: earliestPlan, run: () => new Promise(() => {}) } : undefined}
+    />,
+    host,
+  );
 }
 
 function tabs(): HTMLButtonElement[] {
@@ -315,6 +318,16 @@ describe('the comparison entry', () => {
     expect(tabNames()).toEqual(['a']);
     expect(host.querySelector('.comparison')).toBeNull();
     expect(host.querySelector('.results-table')).not.toBeNull();
+  });
+
+  it('keeps a scenario picked before the next frame when a new run has fewer', async () => {
+    showScenarios(['a', 'b', 'c']);
+    act(() => tabs()[2]!.click());
+    renderScenarios(['a', 'b']);
+    expect(tabs().map((tab) => tab.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false']);
+    tabs()[1]!.click();
+    await nextFrame();
+    expect(tabs().map((tab) => tab.getAttribute('aria-selected'))).toEqual(['false', 'true', 'false']);
   });
 });
 
