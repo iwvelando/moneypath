@@ -30,6 +30,7 @@ jobs:
       # With dist/ built, this includes the native/WASM parity and bundle checks.
       - run: make test-go
       - run: make test-web
+      - run: make test-scripts
       - run: npx playwright install --with-deps chromium
         working-directory: web
       # Runs against the production build in web/dist, under the production CSP.

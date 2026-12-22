@@ -88,11 +88,12 @@ make fmt            # gofmt -w . — run after ANY Go edit, and before every com
 make fmt-check      # non-mutating: lists files that still need `make fmt`
 make test-go        # Go units + all fixture/parity/bundle checks
 make test-web       # frontend vitest suite (cd web && npm run test -- --run)
+make test-scripts   # the scripts CI's own workflows run (scripts/*.mjs)
 make test-browser   # Playwright against the production build, under the production CSP
 make test-webkit    # the same on Safari's engine (iPhone profile)
 make typecheck      # tsc --noEmit over web/ — see below; test-web does NOT do this
 make dist           # wasm → web/dist, the static site
-make check          # fmt-check, vet, production build, Go and frontend suites
+make check          # fmt-check, vet, production build, Go, frontend and script suites
 make pre-pr         # check + the full Chromium and WebKit browser suites
 make preview-lan    # production build over HTTPS on the local network, for a phone
 ```
@@ -153,7 +154,8 @@ DEVELOPMENT.md, "Delivering a change", has the full procedure. The rules:
 - **An upstream failure gets no issue.** Before opening one, name what here could
   change to remove or absorb the failure, within GitHub's free plan. If nothing could
   (no macOS runner was available, GitHub had an outage), rerun it and write only
-  `Reran: upstream (<kind>)` in the PR, however often it happens. DEVELOPMENT.md,
+  `Reran: upstream (<kind>)` in the PR, however often it happens. A job that got no
+  runner is rerun automatically, up to five times, and needs no note. DEVELOPMENT.md,
   "Upstream failures get no issue", has the list.
 
 When reviewing a PR, branch or diff, follow [REVIEWING.md](REVIEWING.md). The

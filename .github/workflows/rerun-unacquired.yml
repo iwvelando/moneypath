@@ -1,0 +1,58 @@
+name: Rerun unacquired jobs
+# When GitHub is short of hosted runners (most often macOS, for `webkit`), it
+# cancels a queued `Verify` job after about 15 minutes with "The job was not
+# acquired by Runner of type hosted even after multiple attempts". No step ran
+# and nothing here failed, so this reruns the run's failed jobs: a pull request,
+# a deploy on main or a Dependabot merge then waits for a runner rather than for
+# a person. scripts/rerun-unacquired.mjs decides, and reruns only when
+# - every failed job ran no step and carries that annotation;
+# - the run is still the newest for its branch, and a run on main is still
+#   main's tip, so an older build never deploys over a newer one;
+# - it has been rerun fewer than five times (DEVELOPMENT.md, "Jobs no runner
+#   acquired").
+# A manual run reports the decision for any run without rerunning it.
+#
+# Runs on workflow_run, in the context of main with main's script, and never
+# checks out or runs pull request code. A rerun started with this token fires
+# workflow_run again when it completes, which is how the retries continue.
+on:
+  workflow_run:
+    workflows: [Verify]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run-id:
+        description: The Verify run to judge (a dry run; nothing is rerun)
+        required: true
+      attempt:
+        description: Its attempt (default the latest)
+        required: false
+permissions: {}
+jobs:
+  rerun:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      # Checks out the script.
+      contents: read
+      # Reads the run's jobs and reruns the failed ones.
+      actions: write
+      # Reads each failed job's annotations.
+      checks: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.run-id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt || inputs.attempt }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          dry=; if [ "$DRY_RUN" = true ]; then dry=--dry-run; fi
+          node scripts/rerun-unacquired.mjs "$RUN_ID" ${ATTEMPT:+"$ATTEMPT"} ${dry:+"$dry"}

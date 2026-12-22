@@ -76,8 +76,9 @@ make fmt       # gofmt -w . — after any Go edit, and before every commit
 make fmt-check # non-mutating; lists anything still unformatted
 make test-go   # Go units + conformance fixtures + native↔WASM parity + bundle check
 make test-web  # frontend vitest suite
-make test      # both
-make check     # fmt-check, vet, the production build, then both suites
+make test-scripts  # the scripts CI's own workflows run
+make test      # all three
+make check     # fmt-check, vet, the production build, then all three suites
 make pre-pr    # check, then the full Chromium and WebKit browser suites
 ```
 
@@ -295,20 +296,37 @@ write only `Reran: upstream (<kind>)` in the PR. These are upstream:
 - **No runner, or a lost one**: "The job was not acquired by Runner of type hosted even
   after multiple attempts", "The runner has received a shutdown signal", or lost
   communication with the runner. The first is most often the `webkit` job, when GitHub
-  is short of macOS runners. It ends after about 15 minutes with no step run.
+  is short of macOS runners. It is rerun on its own (below).
 - **A service error outside the repository**: an HTTP 5xx or a dropped connection while
   checking out, downloading an action, a package or a browser, or storing an artifact.
 
-Repetition does not make an upstream failure actionable. When no runner was available,
-wait about half an hour before trying again, since an immediate rerun often meets the
-same shortage. On `main` that failure skips the deploy and opens no "Production deploy
-failed" issue, so keep rerunning until the deploy finishes, or report that it is still
-owed.
+Repetition does not make an upstream failure actionable.
 
 A failure is this repository's when a step here handled it wrongly, when it reproduces
 locally, or when a test ran and failed. A slow runner that lets a test's wait run out is
 a test failure and follows the steps below. So does a runner lost more than once at the
 same step, since a job that uses up its runner's memory or CPU can end that way.
+
+#### Jobs no runner acquired
+
+When GitHub is short of hosted runners, it cancels a queued job after about 15 minutes,
+before any step runs. `.github/workflows/rerun-unacquired.yml` runs when a `Verify` run
+completes and reruns its failed jobs, for pull requests, `main` and Dependabot alike.
+`scripts/rerun-unacquired.mjs` decides, and reruns only when all of these hold:
+
+- every failed or canceled job ran no step and carries GitHub's "not acquired" message;
+- the run is still the newest `Verify` run for its branch, and a run on `main` is still
+  main's latest commit, so an older build never deploys over a newer one;
+- it has been rerun fewer than five times.
+
+An automatic rerun needs no note in the PR. A sixth attempt with no runner, about an
+hour and a half after the first, stays failed: rerun it by hand later. On `main` that
+means the deploy was skipped, and no "Production deploy failed" issue opens for it, so
+rerun until the deploy finishes or report that it is still owed.
+
+The workflow's summary gives each decision and its reason. To see the decision for any
+run without rerunning it, start the workflow by hand with the run's ID, or run
+`GH_REPO=iwvelando/moneypath node scripts/rerun-unacquired.mjs <run id> --dry-run`.
 
 #### Steps for a failure
 

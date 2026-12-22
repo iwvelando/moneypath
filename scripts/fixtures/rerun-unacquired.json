@@ -1,0 +1,493 @@
+{
+  "51141490434 attempt 1: webkit not acquired on main": {
+    "repos/iwvelando/moneypath/actions/runs/51141490434": {
+      "id": 51141490434,
+      "workflow_id": 367394920,
+      "event": "push",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_attempt": 1,
+      "head_branch": "main",
+      "head_sha": "15a5223c4e503a2f996afe962bf137547faba3ea",
+      "head_repository": { "full_name": "iwvelando/moneypath" }
+    },
+    "repos/iwvelando/moneypath/actions/runs/51141490434/attempts/1/jobs?per_page=100": {
+      "total_count": 5,
+      "jobs": [
+        {
+          "id": 157938105403,
+          "name": "webkit",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "steps": []
+        },
+        {
+          "id": 157938105406,
+          "name": "check",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            { "number": 1 },
+            { "number": 2 },
+            { "number": 3 },
+            { "number": 4 },
+            { "number": 5 },
+            { "number": 6 },
+            { "number": 7 },
+            { "number": 8 },
+            { "number": 9 },
+            { "number": 10 },
+            { "number": 11 },
+            { "number": 20 },
+            { "number": 21 },
+            { "number": 22 },
+            { "number": 23 }
+          ]
+        },
+        {
+          "id": 157949444489,
+          "name": "deploy",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 157949447536,
+          "name": "smoke",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 157949448106,
+          "name": "alert",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        }
+      ]
+    },
+    "repos/iwvelando/moneypath/check-runs/157938105403/annotations": [
+      {
+        "annotation_level": "failure",
+        "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+      },
+      {
+        "annotation_level": "notice",
+        "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+      }
+    ],
+    "repos/iwvelando/moneypath/actions/workflows/367394920/runs?event=push&branch=main&per_page=100": {
+      "workflow_runs": [
+        {
+          "id": 51141490434,
+          "head_sha": "15a5223c4e503a2f996afe962bf137547faba3ea",
+          "head_repository": { "full_name": "iwvelando/moneypath" }
+        },
+        {
+          "id": 51126370026,
+          "head_sha": "2589f6044e6a2ce9d6e0a502d578e487abc1de50",
+          "head_repository": { "full_name": "iwvelando/moneypath" }
+        },
+        {
+          "id": 51070104737,
+          "head_sha": "0b42eb5da39cb4871dd341c4652a7ef028799407",
+          "head_repository": { "full_name": "iwvelando/moneypath" }
+        }
+      ]
+    },
+    "repos/iwvelando/moneypath/branches/main": {
+      "commit": {
+        "sha": "15a5223c4e503a2f996afe962bf137547faba3ea"
+      }
+    }
+  },
+  "51141490434 attempt 2: webkit not acquired on main again": {
+    "repos/iwvelando/moneypath/actions/runs/51141490434": {
+      "id": 51141490434,
+      "workflow_id": 367394920,
+      "event": "push",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_attempt": 2,
+      "head_branch": "main",
+      "head_sha": "15a5223c4e503a2f996afe962bf137547faba3ea",
+      "head_repository": { "full_name": "iwvelando/moneypath" }
+    },
+    "repos/iwvelando/moneypath/actions/runs/51141490434/attempts/2/jobs?per_page=100": {
+      "total_count": 5,
+      "jobs": [
+        {
+          "id": 157949880310,
+          "name": "webkit",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "steps": []
+        },
+        {
+          "id": 157949883338,
+          "name": "check",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            { "number": 1 },
+            { "number": 2 },
+            { "number": 3 },
+            { "number": 4 },
+            { "number": 5 },
+            { "number": 6 },
+            { "number": 7 },
+            { "number": 8 },
+            { "number": 9 },
+            { "number": 10 },
+            { "number": 11 },
+            { "number": 20 },
+            { "number": 21 },
+            { "number": 22 },
+            { "number": 23 }
+          ]
+        },
+        {
+          "id": 157961231566,
+          "name": "deploy",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 157961244613,
+          "name": "smoke",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 157961247786,
+          "name": "alert",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        }
+      ]
+    },
+    "repos/iwvelando/moneypath/check-runs/157949880310/annotations": [
+      {
+        "annotation_level": "failure",
+        "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+      },
+      {
+        "annotation_level": "notice",
+        "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+      }
+    ],
+    "repos/iwvelando/moneypath/actions/workflows/367394920/runs?event=push&branch=main&per_page=100": {
+      "workflow_runs": [
+        {
+          "id": 51141490434,
+          "head_sha": "15a5223c4e503a2f996afe962bf137547faba3ea",
+          "head_repository": { "full_name": "iwvelando/moneypath" }
+        },
+        {
+          "id": 51126370026,
+          "head_sha": "2589f6044e6a2ce9d6e0a502d578e487abc1de50",
+          "head_repository": { "full_name": "iwvelando/moneypath" }
+        },
+        {
+          "id": 51070104737,
+          "head_sha": "0b42eb5da39cb4871dd341c4652a7ef028799407",
+          "head_repository": { "full_name": "iwvelando/moneypath" }
+        }
+      ]
+    },
+    "repos/iwvelando/moneypath/branches/main": {
+      "commit": {
+        "sha": "15a5223c4e503a2f996afe962bf137547faba3ea"
+      }
+    }
+  },
+  "51105980763 attempt 2: webkit not acquired on a pull request": {
+    "repos/iwvelando/moneypath/actions/runs/51105980763": {
+      "id": 51105980763,
+      "workflow_id": 367394920,
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_attempt": 2,
+      "head_branch": "fix-reset-race-and-safari-text",
+      "head_sha": "05d29c729db8dcbf3a72effd0424b967a4625e68",
+      "head_repository": { "full_name": "iwvelando/moneypath" }
+    },
+    "repos/iwvelando/moneypath/actions/runs/51105980763/attempts/2/jobs?per_page=100": {
+      "total_count": 5,
+      "jobs": [
+        {
+          "id": 157827602396,
+          "name": "check",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            { "number": 1 },
+            { "number": 2 },
+            { "number": 3 },
+            { "number": 4 },
+            { "number": 5 },
+            { "number": 6 },
+            { "number": 7 },
+            { "number": 8 },
+            { "number": 9 },
+            { "number": 10 },
+            { "number": 11 },
+            { "number": 20 },
+            { "number": 21 },
+            { "number": 22 },
+            { "number": 23 }
+          ]
+        },
+        {
+          "id": 157827603295,
+          "name": "webkit",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "steps": []
+        },
+        {
+          "id": 157839543606,
+          "name": "deploy",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 157839545129,
+          "name": "smoke",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 157839547736,
+          "name": "alert",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        }
+      ]
+    },
+    "repos/iwvelando/moneypath/check-runs/157827603295/annotations": [
+      {
+        "annotation_level": "failure",
+        "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+      },
+      {
+        "annotation_level": "notice",
+        "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+      }
+    ],
+    "repos/iwvelando/moneypath/actions/workflows/367394920/runs?event=pull_request&branch=fix-reset-race-and-safari-text&per_page=100": {
+      "workflow_runs": [
+        {
+          "id": 51105980763,
+          "head_sha": "05d29c729db8dcbf3a72effd0424b967a4625e68",
+          "head_repository": { "full_name": "iwvelando/moneypath" }
+        },
+        {
+          "id": 51105530590,
+          "head_sha": "cd5522c3d0244e72e8ccf24cad4257375044cbb0",
+          "head_repository": { "full_name": "iwvelando/moneypath" }
+        }
+      ]
+    }
+  },
+  "51105980763 attempt 1: check failed beside an unacquired webkit": {
+    "repos/iwvelando/moneypath/actions/runs/51105980763": {
+      "id": 51105980763,
+      "workflow_id": 367394920,
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_attempt": 1,
+      "head_branch": "fix-reset-race-and-safari-text",
+      "head_sha": "05d29c729db8dcbf3a72effd0424b967a4625e68",
+      "head_repository": { "full_name": "iwvelando/moneypath" }
+    },
+    "repos/iwvelando/moneypath/actions/runs/51105980763/attempts/1/jobs?per_page=100": {
+      "total_count": 5,
+      "jobs": [
+        {
+          "id": 157813372030,
+          "name": "webkit",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "steps": []
+        },
+        {
+          "id": 157813372719,
+          "name": "check",
+          "status": "completed",
+          "conclusion": "failure",
+          "steps": [
+            { "number": 1 },
+            { "number": 2 },
+            { "number": 3 },
+            { "number": 4 },
+            { "number": 5 },
+            { "number": 6 },
+            { "number": 7 },
+            { "number": 8 },
+            { "number": 9 },
+            { "number": 10 },
+            { "number": 11 },
+            { "number": 20 },
+            { "number": 21 },
+            { "number": 22 },
+            { "number": 23 }
+          ]
+        },
+        {
+          "id": 157825573648,
+          "name": "deploy",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 157825573813,
+          "name": "smoke",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 157825576076,
+          "name": "alert",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        }
+      ]
+    },
+    "repos/iwvelando/moneypath/check-runs/157813372030/annotations": [
+      {
+        "annotation_level": "failure",
+        "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+      },
+      {
+        "annotation_level": "notice",
+        "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+      }
+    ],
+    "repos/iwvelando/moneypath/check-runs/157813372719/annotations": [
+      {
+        "annotation_level": "failure",
+        "message": "Process completed with exit code 1."
+      }
+    ],
+    "repos/iwvelando/moneypath/actions/workflows/367394920/runs?event=pull_request&branch=fix-reset-race-and-safari-text&per_page=100": {
+      "workflow_runs": [
+        {
+          "id": 51105980763,
+          "head_sha": "05d29c729db8dcbf3a72effd0424b967a4625e68",
+          "head_repository": { "full_name": "iwvelando/moneypath" }
+        },
+        {
+          "id": 51105530590,
+          "head_sha": "cd5522c3d0244e72e8ccf24cad4257375044cbb0",
+          "head_repository": { "full_name": "iwvelando/moneypath" }
+        }
+      ]
+    }
+  },
+  "51105530590 attempt 1: webkit not acquired, newer head pushed": {
+    "repos/iwvelando/moneypath/actions/runs/51105530590": {
+      "id": 51105530590,
+      "workflow_id": 367394920,
+      "event": "pull_request",
+      "status": "completed",
+      "conclusion": "failure",
+      "run_attempt": 1,
+      "head_branch": "fix-reset-race-and-safari-text",
+      "head_sha": "cd5522c3d0244e72e8ccf24cad4257375044cbb0",
+      "head_repository": { "full_name": "iwvelando/moneypath" }
+    },
+    "repos/iwvelando/moneypath/actions/runs/51105530590/attempts/1/jobs?per_page=100": {
+      "total_count": 5,
+      "jobs": [
+        {
+          "id": 157811808274,
+          "name": "check",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            { "number": 1 },
+            { "number": 2 },
+            { "number": 3 },
+            { "number": 4 },
+            { "number": 5 },
+            { "number": 6 },
+            { "number": 7 },
+            { "number": 8 },
+            { "number": 9 },
+            { "number": 10 },
+            { "number": 11 },
+            { "number": 20 },
+            { "number": 21 },
+            { "number": 22 },
+            { "number": 23 }
+          ]
+        },
+        {
+          "id": 157811808671,
+          "name": "webkit",
+          "status": "completed",
+          "conclusion": "cancelled",
+          "steps": []
+        },
+        {
+          "id": 157824026345,
+          "name": "deploy",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 157824027182,
+          "name": "smoke",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 157824027927,
+          "name": "alert",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        }
+      ]
+    },
+    "repos/iwvelando/moneypath/check-runs/157811808671/annotations": [
+      {
+        "annotation_level": "failure",
+        "message": "The job was not acquired by Runner of type hosted even after multiple attempts"
+      },
+      {
+        "annotation_level": "notice",
+        "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+      }
+    ],
+    "repos/iwvelando/moneypath/actions/workflows/367394920/runs?event=pull_request&branch=fix-reset-race-and-safari-text&per_page=100": {
+      "workflow_runs": [
+        {
+          "id": 51105980763,
+          "head_sha": "05d29c729db8dcbf3a72effd0424b967a4625e68",
+          "head_repository": { "full_name": "iwvelando/moneypath" }
+        },
+        {
+          "id": 51105530590,
+          "head_sha": "cd5522c3d0244e72e8ccf24cad4257375044cbb0",
+          "head_repository": { "full_name": "iwvelando/moneypath" }
+        }
+      ]
+    }
+  }
+}
