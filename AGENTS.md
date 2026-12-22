@@ -146,10 +146,15 @@ DEVELOPMENT.md, "Delivering a change", has the full procedure. The rules:
 - **Keep working notes out of the tree.** Do not commit PR-specific review reports,
   validation guides or handoff notes. `.codex/` is ignored for them; final status goes
   in the PR description.
-- **A failure you did not cause gets an issue before a rerun.** Search for the test's
-  name, record the occurrence there (or open one), then rerun and write only
-  `Reran for #<issue>` in the PR. The same goes for a bug outside the change that is
-  too large to fix in passing.
+- **A failure you did not cause gets an issue before a rerun, if this repository could
+  fix it.** Search for the test's name, record the occurrence there (or open one), then
+  rerun and write only `Reran for #<issue>` in the PR. The same goes for a bug outside
+  the change that is too large to fix in passing.
+- **An upstream failure gets no issue.** Before opening one, name what here could
+  change to remove or absorb the failure, within GitHub's free plan. If nothing could
+  (no macOS runner was available, GitHub had an outage), rerun it and write only
+  `Reran: upstream (<kind>)` in the PR, however often it happens. DEVELOPMENT.md,
+  "Upstream failures get no issue", has the list.
 
 When reviewing a PR, branch or diff, follow [REVIEWING.md](REVIEWING.md). The
 [moneypath-review skill](.agents/skills/moneypath-review/SKILL.md) is a short entry
