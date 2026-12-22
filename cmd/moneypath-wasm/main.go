@@ -42,6 +42,7 @@ type forecastOptions struct {
 		Guardrails []string `json:"guardrails"`
 	} `json:"earliest"`
 	BreakingPoint *app.BreakingPoint `json:"breakingPoint"`
+	WorstTiming   *app.WorstTiming   `json:"worstTiming"`
 }
 
 func forecastFn(_ js.Value, args []js.Value) any {
@@ -66,6 +67,7 @@ func forecastFn(_ js.Value, args []js.Value) any {
 		Now:           now,
 		Optimize:      opts.Optimize,
 		BreakingPoint: opts.BreakingPoint,
+		WorstTiming:   opts.WorstTiming,
 	}
 	if opts.Flip != nil {
 		in.Flip = &app.Flip{Scenario: opts.Flip.Scenario, Choice: opts.Flip.Choice, Option: opts.Flip.Option}

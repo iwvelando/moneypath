@@ -86,6 +86,7 @@ func TestCashFloorFirstBreachBeforeTheTightestMonth(t *testing.T) {
 	want := GuardrailResult{
 		Name: "Cushion", Kind: "cashFloor", Result: GuardrailBreaks,
 		FirstBreach: month(t, "2025-02"), HasTightest: true, Tightest: month(t, "2025-03"), Margin: -300,
+		BreachMonths: 3,
 	}
 	if got != want {
 		t.Errorf("got %+v, want %+v", got, want)
@@ -131,6 +132,7 @@ func TestCashFloorMayBeNegative(t *testing.T) {
 	want := GuardrailResult{
 		Name: "Cushion", Kind: "cashFloor", Result: GuardrailBreaks,
 		FirstBreach: month(t, "2025-03"), HasTightest: true, Tightest: month(t, "2025-04"), Margin: -550,
+		BreachMonths: 2,
 	}
 	if got != want {
 		t.Errorf("got %+v, want %+v", got, want)

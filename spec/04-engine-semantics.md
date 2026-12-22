@@ -859,7 +859,9 @@ search and chosen values; and the earliest month (§11). Today's dollars repeat 
 them as reported and convert only the amounts above. A balance and a floor, or two
 paths, are divided by the same `D` in a month, so their order cannot change, and
 deciding again after dividing could only move a comparison at the last cent. A
-guardrail's outcome therefore never depends on how it is read.
+guardrail's outcome therefore never depends on how it is read. The one comparison made in each
+reading on its own is between amounts of different months: the lowest cash above, and
+the worst and mildest start months of a shock (§15).
 
 **What reads the same.** The emergency-fund figures (§5) are in today's prices already
 (the first year's expenses, against starting cash), and since `D(start) = 1` they read
@@ -1090,3 +1092,65 @@ value and the limit and is a value the format accepts. A `returns` rate is searc
 only in the decrease direction. A `percent` and an `inflation` rate may go either
 way: an effect can list incomes and expenses, and higher prices can raise an income
 as well as a cost.
+
+## 15. Worst timing
+
+A question asked of one active scenario, one shock of the plan and one guardrail
+(chapter 02, Results JSON, `worstTiming`): in which start month, within a range, the
+shock hurts the guardrail most. Like the earliest month (§11), it adds nothing to the
+plan or to the reported forecast. The range `from`–`to` is inclusive at both ends, lies
+inside `start`–`end` (§1) and holds at most **600** months.
+
+**The candidate path for month `m`** is the scenario's shocked path (§13) with `m` as the
+shock's start month `s` and nothing else changed. Every effect of the shock begins in
+`s`, so the shock moves as a whole. The scenario is the one run, with the optimizer's
+chosen values in place and not optimized again; no other shock is applied; and the
+guardrail is read at the candidate's own prices. The candidate for the month the plan
+gives the shock is the shocked path the run reports.
+
+**The outcome of a month** is the guardrail's result on its candidate path (§10), and its
+**months in breach**: how many recorded months of the guardrail's window fail its test.
+It is 0 exactly when the guardrail holds.
+
+**The order.** One outcome is worse than another by the first of these that tells them
+apart:
+
+1. A guardrail that breaks is worse than one that holds.
+2. For a `cashFloor` or a `lasts`, the smaller margin is worse, compared as
+   `round2(margin)`. For a `debtFree`, no cleared month is worse than any cleared month,
+   and then the smaller `marginMonths` (cleared later) is worse.
+3. More months in breach is worse.
+
+Outcomes that none of them tells apart are **equal**.
+
+**The scan.** Every month from `from` to `to` is tried, in order. Nothing is bisected,
+since a shock moved later need not hurt more or less steadily. The answer:
+
+- **months** — every month's outcome.
+- **breaks** — every stretch of consecutive start months whose candidate breaks the
+  guardrail, in ascending order.
+- **worst** — the earliest month whose outcome no other month's is worse than.
+- **worstMonths** — every stretch of start months whose outcome equals the worst one's.
+  When it is the whole range, the start month makes no difference to the guardrail.
+- **mildest** — the earliest month whose outcome is worse than no other month's.
+
+**In today's dollars** (§12), each candidate's margin and `owed` are converted at its own
+prices, `D(m) · E(m)`, as a shocked path's are. `worst`, `worstMonths` and `mildest` are
+then read by the same order from the converted amounts, as `lowestCash` is (§12), so
+they can name other months than the nominal ones: shortfalls decades apart are in
+different prices. Results, first breaches, tightest months, months in breach and
+`breaks` are the same in both readings.
+
+**Refused.** A guardrail that does not apply to the scenario, a shock whose effects all
+reach nothing on the path (§13), and a range that runs backwards, leaves the plan or
+holds more than 600 months are refused, and nothing is answered. A guardrail that
+already breaks without the shock is not refused.
+
+What follows from the rule, each deliberate:
+
+- A `lasts` with no `amount` breaks at a margin of 0, so its breaking months differ only
+  in months in breach: the worst start empties the investments for longest.
+- The worst month is not the start that breaks the guardrail soonest. A shock that
+  starts earlier usually breaks it earlier, whatever it costs.
+- A shock that starts near `end` is clipped to the plan (§13), so late start months can
+  look mild because little of the shock, or of what follows it, is inside the plan.

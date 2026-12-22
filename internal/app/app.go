@@ -24,6 +24,9 @@ type ForecastInput struct {
 	Earliest *Earliest
 	// BreakingPoint also asks how far an assumption can move.
 	BreakingPoint *BreakingPoint
+	// WorstTiming also asks in which start month a shock hurts a guardrail
+	// most (spec chapter 04 §15); nil = no question.
+	WorstTiming *WorstTiming
 }
 
 type Forecast struct {
@@ -40,6 +43,9 @@ type Forecast struct {
 	// reflects it.
 	Earliest      *EarliestResult
 	BreakingPoint *breakingPointJSON
+	// WorstTiming is set when the input asked for one. Nothing else here
+	// reflects it.
+	WorstTiming *WorstTimingResult
 }
 
 // RunForecast parses, validates, and simulates a v2 config.
@@ -83,6 +89,11 @@ func RunForecast(in ForecastInput) (*Forecast, error) {
 			return nil, err
 		}
 	}
+	if in.WorstTiming != nil {
+		if f.WorstTiming, err = runWorstTiming(in.WorstTiming, f); err != nil {
+			return nil, err
+		}
+	}
 	return f, nil
 }
 
@@ -115,6 +126,7 @@ type resultsJSON struct {
 	Flip          *flipJSON          `json:"flip,omitempty"`
 	Earliest      *earliestJSON      `json:"earliest,omitempty"`
 	BreakingPoint *breakingPointJSON `json:"breakingPoint,omitempty"`
+	WorstTiming   *worstTimingJSON   `json:"worstTiming,omitempty"`
 	// TodaysDollars is present when the plan has an inflation rate.
 	TodaysDollars *todaysDollarsJSON `json:"todaysDollars,omitempty"`
 	Warnings      []string           `json:"warnings"`
@@ -131,6 +143,7 @@ type todaysDollarsJSON struct {
 	Comparisons []comparisonJSON `json:"comparisons"`
 	Flip        *flipJSON        `json:"flip,omitempty"`
 	Earliest    *earliestJSON    `json:"earliest,omitempty"`
+	WorstTiming *worstTimingJSON `json:"worstTiming,omitempty"`
 }
 
 // comparisonJSON is one ordered pair: Scenario minus Against, both indexes
@@ -409,6 +422,7 @@ func ResultsJSON(f *Forecast, version string) ([]byte, error) {
 		Metrics:       metricsJSON(res),
 		Comparisons:   comparisonsJSON(res, nil),
 		BreakingPoint: f.BreakingPoint,
+		WorstTiming:   worstTimingOf(f.WorstTiming, nil),
 		Flip:          flipJSONOf(res, f.Flip, nil),
 		Warnings:      f.Warnings,
 		ConfigYaml:    f.ConfigYAML,
@@ -440,6 +454,7 @@ func ResultsJSON(f *Forecast, version string) ([]byte, error) {
 			Metrics:     metricsJSON(today),
 			Comparisons: comparisonsJSON(res, d),
 			Flip:        flipJSONOf(res, f.Flip, d),
+			WorstTiming: worstTimingOf(f.WorstTiming, d),
 		}
 		for i := range td.Metrics {
 			td.Metrics[i].BreakingPointTargets = out.Metrics[i].BreakingPointTargets

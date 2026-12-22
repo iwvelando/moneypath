@@ -67,7 +67,7 @@ func TestDebtFreeClearedLate(t *testing.T) {
 		"Car": {300, 200, 100.5, 0, 0},
 	}))
 	want := GuardrailResult{Name: "G", Kind: "debtFree", Result: GuardrailBreaks,
-		FirstBreach: month(t, "2025-02"), Owed: 200,
+		FirstBreach: month(t, "2025-02"), Owed: 200, BreachMonths: 2,
 		HasTightest: true, Tightest: month(t, "2025-04"), MarginMonths: -2}
 	if got != want {
 		t.Errorf("got %+v, want %+v", got, want)
@@ -83,7 +83,7 @@ func TestDebtFreeLaterLoanLeavesNoClearedMonth(t *testing.T) {
 		"Boat": {0, 0, 0, 900, 800},
 	}))
 	want := GuardrailResult{Name: "G", Kind: "debtFree", Result: GuardrailBreaks,
-		FirstBreach: month(t, "2025-04"), Owed: 900}
+		FirstBreach: month(t, "2025-04"), Owed: 900, BreachMonths: 2}
 	if got != want {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
@@ -150,7 +150,7 @@ func TestDebtFreeFirstBreachRoundsOwedToCents(t *testing.T) {
 			if tc.result == GuardrailHolds {
 				want.HasTightest, want.Tightest = true, start
 			} else {
-				want.FirstBreach, want.Owed = start, tc.owed
+				want.FirstBreach, want.Owed, want.BreachMonths = start, tc.owed, 1
 			}
 			if got != want {
 				t.Errorf("got %+v, want %+v", got, want)
@@ -185,7 +185,7 @@ func TestLastsNeverEmptied(t *testing.T) {
 	})
 	got := EvaluateGuardrail(lasts(t, nil, "", "Brokerage"), start, series)
 	want := GuardrailResult{Name: "G", Kind: "lasts", Result: GuardrailBreaks,
-		FirstBreach: month(t, "2025-03"), HasTightest: true, Tightest: month(t, "2025-03"), Margin: 0}
+		FirstBreach: month(t, "2025-03"), HasTightest: true, Tightest: month(t, "2025-03"), Margin: 0, BreachMonths: 2}
 	if got != want {
 		t.Errorf("Brokerage: got %+v, want %+v", got, want)
 	}

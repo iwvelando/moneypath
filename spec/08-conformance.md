@@ -31,6 +31,8 @@ breakingPointTargets: […] # optional: each scenario's assumptions and their
                          # ranking searches (chapter 04 §14); see below.
 shockSizeTargets: […]    # optional: each scenario's searchable shock sizes
                          # (chapter 04 §14, "Shock sizes"); see below.
+worstTimings: […]        # optional: worst-timing questions and their answers
+                         # (chapter 04 §15); see below.
 ```
 
 An `expectedMetrics` entry may also pin the scenario's guardrail results (chapter 04
@@ -170,6 +172,33 @@ list in the same way, each with its `id`, `shock`, `effect`, `kind`, `size`,
 `value`, `start` and `measuresDistance`. A scenario with none is pinned as an
 empty list, which matches the list being absent.
 
+A `worstTimings` entry gives an `ask` with the options of chapter 02 and the answer's
+`configured`, `breaks`, `worst`, `worstMonths` and `mildest`, compared exactly.
+`months` lists the start months whose whole outcome is pinned: `startDate` and
+`breachMonths` exactly, and the rest by the rule for `guardrails` above; it need not
+list every month of the range. `todaysDollars` repeats `worst`, `worstMonths`, `mildest`
+and `months` for the today's-dollars reading, and is required when the plan has one.
+Use an `error` in place of the answer for a refused question.
+
+```yaml
+worstTimings:
+  - ask: {scenario: Working, shock: Bill, guardrail: Cushion, from: "2026-01", to: "2027-12"}
+    configured: "2026-06"
+    breaks: [{from: "2026-01", to: "2027-12"}]
+    worst: "2027-01"
+    worstMonths: [{from: "2027-01", to: "2027-01"}]
+    mildest: "2026-12"
+    months:
+      - {startDate: "2027-01", breachMonths: 12, name: Cushion, kind: cashFloor, result: breaks,
+         firstBreachDate: "2027-01", tightestDate: "2027-01", margin: -1100}
+    todaysDollars: {worst: "2026-01", worstMonths: […], mildest: "2027-12", months: […]}
+```
+
+Beyond what the entry states, every start month of the range is written into the plan
+as the shock's `startDate`, and the shocked path that plan reports must have exactly the
+outcome the answer gives for that month, in each reading. Asking must leave the rest of
+the results and the CSV as they are.
+
 Every cell other than the date and a scenario's notes is numeric. A case passes when
 every numeric cell matches within `tolerance` (compare parsed values, not strings), and
 all dates, headers, and note strings match exactly. Tolerances absorb float64 formatting edge cases, not semantic slack.
@@ -207,7 +236,7 @@ side.
 | Conformance | `TestConformance` (`conformance/`) | Each normative case reproduces `expected.csv` under its manifest rules. |
 | Problems | `TestProblems` (`conformance/`) | Each `testdata/problems` case raises exactly the problems its `expected.yaml` lists, natively and, when `node` is present, byte-identically from the wasm module. |
 | Growth that changes nothing | `TestGrowthThatChangesNothingLeavesEveryCaseAlone` (`conformance/`) | Every case without growth of its own gives exactly the same results and CSV with `growth: inflation` at a rate that is absent or 0 (chapter 03, Growth). With an inflation rate of 3.0 and `growth: 0` beside every amount and escrow, it gives the same nominal results, and its CSV is the same with the today's-dollars columns (chapter 05) left out. |
-| Native ↔ WASM parity | `TestNativeWASMParity` (`conformance/`) | For every conformance config, native and WASM CSV are byte-identical, the today's-dollars columns of a case with an inflation rate included. Runs the wasm module under Node; self-skips when `node` is absent. |
+| Native ↔ WASM parity | `TestNativeWASMParity` (`conformance/`) | For every conformance config, native and WASM CSV are byte-identical, the today's-dollars columns of a case with an inflation rate included, and the WASM build gives the answers its `worstTimings` pin. Runs the wasm module under Node; self-skips when `node` is absent. |
 | Static bundle | `TestStaticBundle` (`conformance/`) | The web build produces a standalone `dist/`: relative URLs throughout and a content-hashed engine (chapter 02). Self-skips when `web/dist` is not built. |
 | Distribution | `web/scripts/check-dist.mjs` (`make dist`) | `dist/` holds the real engine, the icons and link-preview card, the 404 page, and the license notices. |
 | Browser | `web/e2e/` (Playwright; `make test-browser`, `make test-webkit`) | The production build, under the production CSP, loads the real engine, runs a forecast and both downloads, survives denied storage, and never scrolls sideways on a 360 px phone or an iPhone. Tests tagged `@smoke` also run against the live site after each deploy. |

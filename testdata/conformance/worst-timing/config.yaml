@@ -1,0 +1,97 @@
+version: 2
+simulation:
+  startDate: 2026-01
+  endDate: 2027-12
+  startingCash: 8000.00
+  inflationRate: 12
+recommendations:
+  emergencyFundMonths: 0
+guardrails:
+  - name: Cushion
+    kind: cashFloor
+    amount: 4000.00
+  - name: Rising floor
+    kind: cashFloor
+    amount: 7000.00
+    growth: inflation
+  - name: Index lasts
+    kind: lasts
+    investments: [Index]
+  - name: Loan gone by 2027
+    kind: debtFree
+    loans: [Loan]
+    startDate: 2027-01
+shocks:
+  - name: Pay stops
+    effects:
+      - kind: events
+        events: [Salary, New salary, Bonus]
+        percent: -100
+        months: 3
+  - name: Long layoff
+    startDate: 2026-08
+    effects:
+      - kind: events
+        events: [Salary, New salary, Bonus]
+        percent: -100
+        months: 6
+  - name: Bill
+    startDate: 2026-06
+    effects:
+      - kind: cost
+        amount: -5000.00
+        growth: 2
+  - name: Crash
+    startDate: 2026-10
+    effects:
+      - kind: marketFall
+        drop: 50
+  - name: Price surge
+    startDate: 2026-07
+    effects:
+      - kind: inflation
+        inflationRate: 24
+        months: 12
+scenarios:
+  - name: Working
+    events:
+      - name: Salary
+        amount: 1000.00
+        endDate: 2026-12
+      - name: Rent
+        amount: -1000.00
+        endDate: 2026-12
+      - name: New salary
+        amount: 2000.00
+        startDate: 2027-01
+      - name: New rent
+        amount: -2000.00
+        startDate: 2027-01
+  - name: Retired
+    events:
+      - name: Living
+        amount: -1000.00
+        startDate: 2026-07
+    investments:
+      - name: Index
+        startingValue: 20000.00
+        withdrawals:
+          - amount: 1000.00
+            startDate: 2026-07
+  - name: Borrower
+    events:
+      - name: Salary
+        amount: 500.00
+      - name: Food
+        amount: -200.00
+      - name: Bonus
+        amount: 1500.00
+        startDate: 2026-06
+        endDate: 2026-06
+    loans:
+      - name: Loan
+        principal: 3600.00
+        interestRate: 0
+        term: 36
+        startDate: 2026-01
+        earlyPayoffThreshold: 8900.00

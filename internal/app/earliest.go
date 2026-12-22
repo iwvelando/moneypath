@@ -109,19 +109,9 @@ func runEarliest(in ForecastInput, f *Forecast) (*EarliestResult, error) {
 	}
 
 	start, end := cfg.Simulation.ResolvedStart, cfg.Simulation.ResolvedEnd
-	from, err := config.ParseMonth(q.From)
+	from, to, err := monthRange(q.From, q.To, start, end)
 	if err != nil {
-		return nil, refuse("The first month of the range, “%s”, is not a month. Write the year and the month, like 2030-01.", q.From)
-	}
-	to, err := config.ParseMonth(q.To)
-	if err != nil {
-		return nil, refuse("The last month of the range, “%s”, is not a month. Write the year and the month, like 2030-01.", q.To)
-	}
-	if from > to {
-		return nil, refuse("The range starts in %s, after it ends in %s.", from, to)
-	}
-	if from < start || to > end {
-		return nil, refuse("The range must lie inside the plan, from %s to %s.", start, end)
+		return nil, err
 	}
 
 	chosen, names, err := chooseGuardrails(cfg, sc, q.Guardrails)
@@ -179,6 +169,24 @@ func runEarliest(in ForecastInput, f *Forecast) (*EarliestResult, error) {
 		}
 	}
 	return res, nil
+}
+
+// monthRange reads the two months of a question's range, which must lie
+// inside the plan's months, start to end.
+func monthRange(first, last string, start, end config.Month) (from, to config.Month, err error) {
+	if from, err = config.ParseMonth(first); err != nil {
+		return 0, 0, refuse("The first month of the range, “%s”, is not a month. Write the year and the month, like 2030-01.", first)
+	}
+	if to, err = config.ParseMonth(last); err != nil {
+		return 0, 0, refuse("The last month of the range, “%s”, is not a month. Write the year and the month, like 2030-01.", last)
+	}
+	if from > to {
+		return 0, 0, refuse("The range starts in %s, after it ends in %s.", from, to)
+	}
+	if from < start || to > end {
+		return 0, 0, refuse("The range must lie inside the plan, from %s to %s.", start, end)
+	}
+	return from, to, nil
 }
 
 // chooseGuardrails resolves the chosen names, in the plan's order, refusing a

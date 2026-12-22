@@ -88,8 +88,19 @@ The WASM module exposes to JavaScript (names normative):
   `maxSteps` is optional and defaults to 500. When supplied, it must be a whole
   number from 1 through 5,000.
   A question that cannot be asked returns a readable error and no results.
-  Flip, earliest month and breaking point can be asked together; each is answered
-  as if asked alone.
+  Options also accept `worstTiming`, the question of chapter 04 §15:
+
+  ```json
+  {"worstTiming":{"scenario":"as we are","shock":"Crash","guardrail":"Cushion",
+                  "from":"2026-01","to":"2065-12"}}
+  ```
+
+  `scenario` is an active scenario's name, `shock` and `guardrail` name one of the
+  plan's each, and `from` and `to` are `YYYY-MM` months inside the plan, at most 600
+  months in all. A question that cannot be asked returns a readable error and no
+  results.
+  Flip, earliest month, breaking point and worst timing can be asked together; each is
+  answered as if asked alone.
 - `moneypathValidate(configYAML string, optionsJSON string) → string` — parses and
   validates the config without running it and returns the **problems JSON** below. It
   never returns `{"error": "..."}` for a config it could read as text: a config that
@@ -211,9 +222,19 @@ Each entry has:
                               "margin": -7.75}],
                "atEarliest": [{"name": "Cushion", "kind": "cashFloor", "result": "holds",
                                "tightestDate": "2028-04", "margin": 4.09}, …]},
+  "worstTiming": {"scenario": 0, "shock": "Crash", "guardrail": "Cushion",
+                  "from": "2026-01", "to": "2027-12", "configured": "2026-06",
+                  "months": [{"startDate": "2026-01", "breachMonths": 3,
+                              "name": "Cushion", "kind": "cashFloor", "result": "breaks",
+                              "firstBreachDate": "2026-04", "tightestDate": "2026-06",
+                              "margin": -1200.0}, …],
+                  "breaks": [{"from": "2026-01", "to": "2026-09"}],
+                  "worst": "2026-03",
+                  "worstMonths": [{"from": "2026-03", "to": "2026-04"}],
+                  "mildest": "2027-12"},
   "todaysDollars": {"today": "2025-06",
                     "rows": […], "metrics": […], "comparisons": […],
-                    "flip": {…}, "earliest": {…}},
+                    "flip": {…}, "earliest": {…}, "worstTiming": {…}},
   "warnings": ["…validation warnings…"],
   "configYaml": "…the config as run (reflects optimizer adjustments when enabled)…"
 }
@@ -346,6 +367,17 @@ of `metrics[].guardrails`; it is absent when `month` is `from` or absent. `atEar
 holds every chosen guardrail's result when the entry is in `month`, in the same shape,
 and is absent when `month` is. Every month is a `YYYY-MM` string.
 
+`worstTiming` is present only when the `worstTiming` option asked for it; every other
+field is then exactly what the same run reports without the option, and `csv` and
+`configYaml` do not carry it. It answers chapter 04 §15. `scenario` indexes `scenarios`;
+`shock`, `guardrail`, `from` and `to` repeat the request; and `configured` is the start
+month the plan gives the shock, which can be outside the range. `months` has one entry
+per start month from `from` to `to`, in order: its `startDate`, `breachMonths`, and the
+guardrail's result in the shape of an entry of `metrics[].guardrails`. `breaks` and
+`worstMonths` list stretches of start months, in ascending order, each with its first and
+last month (`from` and `to`); `breaks` is empty when no start month breaks the guardrail.
+`worst` and `mildest` are start months. Every month is a `YYYY-MM` string.
+
 An entry of `optimizations` for a target held to a guardrail (chapter 04 §7) has a
 `guardrail` object: the guardrail's result on the forecast of the value reported, in the
 shape of an entry of `metrics[].guardrails`. Its `result` is `holds` when the target
@@ -374,9 +406,9 @@ for the date fields.
 not 0, and the results are otherwise exactly what the same run reports without it. It
 reads the run in today's dollars (chapter 04 §12). `today` is the plan's start month, the
 month whose prices it holds, as a `YYYY-MM` string. `rows`, `metrics`, `comparisons`,
-`flip` and `earliest` have the shapes of the top-level fields of the same names, and
-`flip` and `earliest` are present under the same rules. Each repeats its top-level
-counterpart exactly, every date, result, month count, break-even month, note,
+`flip`, `earliest` and `worstTiming` have the shapes of the top-level fields of the same
+names, and `flip`, `earliest` and `worstTiming` are present under the same rules. Each
+repeats its top-level counterpart exactly, every date, result, month count, break-even month, note,
 emergency-fund figure and optimizer value included, except for the amounts that chapter 04 §12
 converts: `liquid`, `total`, `assets`, `liabilities`, `netWorth` and `equity`, each
 `difference`, the
@@ -385,7 +417,10 @@ converts: `liquid`, `total`, `assets`, `liabilities`, `netWorth` and `equity`, e
 an optimization's `floor`, `minimumCash` and `headroom`. The same holds for each entry
 of `metrics[].shocks`, whose figures are read at the shocked path's own price level,
 which a shock's `inflation` effect raises (chapter 04 §12), and whose `difference` is
-the converted shocked path less the converted scenario.
+the converted shocked path less the converted scenario. In `worstTiming`, each start month's
+`margin` and `owed` are read at that candidate's own price level in the same way, and
+`worst`, `worstMonths` and `mildest` are read from the converted amounts (chapter 04
+§15), so they can differ from the nominal ones.
 
 ## Determinism (normative)
 
