@@ -10,6 +10,10 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { h, render } from 'preact';
+import { useEffect } from 'preact/hooks';
+import { act } from 'preact/test-utils';
+import { afterEach } from 'vitest';
 
 function memoryStorage(): Storage {
   const entries = new Map<string, string>();
@@ -55,6 +59,25 @@ globalThis.fetch = async (input, init) => {
   engineBytes ??= readFileSync(engineFile);
   return new Response(new Uint8Array(engineBytes), { headers: { 'Content-Type': 'application/wasm' } });
 };
+
+/**
+ * Preact holds an unmounted component's effect cleanups back until after the
+ * next frame. When a file's last test unmounts, the test environment can be
+ * gone by then, and a cleanup that reads `window` fails the run with every
+ * test passing. `act` flushes everything held back, but only when something
+ * inside it has an effect. This runs after each test file's own `afterEach`,
+ * where the unmounting happens.
+ */
+function Flush(): null {
+  useEffect(() => undefined, []);
+  return null;
+}
+
+afterEach(() => {
+  const host = document.createElement('div');
+  act(() => render(h(Flush, null), host));
+  render(null, host);
+});
 
 /** Keys currently held by a Storage, without relying on own-property exposure. */
 export function storageKeys(store: Storage): string[] {
