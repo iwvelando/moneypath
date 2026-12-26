@@ -33,8 +33,8 @@ export function formatMoney(value: number): string {
 /** Short form for axis labels: $1.2M / $45.0k / $320. */
 export function formatMoneyShort(value: number): string {
   if (!Number.isFinite(value)) return '—';
-  const sign = value < 0 ? '-' : '';
   const abs = Math.abs(value);
+  const sign = value < 0 && Math.round(abs) > 0 ? '-' : '';
   if (abs >= 1_000_000_000) return `${sign}$${(abs / 1_000_000_000).toFixed(1)}B`;
   if (abs >= 1_000_000) return `${sign}$${(abs / 1_000_000).toFixed(1)}M`;
   if (abs >= 1_000) return `${sign}$${(abs / 1_000).toFixed(1)}k`;

@@ -196,3 +196,31 @@ describe('adjustmentStatus', () => {
     expect(adjustmentStatus(before, adjustment!)).toBe('missing');
   });
 });
+
+describe('a plan edited since the run', () => {
+  const ran = config([
+    scenario('plan', [
+      optimizedEvent('trip', 'amount', { name: 'Trip', amount: -100 }),
+      optimizedEvent('books', 'amount', { name: 'Books', amount: -25 }),
+    ]),
+  ]);
+  const [trip, books] = adjustmentsOf(results(['plan'], [[summary({ value: -300 }), summary({ value: -50 })]]));
+
+  it('never gives one event’s value to another that moved into its place', () => {
+    const edited = config([scenario('plan', ran.scenarios[0]!.events.slice(1))]);
+    expect(adjustmentStatus(edited, trip!, ran)).toBe('missing');
+    expect(applyAdjustment(edited, trip!, ran)).toBe(edited);
+    // The event that is still there takes its own.
+    expect(adjustmentStatus(edited, books!, ran)).toBe('pending');
+    expect(applyAdjustments(edited, [trip!, books!], ran).scenarios[0]!.events[0]!.amount).toBe(-50);
+  });
+
+  it('follows an event whose scenario was renamed or whose neighbors changed', () => {
+    const edited = config([
+      scenario('another name', [optimizedEvent('new', 'amount', { amount: -5 }), ...ran.scenarios[0]!.events]),
+    ]);
+    const after = applyAdjustments(edited, [trip!, books!], ran);
+    expect(after.scenarios[0]!.events.map((e) => e.amount)).toEqual([-5, -300, -50]);
+    expect(adjustmentStatus(after, trip!, ran)).toBe('applied');
+  });
+});

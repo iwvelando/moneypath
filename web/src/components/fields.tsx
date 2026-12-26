@@ -153,9 +153,13 @@ interface NumberFieldProps {
   field?: string;
 }
 
-function roundStep(value: number, step: number): number {
-  const decimals = Math.max(0, Math.ceil(-Math.log10(step)) + 2);
-  return Number(value.toFixed(Math.min(10, decimals)));
+function decimalsOf(value: number): number {
+  return /\.(\d+)$/.exec(String(value))?.[1]?.length ?? 0;
+}
+
+/** A step from a value, to as many decimals as either has, so no cent is lost and no float noise shows. */
+function stepped(value: number, by: number): number {
+  return Number((value + by).toFixed(Math.min(20, Math.max(decimalsOf(value), decimalsOf(by)))));
 }
 
 /**
@@ -218,7 +222,7 @@ export function NumberField({
   const nudge = (direction: 1 | -1, event: KeyboardEvent) => {
     const magnitude = event.shiftKey || event.altKey ? step * modifierMultiplier : step;
     const current = Number.isFinite(Number(draft)) && draft.trim() !== '' ? Number(draft) : (value ?? 0);
-    const next = roundStep(current + direction * magnitude, magnitude);
+    const next = stepped(current, direction * magnitude);
     setDraft(String(next));
     onChange(next);
   };

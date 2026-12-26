@@ -5,11 +5,13 @@
  * would change, and the plan keeps the user's own numbers until they say
  * otherwise. This module is the "say otherwise".
  *
- * Matching a reported adjustment back to an event is positional. The engine
- * walks active scenarios in order and, inside each, the events carrying an
- * optimize block in order, so the nth adjustment reported for a scenario is
- * that scenario's nth optimize-carrying event. Names cannot do this job:
- * scenario names are unique but event names are not.
+ * Matching a reported adjustment back to an event is positional, in the plan
+ * that was run. The engine walks active scenarios in order and, inside each,
+ * the events carrying an optimize block in order, so the nth adjustment
+ * reported for a scenario is that scenario's nth optimize-carrying event.
+ * Names cannot do this job: scenario names are unique but event names are not.
+ * The plan on screen can have moved on since, so there the event is found by
+ * its id and never by a position another event may have taken.
  */
 
 import type { ForecastResults, OptimizationSummary } from '../engine/types';
@@ -34,14 +36,14 @@ export function adjustmentsOf(results: ForecastResults): Adjustment[] {
   return out;
 }
 
-/** The plan event an adjustment refers to, or null if the plan has moved on. */
-function targetOf(config: ConfigModel, adjustment: Adjustment): EventModel | null {
-  const scenario = config.scenarios.find(
-    (candidate) => candidate.active && candidate.name === adjustment.scenarioName,
-  );
-  if (!scenario) return null;
-  const targets = scenario.events.filter((event) => event.optimize !== null);
-  const event = targets[adjustment.ordinal];
+/** The event an adjustment refers to, as `config` has it, or null if the plan has moved on. */
+function targetOf(config: ConfigModel, adjustment: Adjustment, ran: ConfigModel): EventModel | null {
+  // The engine is given trimmed names, and reports them.
+  const id = ran.scenarios
+    .find((candidate) => candidate.active && candidate.name.trim() === adjustment.scenarioName.trim())
+    ?.events.filter((event) => event.optimize !== null)[adjustment.ordinal]?.id;
+  if (id === undefined) return null;
+  const event = config.scenarios.flatMap((scenario) => scenario.events).find((candidate) => candidate.id === id);
   if (!event || !event.optimize) return null;
   // The optimize block may have been retargeted since the run; writing the
   // chosen value into a field nobody asked about would be worse than nothing.
@@ -74,9 +76,10 @@ function adjusted(event: EventModel, summary: OptimizationSummary): EventModel {
  */
 export type AdjustmentStatus = 'unchanged' | 'pending' | 'applied' | 'missing';
 
-export function adjustmentStatus(config: ConfigModel, adjustment: Adjustment): AdjustmentStatus {
+/** `ran` is the plan the adjustment was reported on, when `config` was edited since. */
+export function adjustmentStatus(config: ConfigModel, adjustment: Adjustment, ran = config): AdjustmentStatus {
   if (adjustment.summary.value === adjustment.summary.original) return 'unchanged';
-  const event = targetOf(config, adjustment);
+  const event = targetOf(config, adjustment, ran);
   if (!event) return 'missing';
   const next = adjusted(event, adjustment.summary);
   const same =
@@ -87,8 +90,8 @@ export function adjustmentStatus(config: ConfigModel, adjustment: Adjustment): A
   return same ? 'applied' : 'pending';
 }
 
-export function applyAdjustment(config: ConfigModel, adjustment: Adjustment): ConfigModel {
-  const event = targetOf(config, adjustment);
+export function applyAdjustment(config: ConfigModel, adjustment: Adjustment, ran = config): ConfigModel {
+  const event = targetOf(config, adjustment, ran);
   if (!event) return config;
   const next = adjusted(event, adjustment.summary);
   return {
@@ -103,6 +106,6 @@ export function applyAdjustment(config: ConfigModel, adjustment: Adjustment): Co
   };
 }
 
-export function applyAdjustments(config: ConfigModel, adjustments: Adjustment[]): ConfigModel {
-  return adjustments.reduce(applyAdjustment, config);
+export function applyAdjustments(config: ConfigModel, adjustments: Adjustment[], ran = config): ConfigModel {
+  return adjustments.reduce((plan, adjustment) => applyAdjustment(plan, adjustment, ran), config);
 }

@@ -300,7 +300,8 @@ export function newTarget(entry: Named): TargetRef {
 /* choices, options and who selects them                                */
 /* ------------------------------------------------------------------ */
 
-function freshName(prefix: string, taken: string[]): string {
+/** "<prefix> N", counting on from the names there are until one is free. */
+export function freshName(prefix: string, taken: string[]): string {
   let n = taken.length + 1;
   while (taken.includes(`${prefix} ${n}`)) n += 1;
   return `${prefix} ${n}`;

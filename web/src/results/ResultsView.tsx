@@ -356,6 +356,16 @@ export function ResultsView({
     return { dates: d, liquid: l, total: t, netWorth: pathHasBalance(shown.rows, index) ? n : undefined, rows: r };
   }, [shown.rows, index]);
 
+  // Every scenario can be switched off, and then the engine has no path to report.
+  if (results.scenarios.length === 0) {
+    return (
+      <p class="empty">
+        No scenario in this plan is active, so there is no forecast to show. Tick Active on a scenario in
+        the Planning Workspace and run the forecast again.
+      </p>
+    );
+  }
+
   return (
     <RunGuardrails.Provider value={guardrails}>
       <div class="results">

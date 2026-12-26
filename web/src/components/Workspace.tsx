@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { addChoice, linkTargets, removeChoice } from '../config/choices';
+import { addChoice, freshName, linkTargets, removeChoice } from '../config/choices';
 import { HELP } from '../config/help';
 import {
   findReplicates,
@@ -692,7 +692,8 @@ export function Workspace({
             type="button"
             class="btn"
             onClick={() => {
-              const scenario = emptyScenario(`scenario ${config.scenarios.length + 1}`, config.choices);
+              const name = freshName('scenario', config.scenarios.map((existing) => existing.name.trim()));
+              const scenario = emptyScenario(name, config.choices);
               onChange({ ...config, scenarios: [...config.scenarios, scenario] });
               window.setTimeout(() => jump(`section-scenario-${scenario.id}`), 0);
             }}

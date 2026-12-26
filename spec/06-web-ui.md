@@ -42,7 +42,10 @@ These are the properties that must survive any redesign:
   under the field it is about. A warning is styled more quietly than an error and
   begins "Warning: ". An entry that is collapsed says when something inside it needs
   attention. Nothing typed is discarded or corrected in silence: text that is not a
-  number stays in its field with its error. A failure that belongs to no field
+  number stays in its field with its error. A pasted number loses only the marks around
+  it (a currency symbol, separators that group its thousands, a percent sign) and stays
+  negative when it is written with a typeset minus or in parentheses. Text that could be
+  another amount without its marks, such as a decimal comma, stays with its error. A failure that belongs to no field
   appears beside the control that started the action, added to the text there, never
   in place of it. Only what concerns the whole app is a page banner: an engine that
   did not load, a saved draft that could not be restored, a browser that is not saving
@@ -162,7 +165,8 @@ The app covers, at a coarse grain:
   blind. Editing is where a run is shaped and started; reading results is not.
   A run reports what the optimizer chose but never edits the plan itself: each adjustment
   is applied to the plan only when the reader asks, and the results say plainly that the
-  plan still holds their own values until then. Any download that would carry unapplied adjustments says so,
+  plan still holds their own values until then. After an edit, an adjustment still
+  applies to the event it was chosen for and to no other. Any download that would carry unapplied adjustments says so,
   so the plan on screen and the file that leaves the app never disagree in silence.
   An optimizer block's **Held to** select offers "Emergency fund", the default, which
   writes no key, and then each of the plan's guardrails by name. A name the plan no
@@ -171,7 +175,8 @@ The app covers, at a coarse grain:
   emergency fund, `floor · min cash · headroom`; against a cash floor or a lasts,
   `held to <name> · floor · lowest cash` (or `lowest balance`) ` · headroom`; against a
   debt-free, `held to <name>` with the guardrail's own wording for when the debt clears.
-- **Results** — per-scenario summary (emergency fund, optimizer adjustments), a chart of
+- **Results** — a run in which no scenario is active says so and shows nothing else.
+  Otherwise, per-scenario summary (emergency fund, optimizer adjustments), a chart of
   liquid and total over time, and the full month-by-month table. The table initially
   shows Date, Liquid, and Total. For a path that owes something or holds an asset in
   some month, the chart adds net worth as a dashed third line, which is not tinted below
@@ -340,8 +345,12 @@ The app covers, at a coarse grain:
   reading is shown: it carries both (chapter 05).
 - **Getting data in and out** — uploading a version 2 config (choices and
   selections are kept; a file with no `version` field or in the older finance-forecast
-  format is refused with an explanation), downloading the engine-serialized
-  v2 YAML, and downloading the engine-rendered CSV (chapter 05).
+  format is refused with an explanation). A file the engine finds errors in still loads
+  when the editor can hold what is wrong, to be put right under its field. A file with a
+  value the editor has no way to hold, such as words for an amount, is refused, naming
+  the value, since loading it without the value would make another plan of it. A
+  setting the engine does not know is left out and named in the status line. The
+  engine-serialized v2 YAML and the engine-rendered CSV (chapter 05) can be downloaded.
 - **Resetting** to a built-in starter config, and a System / Light / Dark theme. The
   starter lists a car as an asset, with its car loan secured on it, so a first
   forecast already shows assets, debt, net worth and equity.

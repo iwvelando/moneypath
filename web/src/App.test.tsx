@@ -12,6 +12,7 @@ import {
   emptyGuardrail,
   emptyInvestment,
   emptyLoan,
+  emptyOptimize,
   emptyAsset,
   emptyOption,
   emptyShock,
@@ -473,6 +474,59 @@ describe('the app', () => {
     expect(container.querySelector('.toolbar__hint')).toBeNull();
   });
 
+  it('never applies an adjustment to another event after its own is removed', async () => {
+    const config = starterConfig();
+    config.simulation.startingCash = 2_000_000;
+    const target = (name: string, amount: number, min: number) => ({
+      ...emptyEvent(), name, amount, optimize: { ...emptyOptimize(), min, max: 0 },
+    });
+    config.scenarios[0]!.events = [target('Sabbatical', -100, -300), target('Books', -25, -50)];
+    seedPlan(config);
+    window.localStorage.setItem(KEYS.optimize, 'true');
+    await act(async () => {
+      render(<App />, container);
+    });
+    await settle();
+    await act(async () => {
+      button('Run Forecast').click();
+    });
+    await settle(600);
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('[aria-label="Remove Sabbatical"]')!.click();
+    });
+    await settle(100);
+
+    // Only Books still has somewhere to put its value, and it is its own.
+    const applying = Array.from(container.querySelectorAll('button')).filter((b) => b.textContent === 'Apply to plan');
+    expect(applying).toHaveLength(1);
+    await act(async () => {
+      applying[0]!.click();
+    });
+    await settle(600);
+    expect(savedAmount()).toBe(-50);
+  });
+
+  it('says so when no scenario is active, and keeps working', async () => {
+    const config = starterConfig();
+    for (const scenario of config.scenarios) scenario.active = false;
+    seedPlan(config);
+    await act(async () => {
+      render(<App />, container);
+    });
+    await settle();
+    await act(async () => {
+      button('Run Forecast').click();
+    });
+    await settle(600);
+    expect(container.querySelector('#panel-results')!.textContent).toContain('No scenario in this plan is active');
+    expect(container.querySelector('.results')).toBeNull();
+
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('#tab-workspace')!.click();
+    });
+    expect(container.querySelector<HTMLElement>('#panel-workspace')!.hidden).toBe(false);
+  });
+
   it('requires a fresh forecast before keeping a flip after the plan changes', async () => {
     const config = planWithAChoice();
     seedPlan(config);
@@ -871,6 +925,46 @@ describe('the app', () => {
     expect(container.querySelector('.toolbar__error')).toBeNull();
     expect(container.querySelector('.toolbar__status')?.textContent).toBe('Loaded plan.yaml into the editor.');
     expect(container.querySelector('.notices')).toBeNull();
+  });
+
+  it('does not load a file whose values the editor cannot hold, and says which', async () => {
+    await act(async () => {
+      render(<App />, container);
+    });
+    await settle();
+    const before = container.querySelector<HTMLInputElement>('#section-simulation input')!.value;
+
+    const upload = async (text: string) => {
+      const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+      Object.defineProperty(input, 'files', { configurable: true, value: [new File([text], 'plan.yaml')] });
+      await act(async () => {
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      await settle(100);
+    };
+    const head = 'version: 2\nsimulation: {startDate: 2031-01, endDate: 2032-01, startingCash: 5}\n';
+
+    // Dropping the down payment would forecast another loan than the file's.
+    await upload(
+      `${head}common: {loans: [{name: Car, principal: 9000, downPayment: ten thousand, interestRate: 5, term: 12, startDate: 2031-01}]}\nscenarios: [{name: only}]\n`,
+    );
+    expect(container.querySelector('.toolbar__error')?.textContent).toBe(
+      'plan.yaml was not loaded. Baseline, loan “Car”, downPayment: This must be a number.',
+    );
+    expect(container.querySelector<HTMLInputElement>('#section-simulation input')!.value).toBe(before);
+
+    // A setting nobody knows changes no forecast: the plan loads without it.
+    await upload(`${head}scenarios: [{name: only, colour: green}]\n`);
+    expect(container.querySelector('.toolbar__error')).toBeNull();
+    expect(container.querySelector('.toolbar__status')?.textContent).toBe(
+      'Loaded plan.yaml into the editor. Left out: Scenario “only”: “colour” is not a setting moneypath knows, so it is ignored.',
+    );
+    expect(container.querySelector<HTMLInputElement>('#section-simulation input')!.value).toBe('2031-01');
+
+    // What the editor can hold loads, to be put right under its own field.
+    await upload(`${head}scenarios: [{name: only, events: [{name: Gym, amount: -5, frequency: 0}]}]\n`);
+    expect(container.querySelector('.toolbar__status')?.textContent).toBe('Loaded plan.yaml into the editor.');
+    expect(container.querySelector('[data-path="scenarios.0.events.0.frequency"]')?.textContent).toContain('1 or more');
   });
 
   it('says so when the browser will not save the plan', async () => {

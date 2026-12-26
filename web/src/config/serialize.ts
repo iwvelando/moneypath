@@ -132,8 +132,10 @@ export function serializeLoan(loan: LoanModel): JsonObject {
   put(out, 'mortgageInsuranceCutoff', loan.mortgageInsuranceCutoff);
   put(out, 'earlyPayoffThreshold', loan.earlyPayoffThreshold);
   put(out, 'earlyPayoffDate', loan.earlyPayoffDate.trim());
-  if (loan.sellProperty) {
-    out['sellProperty'] = true;
+  if (loan.sellProperty) out['sellProperty'] = true;
+  // Without a sale these have no effect and are left out, except on a secured
+  // loan, which cannot have them: its form shows them for the engine's error.
+  if (loan.sellProperty || loan.asset.trim() !== '') {
     put(out, 'sellPrice', loan.sellPrice);
     put(out, 'sellCostsNet', loan.sellCostsNet);
   }
@@ -338,7 +340,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 function readString(value: unknown): string {
   if (typeof value === 'string') return value;
-  if (typeof value === 'number') return String(value);
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
   if (value instanceof Date) {
     return `${String(value.getUTCFullYear()).padStart(4, '0')}-${String(
       value.getUTCMonth() + 1,
@@ -350,7 +352,8 @@ function readString(value: unknown): string {
 function readNumber(value: unknown): number | null {
   if (typeof value === 'number' && Number.isFinite(value)) return value;
   if (typeof value === 'string' && value.trim() !== '') {
-    const parsed = Number(value);
+    // YAML as the engine reads it allows underscores between digits: 1_000.
+    const parsed = Number(value.replace(/(\d)_+(?=\d)/g, '$1'));
     if (Number.isFinite(parsed)) return parsed;
   }
   return null;

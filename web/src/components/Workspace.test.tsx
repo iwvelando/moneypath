@@ -638,6 +638,23 @@ describe('finding optimized events', () => {
 });
 
 describe('the section navigation', () => {
+  it('gives an added scenario a name no other scenario has', async () => {
+    // As after adding three and removing the first: the next number is taken.
+    await mount(makeConfig([], [emptyScenario('scenario 2'), emptyScenario('scenario 3')]));
+    await click('Add scenario');
+    expect(latest.scenarios.map((s) => s.name)).toEqual(['scenario 2', 'scenario 3', 'scenario 4']);
+  });
+
+  it('shows a growth it does not know as written, on an effect that uses none', async () => {
+    const config = makeConfig([], [emptyScenario('plan')]);
+    config.shocks = [{
+      ...emptyShock(), name: 'Crash',
+      effects: [{ ...emptyEffect(), kind: 'marketFall', drop: 10, growth: { mode: 'yearly', rate: null } }],
+    }];
+    await mount(config);
+    expect(container.querySelector('[data-path="shocks.0.effects.0.growth"]')?.textContent).toContain('yearly');
+  });
+
   it('opens a complete table of contents with scenarios nested beneath Scenarios', async () => {
     await mount(makeConfig([], [emptyScenario('plan a'), emptyScenario('plan b')]));
     expect(container.querySelector('.sectionnav__panel')).toBeNull();
