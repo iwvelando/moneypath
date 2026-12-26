@@ -441,3 +441,45 @@ scenarios:
 		}
 	}
 }
+
+// Every frequency longer than the plan acts alike, and the bounds still reach
+// past them: a yearly payment that works as written stays yearly.
+func TestOptimizerKeepsAFrequencyLongerThanThePlan(t *testing.T) {
+	_, sc := optimized(t, `
+version: 2
+simulation: {startDate: 2027-01, endDate: 2027-04, startingCash: 500}
+recommendations: {emergencyFundMonths: 0}
+guardrails: [{name: Reserve, kind: cashFloor, amount: 400}]
+scenarios:
+  - name: plan
+    events:
+      - {name: Premium, amount: -100, frequency: 12, optimize: {field: frequency, min: 1, max: 24, guardrail: Reserve}}
+`)
+	if opt := sc.Optimizations[0]; !opt.Converged || opt.Value != 12 || len(opt.Notes) != 0 {
+		t.Errorf("chose %s converged %v notes %q, want 12 kept", opt.ValueDisplay, opt.Converged, opt.Notes)
+	}
+}
+
+// Spec chapter 04 §7 step 4: with no candidate left, the figures are those of
+// the plan as written, even when the event does not happen in it.
+func TestOptimizerWithNoCandidateReportsThePlanAsWritten(t *testing.T) {
+	_, sc := optimized(t, `
+version: 2
+simulation: {startDate: 2027-01, endDate: 2027-04, startingCash: 500}
+recommendations: {emergencyFundMonths: 0}
+guardrails: [{name: Reserve, kind: cashFloor, amount: 400}]
+scenarios:
+  - name: plan
+    events:
+      - {name: Pay, amount: 100}
+      - {name: Roof, amount: -300, startDate: 2027-06, endDate: 2027-06, optimize: {field: startDate, minDate: 2027-05, maxDate: 2027-09, guardrail: Reserve}}
+`)
+	// Cash is lowest in January, at 500 + 100, since the roof is never paid.
+	opt := sc.Optimizations[0]
+	if opt.Converged || opt.ValueDisplay != "2027-06" || opt.Guardrail == nil {
+		t.Fatalf("converged %v on %s, guardrail %v, want 2027-06 kept with its guardrail's result", opt.Converged, opt.ValueDisplay, opt.Guardrail)
+	}
+	if opt.Floor != 400 || opt.MinimumCash != 600 || opt.Headroom != 200 {
+		t.Errorf("floor %v, minimum cash %v, headroom %v, want 400, 600 and 200", opt.Floor, opt.MinimumCash, opt.Headroom)
+	}
+}
