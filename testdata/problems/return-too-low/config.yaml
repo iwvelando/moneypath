@@ -1,0 +1,15 @@
+version: 2
+simulation: {startDate: 2027-01, endDate: 2030-12, startingCash: 0}
+shocks:
+  - name: Crash
+    effects:
+      - {kind: returns, annualReturnRate: -1200.5, months: 2}
+  - name: Wiped out
+    effects:
+      - {kind: returns, annualReturnRate: -1200, months: 1}
+common:
+  investments:
+    - {name: Brokerage, startingValue: 1000, annualReturnRate: -1500}
+    - {name: Lost, startingValue: 1000, annualReturnRate: -1200}
+scenarios:
+  - name: plan

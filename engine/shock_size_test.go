@@ -11,6 +11,7 @@ func TestShockSizeLimitBoundaries(t *testing.T) {
 		dropRange   = "The limit must be more than 0% and at most 100%."
 		wholeMonths = "The limit must be a whole number of months, 1 or more."
 		wholeStep   = "The increment must be a whole number of months."
+		returnsLow  = "The limit must be -1200% or more."
 		percentLow  = "The limit must be -100% or more."
 		inflLow     = "The limit must be more than -100%."
 		notAbove    = "The limit must be above the starting value."
@@ -39,6 +40,8 @@ func TestShockSizeLimitBoundaries(t *testing.T) {
 		{sizeInflation, 2, "increase", 2, 1, notAbove},
 		{sizeReturnRate, 7, "decrease", 7, 1, notBelow},
 		{sizeReturnRate, 7, "increase", 10, 1, returnsUp},
+		{sizeReturnRate, 7, "decrease", -1200, 1, ok},
+		{sizeReturnRate, 7, "decrease", -1200.5, 1, returnsLow},
 	} {
 		limit, increment := tc.limit, tc.increment
 		err := shockSizeLimits(ShockSizeTarget{Size: tc.size, Start: tc.start}, BreakingPointSearch{

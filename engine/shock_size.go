@@ -137,6 +137,10 @@ func shockSizeLimits(t ShockSizeTarget, search BreakingPointSearch) error {
 		if !(l > 0 && l <= 100) {
 			return fmt.Errorf("The limit must be more than 0%% and at most 100%%.")
 		}
+	case sizeReturnRate:
+		if l < config.LowestReturn {
+			return fmt.Errorf("The limit must be %d%% or more.", config.LowestReturn)
+		}
 	case sizeInflation:
 		if !(l > -100) {
 			return fmt.Errorf("The limit must be more than -100%%.")

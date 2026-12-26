@@ -2,6 +2,7 @@ package engine
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -157,10 +158,21 @@ scenarios:
 		{"end before a written start", "startDate: 2027-02, endDate: 2027-03", "endDate", "2027-01", "2027-03",
 			"2027-02", "2027-03", []string{unable("2027-01", "2027-03"),
 				"end months before 2027-02 were not tried, since the event would end before it starts"}},
-		{"no month left to start", "startDate: 2027-01, endDate: 2027-01", "startDate", "2027-02", "2027-03",
-			"2027-01", "2027-01", []string{"every start month from 2027-02 to 2027-03 is after the event ends (2027-01)"}},
-		{"no month left to end", "startDate: 2027-03, endDate: 2027-03", "endDate", "2027-01", "2027-02",
-			"2027-03", "2027-03", []string{"every end month from 2027-01 to 2027-02 is before the event starts (2027-03)"}},
+		{"no month left to start", "startDate: 2027-01, endDate: 2027-02", "startDate", "2027-03", "2027-04",
+			"2027-01", "2027-02", []string{"every start month from 2027-03 to 2027-04 is after the event ends (2027-02)"}},
+		{"no month left to end", "startDate: 2027-03, endDate: 2027-04", "endDate", "2027-01", "2027-02",
+			"2027-03", "2027-04", []string{"every end month from 2027-01 to 2027-02 is before the event starts (2027-03)"}},
+		{"start after the plan, before a later end", "startDate: 2027-01, endDate: 2027-09", "startDate", "2027-01", "2027-08",
+			"2027-01", "2027-09", []string{unable("2027-01", "2027-08"),
+				"months in which the event would not happen inside the plan were not tried"}},
+		{"end before the plan, after an earlier start", "startDate: 2026-06, endDate: 2027-02", "endDate", "2026-08", "2027-02",
+			"2026-06", "2027-02", []string{unable("2026-08", "2027-02"),
+				"months in which the event would not happen inside the plan were not tried"}},
+		{"a one-off beyond both ends of the plan", "startDate: 2027-02, endDate: 2027-02", "startDate", "2026-10", "2027-09",
+			"2027-02", "2027-02", []string{unable("2026-10", "2027-09"),
+				"months in which the event would not happen inside the plan were not tried"}},
+		{"a one-off with no month in the plan", "startDate: 2027-02, endDate: 2027-02", "endDate", "2027-05", "2027-09",
+			"2027-02", "2027-02", []string{"the event would not happen inside the plan (2027-01 to 2027-04) in any month from 2027-05 to 2027-09"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cfg, sc := optimized(t, strings.NewReplacer("DATES", tc.dates, "FIELD", tc.field, "MIN", tc.min, "MAX", tc.max).Replace(doc))
@@ -194,5 +206,280 @@ scenarios:
 	reloads(t, cfg)
 	if opt := sc.Optimizations[0]; !opt.Converged || opt.ValueDisplay != "2027-03" || len(opt.Notes) != 0 {
 		t.Errorf("chose %s converged %v notes %q, want 2027-03 with nothing to explain", opt.ValueDisplay, opt.Converged, opt.Notes)
+	}
+}
+
+// Spec chapter 04 §7: a one-off moves as a whole, whichever
+// of its months the block names. Moved by one month alone it would vanish, or
+// repeat in every month between.
+func TestOptimizerMovesAOneOffWhole(t *testing.T) {
+	const doc = `
+version: 2
+simulation: {startDate: 2027-01, endDate: 2027-06, startingCash: 500}
+recommendations: {emergencyFundMonths: 0}
+guardrails: [{name: Reserve, kind: cashFloor, amount: 500}]
+scenarios:
+  - name: plan
+    events:
+      - {name: Pay, amount: 100}
+      - {name: Roof, amount: ROOF, DATES, optimize: {field: FIELD, minDate: 2026-06, maxDate: 2028-01, guardrail: Reserve}}
+`
+	for _, tc := range []struct{ name, roof, dates, want string }{
+		// Cash is 500 + 100 a month, so $300 fits from the third month.
+		{"later", "-300", "startDate: 2027-01, endDate: 2027-01", "2027-03"},
+		// Its end left out, an event in the plan's last month is one too.
+		{"with a default end", "-700", "startDate: 2027-06", "2027-06"},
+	} {
+		for _, field := range []string{"startDate", "endDate"} {
+			t.Run(tc.name+" by "+field, func(t *testing.T) {
+				cfg, sc := optimized(t, strings.NewReplacer("ROOF", tc.roof, "DATES", tc.dates, "FIELD", field).Replace(doc))
+				reloads(t, cfg)
+				ev, opt := cfg.Scenarios[0].Events[1], sc.Optimizations[0]
+				if !opt.OneOff {
+					t.Error("not reported as a one-off")
+				}
+				if tc.name == "with a default end" {
+					// $700 never fits: 500 + 600 − 700 is short in June.
+					if opt.Converged || ev.ResolvedStart.String() != tc.want || ev.ResolvedEnd.String() != tc.want {
+						t.Errorf("converged %v at %s to %s, want it kept in %s", opt.Converged, ev.ResolvedStart, ev.ResolvedEnd, tc.want)
+					}
+					return
+				}
+				if !opt.Converged || opt.ValueDisplay != tc.want || ev.StartDate != tc.want || ev.EndDate != tc.want {
+					t.Errorf("converged %v, chose %s, event %q to %q, want %s for both", opt.Converged, opt.ValueDisplay, ev.StartDate, ev.EndDate, tc.want)
+				}
+			})
+		}
+	}
+}
+
+// Earlier is the way to go when a payment falls before the money is needed.
+func TestOptimizerMovesAOneOffEarlier(t *testing.T) {
+	cfg, sc := optimized(t, `
+version: 2
+simulation: {startDate: 2027-01, endDate: 2027-06, startingCash: 500}
+recommendations: {emergencyFundMonths: 0}
+guardrails: [{name: Reserve, kind: cashFloor, amount: 600, startDate: 2027-03}]
+scenarios:
+  - name: plan
+    events:
+      - {name: Bonus, amount: 100, startDate: 2027-05, endDate: 2027-05, optimize: {field: startDate, minDate: 2027-01, maxDate: 2027-06, guardrail: Reserve}}
+`)
+	reloads(t, cfg)
+	if ev, opt := cfg.Scenarios[0].Events[0], sc.Optimizations[0]; !opt.Converged || ev.StartDate != "2027-03" || ev.EndDate != "2027-03" {
+		t.Errorf("converged %v, bonus %q to %q, want 2027-03 for both", opt.Converged, ev.StartDate, ev.EndDate)
+	}
+	// Paid once, not in every month from March to May.
+	if got := sc.Liquid[len(sc.Liquid)-1]; got != 600 {
+		t.Errorf("ending cash = %v, want 600", got)
+	}
+}
+
+// Spec chapter 04 §7: a value that leaves the event no occurrence inside the
+// plan is no candidate, however it does so. A bill that is never paid would
+// hold any floor.
+func TestOptimizerNeverSkipsAnEvent(t *testing.T) {
+	const doc = `
+version: 2
+simulation: {startDate: 2027-01, endDate: 2027-04, startingCash: 500}
+recommendations: {emergencyFundMonths: 0}
+guardrails: [{name: Reserve, kind: cashFloor, amount: 500}]
+scenarios:
+  - name: plan
+    events:
+      - {name: Premium, amount: -900, SCHEDULE, optimize: {BOUNDS, guardrail: Reserve}}
+`
+	const left = "months in which the event would not happen inside the plan were not tried"
+	for _, tc := range []struct{ name, schedule, bounds, note string }{
+		{"a stride over the plan by its start", "startDate: 2027-01, endDate: 2027-04, frequency: 12",
+			"field: startDate, minDate: 2026-12, maxDate: 2027-04", left},
+		{"a stride over the plan by its end", "startDate: 2026-09, endDate: 2027-04, frequency: 6",
+			"field: endDate, minDate: 2027-01, maxDate: 2027-04", left},
+		{"over before the plan starts", "startDate: 2026-10, endDate: 2026-12",
+			"field: startDate, minDate: 2026-08, maxDate: 2027-04",
+			"the event would not happen inside the plan (2027-01 to 2027-04) in any month from 2026-08 to 2027-04"},
+		{"begun after the plan ends", "startDate: 2027-06, endDate: 2027-09",
+			"field: endDate, minDate: 2027-01, maxDate: 2027-12",
+			"the event would not happen inside the plan (2027-01 to 2027-04) in any month from 2027-01 to 2027-12"},
+		{"a longer frequency", "startDate: 2026-10, endDate: 2027-04, frequency: 3",
+			"field: frequency, min: 1, max: 24", "frequencies at which the event would not happen inside the plan were not tried"},
+		{"only frequencies too long", "startDate: 2026-10, endDate: 2027-04, frequency: 3",
+			"field: frequency, min: 7, max: 1000000000",
+			"the event would not happen inside the plan (2027-01 to 2027-04) at any frequency from 7 to 1000000000"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := loadConfig(t, strings.NewReplacer("SCHEDULE", tc.schedule, "BOUNDS", tc.bounds).Replace(doc))
+			before := *cfg.Scenarios[0].Events[0]
+			res, err := Run(cfg, Options{Optimize: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			opt, ev := res.Scenarios[0].Optimizations[0], cfg.Scenarios[0].Events[0]
+			if opt.Converged || ev.StartDate != before.StartDate || ev.EndDate != before.EndDate || ev.ResolvedFrequency != before.ResolvedFrequency {
+				t.Errorf("converged %v on %s, want the event left as it was", opt.Converged, opt.ValueDisplay)
+			}
+			if opt.Notes[len(opt.Notes)-1] != tc.note {
+				t.Errorf("notes = %q, want the last %q", opt.Notes, tc.note)
+			}
+		})
+	}
+}
+
+// Months that work can lie on both sides of months without an occurrence.
+func TestOptimizerSearchesAcrossGaps(t *testing.T) {
+	cfg, sc := optimized(t, `
+version: 2
+simulation: {startDate: 2027-01, endDate: 2027-04, startingCash: 0}
+recommendations: {emergencyFundMonths: 0}
+guardrails: [{name: Reserve, kind: cashFloor, amount: 0}]
+scenarios:
+  - name: plan
+    events:
+      - {name: Pay, amount: 100}
+      - {name: Premium, amount: -300, startDate: 2027-01, endDate: 2027-04, frequency: 12, optimize: {field: startDate, minDate: 2026-01, maxDate: 2027-04, guardrail: Reserve}}
+`)
+	reloads(t, cfg)
+	// From January $300 is affordable in March. The months from May to December
+	// of 2026 would skip it and are nearer than March and April of that year.
+	if opt := sc.Optimizations[0]; !opt.Converged || opt.ValueDisplay != "2027-03" {
+		t.Errorf("chose %s converged %v, want 2027-03", opt.ValueDisplay, opt.Converged)
+	}
+	if got := sc.Liquid[3]; got != 100 {
+		t.Errorf("ending cash = %v, want 100: the premium is paid once", got)
+	}
+}
+
+// Spec chapter 04 §7: a target left as it was keeps its keys as written, so a
+// month left out still follows the plan's own when the plan is changed.
+func TestOptimizerWritesOnlyWhatItChanges(t *testing.T) {
+	const doc = `
+version: 2
+simulation: {startDate: 2027-01, endDate: 2027-04, startingCash: 500}
+recommendations: {emergencyFundMonths: 0}
+guardrails: [{name: Reserve, kind: cashFloor, amount: 500}]
+scenarios:
+  - name: plan
+    events:
+      - {name: Pay, amount: 100}
+      - {name: Roof, amount: ROOF, DATES, optimize: {BOUNDS, guardrail: Reserve}}
+`
+	const dates = "minDate: 2027-01, maxDate: 2027-04"
+	for _, tc := range []struct{ name, roof, dates, bounds string }{
+		{"no end, nothing works", "-950", "startDate: 2027-04", "field: startDate, " + dates},
+		{"no end, already works", "-50", "startDate: 2027-04", "field: startDate, " + dates},
+		{"no start, nothing works", "-950", "endDate: 2027-01", "field: endDate, " + dates},
+		{"no start, already works", "-50", "endDate: 2027-01", "field: startDate, " + dates},
+		{"no frequency, already works", "-50", "startDate: 2027-02", "field: frequency, min: 1, max: 3"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			text := strings.NewReplacer("ROOF", tc.roof, "DATES", tc.dates, "BOUNDS", tc.bounds).Replace(doc)
+			want, err := yaml.Marshal(loadConfig(t, text))
+			if err != nil {
+				t.Fatal(err)
+			}
+			cfg, sc := optimized(t, text)
+			got, err := yaml.Marshal(cfg)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if o := sc.Optimizations[0]; o.Value != o.Original {
+				t.Fatalf("chose %s, want this case to change nothing", o.ValueDisplay)
+			}
+			if string(got) != string(want) {
+				t.Errorf("the plan was rewritten:\n%s\nwant:\n%s", got, want)
+			}
+		})
+	}
+}
+
+// An event that never happens as written is not a plan that works: the search
+// goes on to a month in which it does.
+func TestOptimizerDoesNotKeepAnEventThatNeverHappens(t *testing.T) {
+	cfg, sc := optimized(t, `
+version: 2
+simulation: {startDate: 2027-01, endDate: 2027-04, startingCash: 0}
+recommendations: {emergencyFundMonths: 0}
+guardrails: [{name: Reserve, kind: cashFloor, amount: 0}]
+scenarios:
+  - name: plan
+    events:
+      - {name: Pay, amount: 100}
+      - {name: Premium, amount: -300, startDate: 2026-10, endDate: 2027-04, frequency: 12, optimize: {field: startDate, minDate: 2026-01, maxDate: 2027-04, guardrail: Reserve}}
+`)
+	reloads(t, cfg)
+	if opt := sc.Optimizations[0]; !opt.Converged || opt.ValueDisplay != "2027-03" || sc.Liquid[3] != 100 {
+		t.Errorf("chose %s converged %v, ending cash %v, want 2027-03 and 100", opt.ValueDisplay, opt.Converged, sc.Liquid[3])
+	}
+}
+
+// The longest frequencies there are neither hang the search nor turn negative.
+func TestOptimizerWithExtremeFrequencies(t *testing.T) {
+	const doc = `
+version: 2
+simulation: {startDate: 2027-01, endDate: 2027-04, startingCash: 500}
+recommendations: {emergencyFundMonths: 0}
+guardrails: [{name: Reserve, kind: cashFloor, amount: 500}]
+scenarios:
+  - name: plan
+    events:
+      - {name: Premium, amount: -900, startDate: START, frequency: EVERY, optimize: {field: frequency, min: MIN, max: 1000000000, guardrail: Reserve}}
+`
+	for _, tc := range []struct{ start, every, min string }{
+		{"2027-01", "3", "999999999"},
+		{"2027-01", "9223372036854775807", "1"},
+		{"2026-10", "9223372036854775807", "1"},
+		{"2026-10", "9223372036854775807", "999999999"},
+	} {
+		cfg, sc := optimized(t, strings.NewReplacer("START", tc.start, "EVERY", tc.every, "MIN", tc.min).Replace(doc))
+		reloads(t, cfg)
+		opt := sc.Optimizations[0]
+		if opt.Converged || strconv.Itoa(cfg.Scenarios[0].Events[0].ResolvedFrequency) != tc.every {
+			t.Errorf("from %s every %s: converged %v, frequency now %d", tc.start, tc.every, opt.Converged, cfg.Scenarios[0].Events[0].ResolvedFrequency)
+		}
+		if strings.HasPrefix(opt.OriginalDisplay, "-") || strings.HasPrefix(opt.ValueDisplay, "-") {
+			t.Errorf("from %s every %s: shown as %s and %s", tc.start, tc.every, opt.OriginalDisplay, opt.ValueDisplay)
+		}
+	}
+}
+
+// Every frequency longer than the plan acts alike, and the bounds still reach
+// past them: a yearly payment that works as written stays yearly.
+func TestOptimizerKeepsAFrequencyLongerThanThePlan(t *testing.T) {
+	_, sc := optimized(t, `
+version: 2
+simulation: {startDate: 2027-01, endDate: 2027-04, startingCash: 500}
+recommendations: {emergencyFundMonths: 0}
+guardrails: [{name: Reserve, kind: cashFloor, amount: 400}]
+scenarios:
+  - name: plan
+    events:
+      - {name: Premium, amount: -100, frequency: 12, optimize: {field: frequency, min: 1, max: 24, guardrail: Reserve}}
+`)
+	if opt := sc.Optimizations[0]; !opt.Converged || opt.Value != 12 || len(opt.Notes) != 0 {
+		t.Errorf("chose %s converged %v notes %q, want 12 kept", opt.ValueDisplay, opt.Converged, opt.Notes)
+	}
+}
+
+// Spec chapter 04 §7 step 4: with no candidate left, the figures are those of
+// the plan as written, even when the event does not happen in it.
+func TestOptimizerWithNoCandidateReportsThePlanAsWritten(t *testing.T) {
+	_, sc := optimized(t, `
+version: 2
+simulation: {startDate: 2027-01, endDate: 2027-04, startingCash: 500}
+recommendations: {emergencyFundMonths: 0}
+guardrails: [{name: Reserve, kind: cashFloor, amount: 400}]
+scenarios:
+  - name: plan
+    events:
+      - {name: Pay, amount: 100}
+      - {name: Roof, amount: -300, startDate: 2027-06, endDate: 2027-06, optimize: {field: startDate, minDate: 2027-05, maxDate: 2027-09, guardrail: Reserve}}
+`)
+	// Cash is lowest in January, at 500 + 100, since the roof is never paid.
+	opt := sc.Optimizations[0]
+	if opt.Converged || opt.ValueDisplay != "2027-06" || opt.Guardrail == nil {
+		t.Fatalf("converged %v on %s, guardrail %v, want 2027-06 kept with its guardrail's result", opt.Converged, opt.ValueDisplay, opt.Guardrail)
+	}
+	if opt.Floor != 400 || opt.MinimumCash != 600 || opt.Headroom != 200 {
+		t.Errorf("floor %v, minimum cash %v, headroom %v, want 400, 600 and 200", opt.Floor, opt.MinimumCash, opt.Headroom)
 	}
 }

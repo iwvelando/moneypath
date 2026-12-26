@@ -64,8 +64,11 @@ func runOptimized(cfg *config.Config, opts Options) (*Result, error) {
 			return nil, err
 		}
 		// Apply the chosen value so later targets see it and the
-		// re-serialized config reflects it.
-		setEventField(ev, ev.Optimize.ResolvedField, summary.Value)
+		// re-serialized config reflects it. One left as it was keeps its keys
+		// as written: a month left out goes on following the plan's own.
+		if summary.Value != summary.Original {
+			setTarget(ev, ev.Optimize.ResolvedField, summary.OneOff, summary.Value)
+		}
 		summaries[sc.Name] = append(summaries[sc.Name], summary)
 		if summary.Converged {
 			held[sc.Name] = append(held[sc.Name], heldTarget{ev.Optimize.ResolvedGuardrail, summary})
@@ -149,17 +152,15 @@ func optimizeTarget(cfg *config.Config, scIdx, evIdx int, earlier []heldTarget) 
 	lo, hi := fieldBounds(o, field)
 	original := getEventField(ev, field)
 	bounds := fmt.Sprintf("%s to %s", displayValue(field, lo), displayValue(field, hi))
-	// A month that puts the event's start after its end is not a candidate.
-	var untried, none string
-	switch start, end := float64(ev.ResolvedStart), float64(ev.ResolvedEnd); {
-	case field == "startDate" && hi > end:
-		hi = end
-		untried = fmt.Sprintf("start months after %s were not tried, since the event would start after it ends", ev.ResolvedEnd)
-		none = fmt.Sprintf("every start month from %s is after the event ends (%s)", bounds, ev.ResolvedEnd)
-	case field == "endDate" && lo < start:
-		lo = start
-		untried = fmt.Sprintf("end months before %s were not tried, since the event would end before it starts", ev.ResolvedStart)
-		none = fmt.Sprintf("every end month from %s is before the event starts (%s)", bounds, ev.ResolvedStart)
+	dates := field == "startDate" || field == "endDate"
+	oneOff := dates && ev.ResolvedStart == ev.ResolvedEnd
+	// Not every date or frequency is a candidate: the event must happen.
+	eligible := func(float64) bool { return true }
+	var untried []string
+	none := ""
+	if field != "amount" {
+		tried := eligibleValues(ev, field, oneOff, lo, hi, cfg.Simulation.ResolvedStart, cfg.Simulation.ResolvedEnd)
+		lo, hi, untried, none, eligible = tried.lo, tried.hi, tried.notes, tried.none, tried.eligible
 	}
 	// Snap each candidate to its field's value space, then clamp (spec 04 §7).
 	// Amounts snap up: cash rises with an event's amount, so the extra fraction
@@ -175,12 +176,15 @@ func optimizeTarget(cfg *config.Config, scIdx, evIdx int, earlier []heldTarget) 
 
 	// refused is the first earlier target whose floor alone refused a value.
 	var refused *heldTarget
-	evaluate := func(v float64) (evalResult, error) {
+	forecastWith := func(v float64) (evalResult, error) {
 		cp, err := copyConfig(cfg)
 		if err != nil {
 			return evalResult{}, err
 		}
-		setEventField(cp.Scenarios[scIdx].Events[evIdx], field, v)
+		// The original is there already, exactly as written.
+		if v != original {
+			setTarget(cp.Scenarios[scIdx].Events[evIdx], field, oneOff, v)
+		}
 		path := simulatePath(cp, cp.Scenarios[scIdx], cp.ResolvedEmergencyFundMonths, nil, true)
 		e := floorOf(o.ResolvedGuardrail, cp.Simulation.ResolvedStart, path)
 		for i := range earlier {
@@ -193,10 +197,17 @@ func optimizeTarget(cfg *config.Config, scIdx, evIdx int, earlier []heldTarget) 
 		}
 		return e, nil
 	}
+	evaluate := func(v float64) (evalResult, error) {
+		if !eligible(v) {
+			return evalResult{}, nil
+		}
+		return forecastWith(v)
+	}
 
 	sum := &Optimization{
 		TargetName:      ev.Name,
 		Field:           field,
+		OneOff:          oneOff,
 		Original:        original,
 		OriginalDisplay: displayValue(field, original),
 	}
@@ -209,7 +220,7 @@ func optimizeTarget(cfg *config.Config, scIdx, evIdx int, earlier []heldTarget) 
 		return sum
 	}
 	if lo > hi {
-		asWritten, err := evaluate(original)
+		asWritten, err := forecastWith(original)
 		if err != nil {
 			return nil, err
 		}
@@ -280,10 +291,7 @@ func optimizeTarget(cfg *config.Config, scIdx, evIdx int, earlier []heldTarget) 
 		default:
 			note += fmt.Sprintf(" without breaking guardrail “%s”, which an earlier adjustment is held to", refused.guardrail.Name)
 		}
-		if untried != "" {
-			return keepOriginal(best, note, untried), nil
-		}
-		return keepOriginal(best, note), nil
+		return keepOriginal(best, append([]string{note}, untried...)...), nil
 	}
 
 	best := candidates[0]
@@ -454,6 +462,91 @@ func getEventField(ev *config.Event, field string) float64 {
 	}
 }
 
+// candidates is what a date or frequency search may try within its bounds:
+// the first and last candidate, lo above hi when there is none, and what to
+// say of the values left out.
+type candidates struct {
+	lo, hi   float64
+	eligible func(float64) bool
+	notes    []string
+	none     string
+}
+
+// eligibleValues finds the candidates from lo to hi: those that leave the
+// event's start on or before its end, and an occurrence of it inside the plan,
+// start to end (spec chapter 04 §7).
+func eligibleValues(ev *config.Event, field string, oneOff bool, lo, hi float64, start, end config.Month) candidates {
+	bounds := fmt.Sprintf("%s to %s", displayValue(field, lo), displayValue(field, hi))
+	inverts := func(v float64) bool {
+		return !oneOff && (field == "startDate" && v > float64(ev.ResolvedEnd) || field == "endDate" && v < float64(ev.ResolvedStart))
+	}
+	out := candidates{lo: 1, hi: 0}
+	out.eligible = func(v float64) bool {
+		moved := *ev
+		setTarget(&moved, field, oneOff, v)
+		return !inverts(v) && moved.HappensWithin(start, end)
+	}
+
+	// A frequency longer than the plan's last month is from the event's start
+	// acts as any other that long, so the walk below stays short.
+	last := hi
+	if field == "frequency" {
+		last = math.Min(hi, math.Max(lo, float64(end-ev.ResolvedStart)+1))
+	}
+	inverted, absent, found := false, false, false
+	for i := range int(last-lo) + 1 {
+		v := lo + float64(i)
+		switch {
+		case out.eligible(v):
+			if !found {
+				out.lo, found = v, true
+			}
+			out.hi = v
+		case inverts(v):
+			inverted = true
+		default:
+			absent = true
+		}
+	}
+	if found && last < hi && out.hi == last {
+		out.hi = hi
+	}
+
+	values, when := "months in which", "in any month"
+	if field == "frequency" {
+		values, when = "frequencies at which", "at any frequency"
+	}
+	startSearch := field == "startDate"
+	if inverted && startSearch {
+		out.notes = append(out.notes, fmt.Sprintf("start months after %s were not tried, since the event would start after it ends", ev.ResolvedEnd))
+	} else if inverted {
+		out.notes = append(out.notes, fmt.Sprintf("end months before %s were not tried, since the event would end before it starts", ev.ResolvedStart))
+	}
+	if absent {
+		out.notes = append(out.notes, values+" the event would not happen inside the plan were not tried")
+	}
+	switch {
+	case absent || !inverted:
+		out.none = fmt.Sprintf("the event would not happen inside the plan (%s to %s) %s from %s", start, end, when, bounds)
+	case startSearch:
+		out.none = fmt.Sprintf("every start month from %s is after the event ends (%s)", bounds, ev.ResolvedEnd)
+	default:
+		out.none = fmt.Sprintf("every end month from %s is before the event starts (%s)", bounds, ev.ResolvedStart)
+	}
+	return out
+}
+
+// setTarget writes a target's value into its field, and into both months of a
+// one-off, which moves as a whole.
+func setTarget(ev *config.Event, field string, oneOff bool, v float64) {
+	if oneOff {
+		setEventField(ev, "startDate", v)
+		setEventField(ev, "endDate", v)
+		return
+	}
+	setEventField(ev, field, v)
+}
+
 // setEventField writes v into both the raw (serialized) and resolved forms.
 func setEventField(ev *config.Event, field string, v float64) {
 	switch field {
@@ -480,7 +573,7 @@ func displayValue(field string, v float64) string {
 	case "amount":
 		return money.Format(v)
 	case "frequency":
-		return strconv.Itoa(int(math.Round(v)))
+		return strconv.FormatFloat(math.Round(v), 'f', 0, 64)
 	default:
 		return config.Month(int(math.Round(v))).String()
 	}

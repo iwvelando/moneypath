@@ -117,8 +117,11 @@ type EmergencyFund struct {
 }
 
 type Optimization struct {
-	TargetName      string
-	Field           string
+	TargetName string
+	Field      string
+	// OneOff says a date target's event happens once and moved as a whole: the
+	// value is both its start and its end (spec chapter 04 §7).
+	OneOff          bool
 	Original        float64 // raw numeric original (dates as month index)
 	Value           float64 // raw numeric chosen value
 	OriginalDisplay string

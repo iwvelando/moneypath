@@ -52,6 +52,8 @@ function targetOf(config: ConfigModel, adjustment: Adjustment, ran: ConfigModel)
 
 /** The event with the adjustment's chosen value written into its field. */
 function adjusted(event: EventModel, summary: OptimizationSummary): EventModel {
+  // A one-off moves as a whole: the month is both its start and its end.
+  if (summary.oneOff) return { ...event, startDate: summary.valueDisplay, endDate: summary.valueDisplay };
   switch (summary.field) {
     case 'amount':
       return { ...event, amount: summary.value };
@@ -71,10 +73,23 @@ function adjusted(event: EventModel, summary: OptimizationSummary): EventModel {
  *   plan holds the value, but this run chose nothing.
  * `pending` — the plan still holds the user's value.
  * `applied` — the plan already carries the chosen one.
+ * `edited` — it moves a one-off event as a whole, and the event's months were
+ *   changed since the run. Applying it would write over both.
  * `missing` — the event it referred to is gone or now optimizes another field,
  *   so there is nothing to write it into.
  */
-export type AdjustmentStatus = 'unchanged' | 'pending' | 'applied' | 'missing';
+export type AdjustmentStatus = 'unchanged' | 'pending' | 'applied' | 'edited' | 'missing';
+
+/**
+ * Whether an event's months are no longer those of the run. One left out is
+ * the plan's own, so an edit to the plan's months moves it too.
+ */
+function monthsEdited(config: ConfigModel, event: EventModel, ran: ConfigModel): boolean {
+  const months = (plan: ConfigModel, of: EventModel) =>
+    `${of.startDate.trim() || plan.simulation.startDate.trim()} ${of.endDate.trim() || plan.simulation.endDate.trim()}`;
+  const before = ran.scenarios.flatMap((scenario) => scenario.events).find((candidate) => candidate.id === event.id);
+  return before !== undefined && months(config, event) !== months(ran, before);
+}
 
 /** `ran` is the plan the adjustment was reported on, when `config` was edited since. */
 export function adjustmentStatus(config: ConfigModel, adjustment: Adjustment, ran = config): AdjustmentStatus {
@@ -87,12 +102,13 @@ export function adjustmentStatus(config: ConfigModel, adjustment: Adjustment, ra
     next.frequency === event.frequency &&
     next.startDate === event.startDate &&
     next.endDate === event.endDate;
-  return same ? 'applied' : 'pending';
+  if (same) return 'applied';
+  return adjustment.summary.oneOff && monthsEdited(config, event, ran) ? 'edited' : 'pending';
 }
 
 export function applyAdjustment(config: ConfigModel, adjustment: Adjustment, ran = config): ConfigModel {
   const event = targetOf(config, adjustment, ran);
-  if (!event) return config;
+  if (!event || (adjustment.summary.oneOff && monthsEdited(config, event, ran))) return config;
   const next = adjusted(event, adjustment.summary);
   return {
     ...config,

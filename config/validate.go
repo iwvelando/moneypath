@@ -747,6 +747,8 @@ func (c *checker) loan(l *Loan, path string) {
 	}
 }
 
+const returnTooLow = "The annual return rate must be at least -1200, which loses the whole balance in a month."
+
 func (c *checker) investment(inv *Investment, path string) {
 	if inv == nil {
 		c.fail(path, "This investment is empty.")
@@ -758,6 +760,9 @@ func (c *checker) investment(inv *Investment, path string) {
 	}
 	if inv.StartingValue < 0 {
 		c.fail(at("startingValue"), "The starting value must be at least 0.")
+	}
+	if inv.AnnualReturnRate < LowestReturn {
+		c.fail(at("annualReturnRate"), returnTooLow)
 	}
 	if inv.TaxRate < 0 || inv.TaxRate >= 100 {
 		c.fail(at("taxRate"), "The growth tax rate must be at least 0 and less than 100.")
@@ -804,6 +809,10 @@ func (c *checker) investment(inv *Investment, path string) {
 		c.fail(at("withdrawals"), "An investment’s withdrawals must all be amounts or all be percentages, never a mix.")
 	}
 }
+
+// maxFrequencyBound is the longest frequency an optimizer searches, far more
+// months than any plan has, and one every build holds exactly.
+const maxFrequencyBound = 1e9
 
 func (c *checker) optimize(o *Optimize, path string) {
 	at := func(field string) string { return join(path, field) }
@@ -858,8 +867,14 @@ func (c *checker) optimize(o *Optimize, path string) {
 			if *o.Min < 1 || *o.Min != math.Trunc(*o.Min) {
 				c.fail(at("min"), "The lower bound must be a whole number of months, 1 or more.")
 			}
-			if *o.Max != math.Trunc(*o.Max) {
+			if *o.Min > maxFrequencyBound {
+				c.fail(at("min"), "The lower bound must be at most 1,000,000,000 months.")
+			}
+			switch {
+			case *o.Max != math.Trunc(*o.Max):
 				c.fail(at("max"), "The upper bound must be a whole number of months.")
+			case *o.Max > maxFrequencyBound:
+				c.fail(at("max"), "The upper bound must be at most 1,000,000,000 months.")
 			}
 		}
 	default: // startDate, endDate

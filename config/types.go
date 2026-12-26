@@ -179,6 +179,25 @@ func (e *Event) OccursAt(m Month) bool {
 	return int(m-e.ResolvedStart)%e.ResolvedFrequency == 0
 }
 
+// HappensWithin reports whether the (validated) event has an occurrence from
+// first through last (spec chapter 04 §2).
+func (e *Event) HappensWithin(first, last Month) bool {
+	last = min(e.ResolvedEnd, last)
+	if e.ResolvedStart >= first {
+		return e.ResolvedStart <= last
+	}
+	if e.ResolvedStart == e.ResolvedEnd {
+		return false
+	}
+	// The wait from first to the next occurrence, taken so that a frequency of
+	// any length does not overflow.
+	wait := 0
+	if past := int(first-e.ResolvedStart) % e.ResolvedFrequency; past != 0 {
+		wait = e.ResolvedFrequency - past
+	}
+	return wait <= int(last-first)
+}
+
 type Loan struct {
 	Name string `yaml:"name"`
 	// Asset names the asset the loan is secured on, on the same path; empty
@@ -207,6 +226,10 @@ type Loan struct {
 	// started says ResolvedStart was read from a month that parses.
 	started bool
 }
+
+// LowestReturn is the least annual return the format accepts, in percent: a
+// twelfth of it loses the whole balance in a month (spec chapter 03).
+const LowestReturn = -1200
 
 type Investment struct {
 	Name                  string   `yaml:"name"`

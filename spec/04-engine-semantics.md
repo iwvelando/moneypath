@@ -492,11 +492,17 @@ Setup:
   funded from investments, cash rises with an event's amount, so rounding up moves a
   candidate toward more cash. A bound that is not itself a whole cent is used as
   written, and a `tolerance` below one cent buys no extra precision.
+- A **one-off** event, one whose resolved start and end are the same month, moves as a
+  whole, as it does for the earliest month (§11): a date candidate `m` sets both its
+  start and its end to `m`, whichever of the two the block names. Any other event moves
+  only the field the block names.
 - A month that would put an event's start after its end (§2, defaults included) is not a
-  candidate, since the plan it makes is not valid (chapter 03). So a `startDate` search
-  ends at the event's end month, and an `endDate` search begins at its start month,
-  where the bounds as written reach past it. The search moves the one field the block
-  names: an event with one occurrence keeps its other month where it is.
+  candidate, since the plan it makes is not valid (chapter 03).
+- A month or a `frequency` that would leave the event no occurrence (§2) inside the plan,
+  `start`–`end`, is not a candidate either: a payment that is never made would hold any
+  floor. This holds for every event, one-off or repeating.
+- The bounds searched run from the first candidate within the bounds as written to the
+  last. A value between them that is not a candidate is not feasible.
 
 Feasibility of a candidate value `v`: write `v` into the event's field and run the full
 forecast. Then read the target scenario's path:
@@ -583,27 +589,32 @@ them and its choice keeps their floors, as above):
      floor refuses it, the note goes on to name that floor:
      ` without breaking guardrail “<name>”, which an earlier adjustment is held to`, or
      ` without falling below the emergency fund, which an earlier adjustment is held to`.
-   - When months of the bounds were left out because the event would start after it
-     ends, the bounds compared are those of the months tried, the note above still gives
-     the bounds as written, and a second note says so: `start months after <month> were
-     not tried, since the event would start after it ends`, or `end months before
-     <month> were not tried, since the event would end before it starts`. When that
-     leaves no month at all, the figures are those of the plan with the original value,
-     and the one note is `every start month from <min> to <max> is after the event ends
+   - When values within the bounds were not candidates, the bounds compared are those
+     searched, the note above still gives the bounds as written, and a further note says
+     why values were left out: `start months after <month> were not tried, since the event
+     would start after it ends`, `end months before <month> were not tried, since the
+     event would end before it starts`, and `months in which the event would not happen
+     inside the plan were not tried` (`frequencies at which …` for a `frequency`). When
+     no candidate is left, the figures are those of the plan with the original value, and
+     the one note is `every start month from <min> to <max> is after the event ends
      (<month>)` or `every end month from <min> to <max> is before the event starts
-     (<month>)`.
+     (<month>)` when that is so of all of them, and otherwise `the event would not happen
+     inside the plan (<start> to <end>) in any month from <min> to <max>` (`at any
+     frequency from …`).
 5. Choose the candidate (across the one or two directions) minimizing
    |candidate − anchor|, ties to the smaller value. `converged = true`;
    `iterations` = total midpoint evaluations. `maxIterations` caps those midpoints only:
    the scan's values are not counted, and one it found is a candidate even when no
    midpoint is left to narrow it with.
 
-Applying results: chosen values are written into the config (the exported/echoed YAML
-reflects them), the final forecast runs on the adjusted config, and each target yields a
+Applying results: a chosen value that differs from the original is written into the config
+(the exported/echoed YAML reflects it; a target left as it was keeps its keys as written,
+a month left out included), the final forecast runs on the adjusted config, and each target yields a
 summary attached to its scenario's metrics: target event name, field, original and chosen
 values (raw numeric and display-formatted — currency for amounts, integer for frequency,
 `YYYY-MM` for dates), the floor, minCash and headroom of the final forecast, iterations,
-converged, notes. A target held to a guardrail also carries the guardrail's result (§10)
+converged, notes, and for a date target whether the event is a one-off that moved as a
+whole. A target held to a guardrail also carries the guardrail's result (§10)
 on the final forecast. When a target did not converge, these figures are the reported
 bound's instead, and
 a `debtFree` target carries no floor, minCash or headroom.
@@ -1062,7 +1073,8 @@ Beginning one increment from the forecast value, evaluate each candidate in orde
 of increasing distance. Use the limit as the last candidate if a full increment
 would pass it. Steps are multiples of the increment from the starting value, using
 the decimal representations of the inputs. A request whose candidates cannot be
-represented as distinct finite values is invalid. Dollar amounts use their signed
+represented as distinct finite values is invalid. An annual return rate limit must be at
+least −1200, the lowest the plan format accepts (chapter 03). Dollar amounts use their signed
 values and rates use annual percentage values.
 
 - If the guardrail does not apply to the forecast, refuse the question.
@@ -1131,7 +1143,7 @@ reported for reference.
 
 **Limits.** The limit must be a value the plan format accepts for the size (chapter
 03, Shocks): a `percent` of −100 or more, a `drop` more than 0 and at most 100, an
-`inflationRate` more than −100, or `months` a whole number, 1 or more. A `months`
+`inflationRate` more than −100, an `annualReturnRate` of −1200 or more, or `months` a whole number, 1 or more. A `months`
 search also steps by a whole number. Every candidate then lies between the starting
 value and the limit and is a value the format accepts. A `returns` rate is searched
 only in the decrease direction. A `percent` and an `inflation` rate may go either

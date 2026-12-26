@@ -1,0 +1,17 @@
+description: >
+  A frequency is searched up to 1,000,000,000 months, far more than any plan
+  has. Larger bounds are refused: past a point their neighbors are the same
+  number, and they no longer fit a frequency.
+problems:
+  - level: error
+    path: scenarios.0.events.0.optimize.min
+    where: Scenario “plan”, event “Premium”
+    message: The lower bound must be at most 1,000,000,000 months.
+  - level: error
+    path: scenarios.0.events.0.optimize.max
+    where: Scenario “plan”, event “Premium”
+    message: The upper bound must be at most 1,000,000,000 months.
+  - level: error
+    path: scenarios.0.events.1.optimize.max
+    where: Scenario “plan”, event “Water”
+    message: The upper bound must be at most 1,000,000,000 months.

@@ -78,3 +78,19 @@ func TestPercentIsOnlyForEventAmounts(t *testing.T) {
 		}
 	}
 }
+
+// Spec chapter 04 §14: a return is searched no lower than the plan accepts.
+func TestReturnSearchLimit(t *testing.T) {
+	target := BreakingPointTarget{Kind: "investmentReturn", Value: 5}
+	search := func(limit float64) error {
+		increment := 100.0
+		_, err := breakingCandidates(target, BreakingPointSearch{Direction: "decrease", Limit: &limit, Increment: &increment})
+		return err
+	}
+	if err := search(-1200); err != nil {
+		t.Errorf("a limit of -1200 is refused: %v", err)
+	}
+	if err := search(-1200.5); err == nil || err.Error() != "The annual return limit must be at least -1200." {
+		t.Errorf("a limit of -1200.5: error = %v", err)
+	}
+}

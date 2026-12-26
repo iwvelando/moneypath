@@ -401,7 +401,9 @@ In `optimizations`, `original` and `value` are the raw numbers the optimizer sea
 for `startDate`/`endDate` — and the `…Display` strings are those same numbers formatted
 for a reader (`YYYY-MM` for the date fields). A consumer that needs to write a chosen
 value back into a config reads `value` for `amount` and `frequency`, and `valueDisplay`
-for the date fields.
+for the date fields. `oneOff` is present, and true, for a date field of a one-off event,
+which moves as a whole (chapter 04 §7): the chosen month is then both its `startDate` and
+its `endDate`.
 
 `todaysDollars` is present only when the plan's `simulation.inflationRate` is set and
 not 0, and the results are otherwise exactly what the same run reports without it. It

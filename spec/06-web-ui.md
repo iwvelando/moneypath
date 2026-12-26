@@ -166,7 +166,9 @@ The app covers, at a coarse grain:
   A run reports what the optimizer chose but never edits the plan itself: each adjustment
   is applied to the plan only when the reader asks, and the results say plainly that the
   plan still holds their own values until then. After an edit, an adjustment still
-  applies to the event it was chosen for and to no other. Any download that would carry unapplied adjustments says so,
+  applies to the event it was chosen for and to no other. Applied to a one-off event, a
+  chosen month becomes both its start and its end, which the adjustment says; once either
+  month was edited since the run, it asks for another run in place of offering to apply. Any download that would carry unapplied adjustments says so,
   so the plan on screen and the file that leaves the app never disagree in silence.
   An optimizer block's **Held to** select offers "Emergency fund", the default, which
   writes no key, and then each of the plan's guardrails by name. A name the plan no

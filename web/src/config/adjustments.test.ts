@@ -224,3 +224,64 @@ describe('a plan edited since the run', () => {
     expect(adjustmentStatus(after, trip!, ran)).toBe('applied');
   });
 });
+
+describe('a one-off event', () => {
+  const chosen = { field: 'startDate' as const, oneOff: true, original: 24324, value: 24326, valueDisplay: '2027-03' };
+
+  it('takes the chosen month as both its start and its end', () => {
+    for (const field of ['startDate', 'endDate'] as const) {
+      const before = config([
+        scenario('plan', [optimizedEvent('roof', field, { startDate: '2027-01', endDate: '2027-01' })]),
+      ]);
+      const [adjustment] = adjustmentsOf(results(['plan'], [[summary({ ...chosen, field })]]));
+      expect(adjustmentStatus(before, adjustment!)).toBe('pending');
+      const after = applyAdjustment(before, adjustment!);
+      expect(after.scenarios[0]!.events[0]).toMatchObject({ startDate: '2027-03', endDate: '2027-03' });
+      expect(adjustmentStatus(after, adjustment!)).toBe('applied');
+    }
+  });
+
+  const roof = (dates: { startDate: string; endDate: string }, end = '2027-04'): ConfigModel => {
+    const plan = config([scenario('plan', [optimizedEvent('roof', 'startDate', dates), optimizedEvent('books', 'amount')])]);
+    return { ...plan, simulation: { ...plan.simulation, startDate: '2027-01', endDate: end } };
+  };
+  const both = adjustmentsOf(results(['plan'], [[summary(chosen), summary({ value: -42 })]]));
+
+  it('is left alone, one at a time or all together, once either of its months was edited', () => {
+    const ran = roof({ startDate: '2027-01', endDate: '2027-01' });
+    for (const dates of [
+      { startDate: '2027-01', endDate: '2027-04' },
+      { startDate: '2027-02', endDate: '2027-01' },
+      { startDate: '2027-01', endDate: '' },
+    ]) {
+      const edited = roof(dates);
+      expect(adjustmentStatus(edited, both[0]!, ran)).toBe('edited');
+      expect(applyAdjustment(edited, both[0]!, ran)).toBe(edited);
+      const after = applyAdjustments(edited, both, ran).scenarios[0]!.events;
+      expect(after[0]).toMatchObject(dates);
+      expect(after[1]!.amount).toBe(-42);
+    }
+  });
+
+  it('is left alone when the plan’s end moved under a month it leaves out', () => {
+    const dates = { startDate: '2027-04', endDate: '' };
+    expect(adjustmentStatus(roof(dates, '2027-06'), both[0]!, roof(dates))).toBe('edited');
+    expect(adjustmentStatus(roof(dates), both[0]!, roof(dates))).toBe('pending');
+  });
+
+  it('still applies after an unrelated edit, and reads as applied once both months match', () => {
+    const ran = roof({ startDate: '2027-01', endDate: '2027-01' });
+    const edited = roof({ startDate: '2027-01', endDate: '2027-01' });
+    edited.scenarios[0]!.events[0]!.amount = -7;
+    expect(adjustmentStatus(edited, both[0]!, ran)).toBe('pending');
+    expect(adjustmentStatus(roof({ startDate: '2027-03', endDate: '2027-03' }), both[0]!, ran)).toBe('applied');
+  });
+
+  it('is not applied while only one of its months is the chosen one', () => {
+    const half = config([
+      scenario('plan', [optimizedEvent('roof', 'startDate', { startDate: '2027-03', endDate: '2027-01' })]),
+    ]);
+    const [adjustment] = adjustmentsOf(results(['plan'], [[summary(chosen)]]));
+    expect(adjustmentStatus(half, adjustment!)).toBe('pending');
+  });
+});

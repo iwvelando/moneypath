@@ -506,6 +506,60 @@ describe('the app', () => {
     expect(savedAmount()).toBe(-50);
   });
 
+  describe('a one-off event the optimizer moves', () => {
+    const roof = () => {
+      const saved = JSON.parse(window.localStorage.getItem(KEYS.editorState)!) as { config: ConfigModel };
+      return saved.config.scenarios[0]!.events[0];
+    };
+
+    beforeEach(async () => {
+      const config = starterConfig('2027-01');
+      config.simulation.endDate = '2027-04';
+      config.simulation.startingCash = 500;
+      config.common = { events: [{ ...emptyEvent(), name: 'Pay', amount: 100 }], loans: [], investments: [], assets: [] };
+      config.guardrails = [{ ...emptyGuardrail(), name: 'Reserve', amount: 500 }];
+      config.scenarios = [config.scenarios[0]!];
+      config.scenarios[0]!.events = [{
+        ...emptyEvent(), name: 'Roof', amount: -300, startDate: '2027-01', endDate: '2027-01',
+        optimize: { ...emptyOptimize(), field: 'startDate', minDate: '2027-01', maxDate: '2027-12', guardrail: 'Reserve' },
+      }];
+      seedPlan(config);
+      window.localStorage.setItem(KEYS.optimize, 'true');
+      await act(async () => {
+        render(<App />, container);
+      });
+      await settle();
+      await act(async () => {
+        button('Run Forecast').click();
+      });
+      await settle(600);
+    });
+
+    it('takes the chosen month as its start and its end, and the card says so first', async () => {
+      expect(container.querySelector('.adjustments')!.textContent).toContain('its start and its end both move to this month');
+      await act(async () => {
+        button('Apply to plan').click();
+      });
+      await settle(600);
+      expect(roof()).toMatchObject({ startDate: '2027-03', endDate: '2027-03' });
+      expect(container.querySelector('.adjustments__applied')).not.toBeNull();
+    });
+
+    it('keeps months edited since the run, and asks for another run', async () => {
+      const end = container.querySelector<HTMLInputElement>('[data-path="scenarios.0.events.0.endDate"] input')!;
+      await act(async () => {
+        end.value = '2027-04';
+        end.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      await settle(600);
+      expect(Array.from(container.querySelectorAll('button')).some((b) => /^Apply/.test(b.textContent ?? ''))).toBe(false);
+      expect(container.querySelector('.adjustments')!.textContent).toContain('Run the forecast again');
+      // It may not happen once any more.
+      expect(container.querySelector('.adjustments')!.textContent).not.toContain('It happens once');
+      expect(roof()).toMatchObject({ startDate: '2027-01', endDate: '2027-04' });
+    });
+  });
+
   it('says so when no scenario is active, and keeps working', async () => {
     const config = starterConfig();
     for (const scenario of config.scenarios) scenario.active = false;

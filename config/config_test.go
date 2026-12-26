@@ -1,6 +1,7 @@
 package config
 
 import (
+	"math"
 	"strings"
 	"testing"
 )
@@ -152,3 +153,23 @@ func TestCashInterestRate(t *testing.T) {
 }
 
 func contains(s, sub string) bool { return strings.Contains(s, sub) }
+
+// HappensWithin agrees with trying every month, and does not overflow on a
+// frequency as long as a number can hold.
+func TestHappensWithinMatchesOccursAt(t *testing.T) {
+	const first, last = Month(24), Month(30)
+	for _, f := range []int{1, 2, 3, 5, 6, 7, 12, 13, 1_000_000_000, math.MaxInt - 1, math.MaxInt} {
+		for s := Month(10); s <= 34; s++ {
+			for e := s; e <= 36; e++ {
+				ev := &Event{ResolvedStart: s, ResolvedEnd: e, ResolvedFrequency: f}
+				want := false
+				for m := first; m <= last; m++ {
+					want = want || ev.OccursAt(m)
+				}
+				if got := ev.HappensWithin(first, last); got != want {
+					t.Fatalf("every %d months from %d to %d: HappensWithin = %v, want %v", f, s, e, got, want)
+				}
+			}
+		}
+	}
+}

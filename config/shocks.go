@@ -203,6 +203,8 @@ func (c *checker) effect(e *Effect, path string, plan planNames, claims *shockCl
 			c.fail(at("annualReturnRate"), "The annual return rate is required.")
 		case math.IsNaN(*r) || math.IsInf(*r, 0):
 			c.fail(at("annualReturnRate"), "The annual return rate must be a number.")
+		case *r < LowestReturn:
+			c.fail(at("annualReturnRate"), returnTooLow)
 		}
 	}
 	if unused("inflationRate", "an inflation rate", e.InflationRate != nil) {
