@@ -1,0 +1,13 @@
+version: 2
+simulation: {startDate: 2025-01, endDate: [2030-01], startingCash: 1000}
+common:
+  events:
+    - {name: Pay, amount: a few thousand a month, frequency: every month}
+    - {name: Rent, amount: [-1500, -1600]}
+  loans:
+    - {name: Car, principal: 1000, interestRate: 5, term: twelve, startDate: 2025-01, sellProperty: perhaps later}
+  investments: Brokerage
+scenarios:
+  - name: plan
+    events: {name: Gym, amount: -60}
+  - only a name

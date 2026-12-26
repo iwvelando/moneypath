@@ -61,6 +61,9 @@ func (c *EntryChange[T]) UnmarshalYAML(n *yaml.Node) error {
 	if err := n.Decode(&raw); err != nil {
 		return err
 	}
+	if err := checkMerges(&raw.Set); err != nil {
+		return err
+	}
 	canonicalNode(&raw.Set)
 	c.Name, c.Set = raw.Name, raw.Set
 	return nil
@@ -83,6 +86,14 @@ func canonicalNode(n *yaml.Node) {
 	switch n.Kind {
 	case yaml.MappingNode, yaml.SequenceNode:
 		n.Style = 0
+		if n.Kind == yaml.MappingNode {
+			// A merged setting is written out, as the rest of the plan is.
+			var flat []*yaml.Node
+			for _, pair := range pairsOf(n) {
+				flat = append(flat, pair.key, pair.value)
+			}
+			n.Content = flat
+		}
 		for i, c := range n.Content {
 			cp := *c
 			canonicalNode(&cp)
@@ -116,7 +127,7 @@ func (c *EntryChange[T]) apply(base *T, path string) (*T, []Problem) {
 	}
 	var doc yaml.Node
 	if err := doc.Encode(base); err != nil {
-		return nil, decodeProblems(err, nil, set)
+		return nil, decodeProblems(err, &doc, reflect.TypeOf(*base), set)
 	}
 	var problems []Problem
 	for i := 0; i+1 < len(c.Set.Content); i += 2 {
@@ -152,7 +163,7 @@ func (c *EntryChange[T]) apply(base *T, path string) (*T, []Problem) {
 	}
 	out := new(T)
 	if err := doc.Decode(out); err != nil {
-		return nil, decodeProblems(err, &c.Set, set)
+		return nil, decodeProblems(err, &c.Set, reflect.TypeOf(*out), set)
 	}
 	return out, nil
 }
@@ -176,9 +187,12 @@ func (s *Select) UnmarshalYAML(n *yaml.Node) error {
 	if n.Kind != yaml.MappingNode {
 		return fmt.Errorf("line %d: select must give one option for each choice, as \"choice name: option name\"", n.Line)
 	}
+	if err := checkMerges(n); err != nil {
+		return err
+	}
 	out := Select{}
-	for i := 0; i+1 < len(n.Content); i += 2 {
-		key, val := n.Content[i], n.Content[i+1]
+	for _, pair := range pairsOf(n) {
+		key, val := pair.key, resolved(pair.value)
 		if key.Kind != yaml.ScalarNode || val.Kind != yaml.ScalarNode {
 			return fmt.Errorf("line %d: select must give one option for each choice, as \"choice name: option name\"", key.Line)
 		}

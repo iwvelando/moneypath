@@ -1,0 +1,33 @@
+description: >
+  YAML can write a number that is not one (.nan) and one without end (.inf).
+  Neither is an amount or a rate, so each is refused at its field, once, in
+  place of a forecast with nothing to report.
+problems:
+  - level: error
+    path: simulation.startingCash
+    where: Simulation
+    message: This must be a number.
+  - level: error
+    path: simulation.inflationRate
+    where: Simulation
+    message: This must be a number.
+  - level: error
+    path: guardrails.0.amount
+    where: Guardrail “Cushion”
+    message: This must be a number.
+  - level: error
+    path: common.loans.0.principal
+    where: Baseline, loan “Car”
+    message: This must be a number.
+  - level: error
+    path: choices.0.options.0.change.loans.0.set.principal
+    where: Choice “Car”, option “Dear”, changed loan “Car”
+    message: This must be a number.
+  - level: error
+    path: scenarios.0.events.0.amount
+    where: Scenario “plan”, event “Pay”
+    message: This must be a number.
+  - level: error
+    path: scenarios.0.events.0.growth
+    where: Scenario “plan”, event “Pay”
+    message: Growth must be fixed, inflation or a yearly rate in percent, such as 3.

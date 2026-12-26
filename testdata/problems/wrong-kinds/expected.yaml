@@ -1,0 +1,41 @@
+description: >
+  A value of the wrong kind is placed at its field however long it is, and so
+  is a list or a mapping where a single value belongs, or the other way
+  around. Every one is reported, and the sentence names no internal type.
+problems:
+  - level: error
+    path: simulation.endDate
+    where: Simulation
+    message: This must be text.
+  - level: error
+    path: common.events.0.amount
+    where: Baseline, event “Pay”
+    message: This must be a number.
+  - level: error
+    path: common.events.0.frequency
+    where: Baseline, event “Pay”
+    message: This must be a whole number.
+  - level: error
+    path: common.events.1.amount
+    where: Baseline, event “Rent”
+    message: This must be a number.
+  - level: error
+    path: common.loans.0.term
+    where: Baseline, loan “Car”
+    message: This must be a whole number.
+  - level: error
+    path: common.loans.0.sellProperty
+    where: Baseline, loan “Car”
+    message: This must be either true or false.
+  - level: error
+    path: common.investments
+    where: Baseline
+    message: This must be a list.
+  - level: error
+    path: scenarios.0.events
+    where: Scenario “plan”
+    message: This must be a list.
+  - level: error
+    path: scenarios.1
+    where: Scenario “only a name”
+    message: This must be a group of settings.

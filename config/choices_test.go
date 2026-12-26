@@ -564,3 +564,102 @@ scenarios:
 		t.Errorf("the canonical form is not stable:\n%s\n---\n%s", got, out2)
 	}
 }
+
+// Spec chapter 03, Conventions: a merge key under a change's set brings its
+// settings into the change, and the plan as echoed has them written out.
+func TestChangeReadsMergeKeys(t *testing.T) {
+	cfg, problems := Load([]byte(`
+version: 2
+simulation: {startDate: 2025-01, endDate: 2030-01, startingCash: 0}
+common:
+  events:
+    - {name: Rent, amount: -1500}
+choices:
+  - name: Home
+    options:
+      - name: Move
+        change:
+          events:
+            - {name: Rent, set: {<<: {amount: -900, frequency: 2}, frequency: 3}}
+scenarios:
+  - {name: a, select: {Home: Move}}
+`), mustMonth(t, "2025-01"))
+	if len(problems) != 0 {
+		t.Fatalf("problems = %+v, want none", problems)
+	}
+	if rent := cfg.Scenarios[0].ResolvedShared.Events[0]; *rent.Amount != -900 || rent.ResolvedFrequency != 3 {
+		t.Errorf("rent is %v every %d months, want -900 every 3", *rent.Amount, rent.ResolvedFrequency)
+	}
+	out, err := yaml.Marshal(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if text := string(out); strings.Contains(text, "<<") || !strings.Contains(text, "amount: -900") {
+		t.Errorf("echoed plan does not write the merged settings out:\n%s", text)
+	}
+}
+
+// Spec chapter 03, Conventions: a scenario's picks take a merge key like any
+// other mapping. Its own picks come first, and the echo writes them all out.
+func TestSelectReadsMergeKeys(t *testing.T) {
+	const doc = `
+version: 2
+simulation: {startDate: 2025-01, endDate: 2030-01, startingCash: 0}
+choices:
+  - {name: Home, options: [{name: Stay}, {name: Move}]}
+  - {name: Job, options: [{name: Keep}, {name: Quit}]}
+scenarios:
+  - {name: a, select: &pick {Home: Move, Job: Quit}}
+  - {name: b, select: SELECT}
+`
+	for _, tc := range []struct {
+		sel  string
+		want Select
+	}{
+		{"{<<: *pick}", Select{{"Home", "Move"}, {"Job", "Quit"}}},
+		{"*pick", Select{{"Home", "Move"}, {"Job", "Quit"}}},
+		{"{<<: *pick, Home: Stay}", Select{{"Home", "Stay"}, {"Job", "Quit"}}},
+		{"{Home: Stay, <<: [{Job: Keep}, *pick]}", Select{{"Home", "Stay"}, {"Job", "Keep"}}},
+	} {
+		cfg, problems := Load([]byte(strings.Replace(doc, "SELECT", tc.sel, 1)), mustMonth(t, "2025-01"))
+		if len(problems) != 0 {
+			t.Errorf("%s: problems = %+v, want none", tc.sel, problems)
+			continue
+		}
+		if got := cfg.Scenarios[1].Select; !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("%s: picks %v, want %v", tc.sel, got, tc.want)
+		}
+		if out, _ := yaml.Marshal(cfg); strings.Contains(string(out), "<<") {
+			t.Errorf("%s: echoed with a merge key:\n%s", tc.sel, out)
+		}
+	}
+	if _, problems := Load([]byte(strings.Replace(doc, "SELECT", "{<<: *pick, Home: Stay, Home: Move}", 1)), mustMonth(t, "2025-01")); firstError(problems) == nil {
+		t.Error("a choice picked twice was accepted")
+	}
+}
+
+// A merge key brings a mapping's settings. Anything else after it is refused
+// wherever it is written, in a pick or a change as in any entry.
+func TestMalformedMergeIsRefused(t *testing.T) {
+	const doc = `
+version: 2
+simulation: {startDate: 2025-01, endDate: 2030-01, startingCash: 0}
+common: {events: [{name: Rent, amount: -5EVENT}]}
+choices:
+  - {name: Home, options: [{name: Stay}, {name: Move, change: {events: [{name: Rent, set: {frequency: 3SET}}]}}]}
+scenarios: [{name: a, select: {Home: MoveSELECT}}]
+`
+	for _, at := range []string{"EVENT", "SET", "SELECT"} {
+		for _, merge := range []string{", <<: wrong", ", <<: [{}, wrong]"} {
+			text := strings.Replace(doc, at, merge, 1)
+			text = strings.NewReplacer("EVENT", "", "SET", "", "SELECT", "").Replace(text)
+			_, problems := Load([]byte(text), mustMonth(t, "2025-01"))
+			if err := firstError(problems); err == nil || !strings.Contains(err.Error(), "merge") {
+				t.Errorf("%s with %q: problems = %+v, want the merge refused", at, merge, problems)
+			}
+		}
+	}
+	if _, problems := Load([]byte(strings.NewReplacer("EVENT", "", "SET", "", "SELECT", "").Replace(doc)), mustMonth(t, "2025-01")); len(problems) != 0 {
+		t.Errorf("without a merge: %+v, want none", problems)
+	}
+}

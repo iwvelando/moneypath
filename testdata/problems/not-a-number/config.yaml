@@ -1,0 +1,19 @@
+version: 2
+simulation: {startDate: 2025-01, endDate: 2030-01, startingCash: .nan, inflationRate: .inf}
+guardrails:
+  - {name: Cushion, kind: cashFloor, amount: -.inf}
+common:
+  loans:
+    - {name: Car, principal: .inf, interestRate: 5, term: 12, startDate: 2025-01}
+choices:
+  - name: Car
+    options:
+      - name: Dear
+        change:
+          loans:
+            - {name: Car, set: {principal: .nan}}
+scenarios:
+  - name: plan
+    select: {Car: Dear}
+    events:
+      - {name: Pay, amount: .NaN, growth: .inf}

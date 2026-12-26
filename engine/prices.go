@@ -14,6 +14,9 @@ type priceShock struct {
 	year, month float64
 }
 
+// longestEffect is more months than any plan has, whose years have four digits.
+const longestEffect = 12 * 10000
+
 // newPriceShock is the price level of an inflation effect of a shock that
 // starts at s, in a plan starting at start whose inflation rate is
 // planRate, both in percent.
@@ -21,7 +24,8 @@ func newPriceShock(e *config.Effect, s, start config.Month, planRate float64) *p
 	year := (1 + *e.InflationRate/100) / (1 + planRate/100)
 	return &priceShock{
 		from: max(s, start),
-		to:   s + config.Month(e.ResolvedMonths),
+		// Capped, so that a length no plan can have does not overflow.
+		to:   s + config.Month(min(e.ResolvedMonths, longestEffect)),
 		year: year,
 		// The twelfth root as the deflator takes it (§12).
 		month: twelfthRoot(year),

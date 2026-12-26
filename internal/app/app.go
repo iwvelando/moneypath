@@ -5,6 +5,8 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 
 	"gopkg.in/yaml.v3"
 
@@ -467,13 +469,20 @@ func ResultsJSON(f *Forecast, version string) ([]byte, error) {
 		}
 		out.TodaysDollars = td
 	}
-	return json.Marshal(out)
+	raw, err := json.Marshal(out)
+	// The one thing JSON cannot write is a number that is not finite, which
+	// sound figures reach only by outgrowing float64.
+	var unsupported *json.UnsupportedValueError
+	if errors.As(err, &unsupported) {
+		return nil, fmt.Errorf("The amounts in this forecast grow too large to report. Check the plan’s rates and amounts.")
+	}
+	return raw, err
 }
 
 func rowsJSON(res *engine.Result) []rowJSON {
 	rows := []rowJSON{}
 	for idx, m := range res.Dates() {
-		row := rowJSON{Date: m.String()}
+		row := rowJSON{Date: m.String(), Values: []valueJSON{}}
 		for _, sc := range res.Scenarios {
 			notes := sc.Notes[idx]
 			if notes == nil {

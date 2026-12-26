@@ -1,0 +1,13 @@
+description: >
+  A merge key brings another mapping's settings into an entry, and the entry's
+  own come before them. It is no unknown key. A setting it brings that is
+  unknown is warned about at the entry that takes it.
+problems:
+  - level: warning
+    path: common.events.2.color
+    where: Baseline, event “Club”
+    message: “color” is not a setting moneypath knows, so it is ignored.
+  - level: error
+    path: common.events.2.frequency
+    where: Baseline, event “Club”
+    message: The frequency must be a whole number of months, 1 or more.
