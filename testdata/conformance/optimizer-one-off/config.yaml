@@ -1,0 +1,30 @@
+version: 2
+simulation:
+  startDate: 2027-01
+  endDate: 2027-04
+  startingCash: 500.00
+recommendations:
+  emergencyFundMonths: 0
+guardrails:
+  - name: Reserve
+    kind: cashFloor
+    amount: 500.00
+scenarios:
+  - name: moved later
+    events:
+      - name: Pay
+        amount: 100.00
+      - name: Roof
+        amount: -300.00
+        startDate: 2027-01
+        endDate: 2027-01
+        optimize: {field: startDate, minDate: 2027-01, maxDate: 2027-12, guardrail: Reserve}
+  - name: never paid is no answer
+    events:
+      - name: Pay
+        amount: 100.00
+      - name: Roof
+        amount: -900.00
+        startDate: 2027-01
+        endDate: 2027-01
+        optimize: {field: endDate, minDate: 2027-01, maxDate: 2027-12, guardrail: Reserve}

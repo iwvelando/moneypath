@@ -168,7 +168,7 @@ function SummaryPanel({ metrics, scenarioName, statusOf, onApply }: SummaryPanel
               return (
               <li key={`${summary.targetName}-${summary.field}-${index}`}>
                 <p class="adjustments__head">
-                  <strong>{summary.targetName}</strong> <span class="tag">{summary.field}</span>
+                  <strong>{summary.targetName}</strong> <span class="tag">{summary.oneOff ? 'whole event' : summary.field}</span>
                 </p>
                 <p class="adjustments__change">
                   {status === 'unchanged' ? (
@@ -184,6 +184,9 @@ function SummaryPanel({ metrics, scenarioName, statusOf, onApply }: SummaryPanel
                     </>
                   )}
                 </p>
+                {summary.oneOff && (status === 'pending' || status === 'applied') ? (
+                  <p class="adjustments__meta">It happens once, so its start and its end both move to this month.</p>
+                ) : null}
                 <p class="adjustments__meta">
                   {heldTo(summary)} · {summary.iterations} iteration
                   {summary.iterations === 1 ? '' : 's'} ·{' '}
@@ -203,6 +206,11 @@ function SummaryPanel({ metrics, scenarioName, statusOf, onApply }: SummaryPanel
                     <button type="button" class="btn btn--small" onClick={() => onApply([adjustment])}>
                       Apply to plan
                     </button>
+                  </p>
+                ) : null}
+                {status === 'edited' ? (
+                  <p class="adjustments__note">
+                    Your plan’s months for this event have changed since this run. Run the forecast again to adjust it.
                   </p>
                 ) : null}
                 {status === 'applied' ? (

@@ -1,0 +1,14 @@
+description: >
+  A yearly return below -1200% would take more than the whole balance in a
+  month and leave an investment owing money. It is refused for an investment
+  and for a shock's returns. At -1200% exactly everything is lost in a month,
+  which is allowed.
+problems:
+  - level: error
+    path: shocks.0.effects.0.annualReturnRate
+    where: Shock “Crash”, effect 1
+    message: The annual return rate must be at least -1200, which loses the whole balance in a month.
+  - level: error
+    path: common.investments.0.annualReturnRate
+    where: Baseline, investment “Brokerage”
+    message: The annual return rate must be at least -1200, which loses the whole balance in a month.

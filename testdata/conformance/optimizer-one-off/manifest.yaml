@@ -1,0 +1,39 @@
+description: >-
+  A date search moves a one-off event as a whole. The $300 roof cannot be paid
+  in January or February without cash falling below $500, and moves to March,
+  paid once: its start and end are both March. In the second scenario a $900
+  roof never fits, and moving it past the plan's end in April, where it would
+  not be paid, is not an answer: it stays in January. The better bound is April,
+  where cash is $0, $500 short.
+normative: true
+optimize: true
+tolerance: 0.01
+expectedMetrics:
+  - scenario: moved later
+    optimizations:
+      - targetName: Roof
+        field: startDate
+        original: 24324
+        value: 24326
+        originalDisplay: "2027-01"
+        valueDisplay: "2027-03"
+        floor: 500.00
+        minimumCash: 500.00
+        headroom: 0.00
+        guardrail: {name: Reserve, kind: cashFloor, result: holds, tightestDate: "2027-03", margin: 0.00}
+        iterations: 2
+        converged: true
+  - scenario: never paid is no answer
+    optimizations:
+      - targetName: Roof
+        field: endDate
+        original: 24324
+        value: 24324
+        originalDisplay: "2027-01"
+        valueDisplay: "2027-01"
+        floor: 500.00
+        minimumCash: 0.00
+        headroom: -500.00
+        guardrail: {name: Reserve, kind: cashFloor, result: breaks, firstBreachDate: "2027-04", tightestDate: "2027-04", margin: -500.00}
+        iterations: 0
+        converged: false

@@ -17,6 +17,8 @@ export interface EmergencyFundMetrics {
 export interface OptimizationSummary {
   targetName: string;
   field: string;
+  /** True for a date of a one-off event, whose chosen month is both its start and its end. */
+  oneOff?: boolean;
   /**
    * The raw numbers the optimizer searched: currency for `amount`, a count for
    * `frequency`, a month index for the date fields — whose `YYYY-MM` form lives

@@ -269,7 +269,8 @@ with no `asset`.
 
 Validation: `taxRate` and `withdrawalTaxRate` must be in `[0, 100)` (the payoff-funding
 gross-up in chapter 04 divides by `1 − withdrawalTaxRate/100`); `annualReturnRate` may
-be negative; `startingValue ≥ 0`.
+be negative but not below −1200, a twelfth of which already loses the whole balance in a
+month; `startingValue ≥ 0`.
 
 ## Asset
 
@@ -710,7 +711,7 @@ Validation, hard errors:
   and an amount above 0 would add money in silence.
 - A `marketFall` without `drop`, or with a drop that is not more than 0 and at most
   100.
-- A `returns` without `annualReturnRate`.
+- A `returns` without `annualReturnRate`, or with one below −1200, as for an investment.
 - An `inflation` without `inflationRate`, or with an `inflationRate` of −100 or less.
 - A second `inflation` effect in one shock. The problem is placed at the second
   effect.
@@ -770,7 +771,7 @@ optimize:
 
 Validation: field must be one of the four (accept `startDate`/`start_date`/`start-date`
 case-insensitively, and likewise for `endDate`); the relevant bound pair is required with
-min < max (for `frequency`, min ≥ 1 and integer-valued); dates must parse with
+min < max (for `frequency`, min ≥ 1, and both integer-valued and at most 1,000,000,000); dates must parse with
 minDate ≤ maxDate. A target with `growth` keeps it: an `amount` search chooses the amount
 written, in the start month's prices, and its bounds are in the same terms. An `optimize`
 block on a `common` event or on an option's event is an error: the optimizer chooses a

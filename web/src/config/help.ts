@@ -166,7 +166,7 @@ export const HELP = {
   fallAssets: tiered('The assets that fall too. None fall unless ticked.', 'Only an asset held in the shock’s start month falls.'),
   returnsRate: tiered(
     'Required. The yearly rate the investments earn instead of their own while this lasts. It may be negative.',
-    'It is an APR, like an investment’s own rate: a twelfth applies each month. It is nominal, so inflation is not taken off it. Tax rates stay as they are.',
+    'It is an APR, like an investment’s own rate: a twelfth applies each month, so at -1200, the lowest, everything is lost in one. It is nominal, so inflation is not taken off it. Tax rates stay as they are.',
   ),
   returnsInvestments: tiered(
     'The investments that earn this rate. Leave every box unticked for every investment a scenario has.',
@@ -338,7 +338,7 @@ export const HELP = {
     'Like starting cash, it grows from the start month on.',
   ),
   investmentAnnualReturnRate: tiered(
-    'Optional, default 0. The yearly return, entered like an APR. It may be negative.',
+    'Optional, default 0. The yearly return, entered like an APR. It may be negative, down to -1200.',
     'One twelfth is applied each month, so it compounds to slightly more over a year (7 grows about 7.23% a year). To model an average annual return of exactly 7%, enter 6.78. The rate is nominal: the plan’s inflation rate is applied separately, so do not subtract inflation from it.',
   ),
   investmentTaxRate: tiered(
@@ -363,17 +363,17 @@ export const HELP = {
   ),
   optimizeField: tiered(
     'Which field to adjust: amount, frequency, start month or end month.',
-    'For a negative amount, finds the largest affordable expense within your bounds. For other targets, finds the smallest change needed to keep to what the value is held to.',
+    'For a negative amount, finds the largest affordable expense within your bounds. For other targets, finds the smallest change needed to keep to what the value is held to. A one-off event, whose start and end are the same month, moves as a whole, whichever of the two you pick. A month or a frequency at which the event would not happen inside the plan is never chosen.',
   ),
-  optimizeMin: 'Required lower bound for amount or frequency. For frequency it must be an integer of at least 1.',
-  optimizeMax: 'Required upper bound for amount or frequency; it must be greater than the lower bound.',
+  optimizeMin: 'Required lower bound for amount or frequency. For frequency, a whole number from 1 to 1,000,000,000.',
+  optimizeMax: 'Required upper bound for amount or frequency, greater than the lower bound. For frequency, a whole number up to 1,000,000,000.',
   optimizeMinDate: tiered(
     'Required inclusive lower bound month for a start- or end-month search.',
-    'An end-month search never tries a month before the event starts, even when this bound is earlier.',
+    'For an event that repeats, an end-month search never tries a month before its start, even when this bound is earlier. An event that happens once can move earlier than it is now. A month in which the event would not happen inside the plan is not tried.',
   ),
   optimizeMaxDate: tiered(
     'Required inclusive upper bound month; it must not be before the lower bound.',
-    'A start-month search never tries a month after the event ends, or after the plan does when the event has no end, even when this bound is later.',
+    'For an event that repeats, a start-month search never tries a month after its end, even when this bound is later. An event that happens once can move later than it is now. A month in which the event would not happen inside the plan is not tried.',
   ),
   optimizeTolerance: tiered(
     'Optional. How close the search must get before stopping.',

@@ -217,6 +217,10 @@ func breakingCandidates(t BreakingPointTarget, search BreakingPointSearch) ([]br
 		return nil, fmt.Errorf("The cash interest rate limit must be at least 0.")
 	}
 
+	if t.Kind == "investmentReturn" && *limit < config.LowestReturn {
+		return nil, fmt.Errorf("The annual return limit must be at least %d.", config.LowestReturn)
+	}
+
 	// Accumulate the requested decimal steps exactly, so values such as
 	// 500 steps of 0.012 end at 6 without a spurious extra step.
 	start, end, step := decimal(t.Value), decimal(*limit), decimal(*increment)

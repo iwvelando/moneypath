@@ -395,6 +395,9 @@ type efJSON struct {
 type optJSON struct {
 	TargetName string `json:"targetName"`
 	Field      string `json:"field"`
+	// OneOff is present for a date field of a one-off event, whose value is
+	// both its start and its end (spec chapter 02).
+	OneOff bool `json:"oneOff,omitempty"`
 	// The raw numbers searched over: currency for amount, a count for
 	// frequency, a month index for the date fields (spec chapter 02).
 	Original        float64 `json:"original"`
@@ -534,6 +537,7 @@ func metricsJSON(res *engine.Result) []metricJSON {
 			oj := optJSON{
 				TargetName:      o.TargetName,
 				Field:           o.Field,
+				OneOff:          o.OneOff,
 				Original:        o.Original,
 				Value:           o.Value,
 				OriginalDisplay: o.OriginalDisplay,
