@@ -1,0 +1,40 @@
+description: >-
+  A start-month search never puts the event's start after its end. In the first
+  scenario the lessons end in February and the bounds reach March, where they
+  would never be paid for and any floor would hold; no month from January to
+  February keeps the $800 reserve, so the original month stays. The better bound
+  is February, one payment, $300 short. In the second scenario the lessons end
+  with the plan, in March, and the bounds reach August: March, the last month
+  tried, leaves $500 and is the first that keeps $400.
+normative: true
+optimize: true
+tolerance: 0.01
+expectedMetrics:
+  - scenario: skipping it is no answer
+    optimizations:
+      - targetName: Lessons
+        field: startDate
+        original: 24324
+        value: 24324
+        originalDisplay: "2027-01"
+        valueDisplay: "2027-01"
+        floor: 800.00
+        minimumCash: 500.00
+        headroom: -300.00
+        guardrail: {name: Reserve, kind: cashFloor, result: breaks, firstBreachDate: "2027-02", tightestDate: "2027-02", margin: -300.00}
+        iterations: 0
+        converged: false
+  - scenario: a month that remains
+    optimizations:
+      - targetName: Lessons
+        field: startDate
+        original: 24324
+        value: 24326
+        originalDisplay: "2027-01"
+        valueDisplay: "2027-03"
+        floor: 400.00
+        minimumCash: 500.00
+        headroom: 100.00
+        guardrail: {name: Some left, kind: cashFloor, result: holds, tightestDate: "2027-03", margin: 100.00}
+        iterations: 1
+        converged: true

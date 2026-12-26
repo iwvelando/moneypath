@@ -19,7 +19,8 @@ expectedMetrics: […]     # optional: per-scenario key-figure, emergency-fund a
                          # optimization metrics (rounded to 4 decimals; compare
                          # within 0.01; `keyFigures.lowestCashDate` exactly).
                          # Metrics reflect the FINAL forecast — after optimizer
-                         # adjustments. The last optimization's `floor` is that
+                         # adjustments. The `floor` of every converged
+                         # optimization held to the emergency fund is that
                          # forecast's emergency-fund target (chapter 04 §7).
 expectedComparisons: […] # optional: differences and break-even months for named
                          # ordered pairs (chapter 04 §9); see below.

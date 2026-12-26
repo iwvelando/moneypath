@@ -48,6 +48,9 @@ func runOptimized(cfg *config.Config, opts Options) (*Result, error) {
 	}
 
 	summaries := map[string][]*Optimization{}
+	// held lists each scenario's converged targets, whose floors the targets
+	// after them keep.
+	held := map[string][]heldTarget{}
 	for _, tr := range targets {
 		sc := cfg.Scenarios[tr.scIdx]
 		ev := sc.Events[tr.evIdx]
@@ -56,7 +59,7 @@ func runOptimized(cfg *config.Config, opts Options) (*Result, error) {
 				return nil, fmt.Errorf("optimization failed: scenario %q has no positive emergency-fund floor", sc.Name)
 			}
 		}
-		summary, err := optimizeTarget(cfg, tr.scIdx, tr.evIdx)
+		summary, err := optimizeTarget(cfg, tr.scIdx, tr.evIdx, held[sc.Name])
 		if err != nil {
 			return nil, err
 		}
@@ -64,13 +67,47 @@ func runOptimized(cfg *config.Config, opts Options) (*Result, error) {
 		// re-serialized config reflects it.
 		setEventField(ev, ev.Optimize.ResolvedField, summary.Value)
 		summaries[sc.Name] = append(summaries[sc.Name], summary)
+		if summary.Converged {
+			held[sc.Name] = append(held[sc.Name], heldTarget{ev.Optimize.ResolvedGuardrail, summary})
+		}
 	}
 
+	// A later target moves the path an earlier one was chosen on, so what a
+	// converged target reports is read from the final forecast.
 	final := forecast(cfg, opts)
 	for _, sr := range final.Scenarios {
 		sr.Optimizations = summaries[sr.Name]
+		for _, h := range held[sr.Name] {
+			h.summary.report(final.Start, floorOf(h.guardrail, final.Start, sr))
+		}
 	}
 	return final, nil
+}
+
+// heldTarget is a converged target and the guardrail its value is held to,
+// nil for the emergency fund.
+type heldTarget struct {
+	guardrail *config.Guardrail
+	summary   *Optimization
+}
+
+// report sets the figures of the forecast e describes, in a plan that starts
+// at start.
+func (o *Optimization) report(start config.Month, e evalResult) {
+	o.Floor = e.floor
+	o.MinimumCash = e.minCash
+	o.MinimumCashMonth = start + config.Month(e.minMonth)
+	o.Headroom = e.headroom
+	o.Guardrail = e.guardrail
+}
+
+// floorOf holds a path to the floor of a target: the guardrail g, or the
+// emergency fund when it is nil (spec chapter 04 §7).
+func floorOf(g *config.Guardrail, start config.Month, path *ScenarioResult) evalResult {
+	if g != nil {
+		return guardrailFeasibility(g, start, path)
+	}
+	return feasibility(path.Liquid, path.EmergencyFund.TargetAmount)
 }
 
 // evalResult is one candidate's outcome. Held to the emergency fund, floor
@@ -101,7 +138,9 @@ func (e evalResult) better(than evalResult) bool {
 	return e.headroom > than.headroom
 }
 
-func optimizeTarget(cfg *config.Config, scIdx, evIdx int) (*Optimization, error) {
+// optimizeTarget chooses one target's value. earlier are the converged targets
+// of its scenario, whose floors a candidate keeps besides its own.
+func optimizeTarget(cfg *config.Config, scIdx, evIdx int, earlier []heldTarget) (*Optimization, error) {
 	sc := cfg.Scenarios[scIdx]
 	ev := sc.Events[evIdx]
 	o := ev.Optimize
@@ -109,6 +148,19 @@ func optimizeTarget(cfg *config.Config, scIdx, evIdx int) (*Optimization, error)
 
 	lo, hi := fieldBounds(o, field)
 	original := getEventField(ev, field)
+	bounds := fmt.Sprintf("%s to %s", displayValue(field, lo), displayValue(field, hi))
+	// A month that puts the event's start after its end is not a candidate.
+	var untried, none string
+	switch start, end := float64(ev.ResolvedStart), float64(ev.ResolvedEnd); {
+	case field == "startDate" && hi > end:
+		hi = end
+		untried = fmt.Sprintf("start months after %s were not tried, since the event would start after it ends", ev.ResolvedEnd)
+		none = fmt.Sprintf("every start month from %s is after the event ends (%s)", bounds, ev.ResolvedEnd)
+	case field == "endDate" && lo < start:
+		lo = start
+		untried = fmt.Sprintf("end months before %s were not tried, since the event would end before it starts", ev.ResolvedStart)
+		none = fmt.Sprintf("every end month from %s is before the event starts (%s)", bounds, ev.ResolvedStart)
+	}
 	// Snap each candidate to its field's value space, then clamp (spec 04 §7).
 	// Amounts snap up: cash rises with an event's amount, so the extra fraction
 	// of a cent can only add headroom, never eat into it.
@@ -121,6 +173,8 @@ func optimizeTarget(cfg *config.Config, scIdx, evIdx int) (*Optimization, error)
 		return math.Min(math.Max(v, lo), hi)
 	}
 
+	// refused is the first earlier target whose floor alone refused a value.
+	var refused *heldTarget
 	evaluate := func(v float64) (evalResult, error) {
 		cp, err := copyConfig(cfg)
 		if err != nil {
@@ -128,10 +182,16 @@ func optimizeTarget(cfg *config.Config, scIdx, evIdx int) (*Optimization, error)
 		}
 		setEventField(cp.Scenarios[scIdx].Events[evIdx], field, v)
 		path := simulatePath(cp, cp.Scenarios[scIdx], cp.ResolvedEmergencyFundMonths, nil, true)
-		if g := o.ResolvedGuardrail; g != nil {
-			return guardrailFeasibility(g, cp.Simulation.ResolvedStart, path), nil
+		e := floorOf(o.ResolvedGuardrail, cp.Simulation.ResolvedStart, path)
+		for i := range earlier {
+			if e.feasible && !floorOf(earlier[i].guardrail, cp.Simulation.ResolvedStart, path).feasible {
+				e.feasible = false
+				if refused == nil {
+					refused = &earlier[i]
+				}
+			}
 		}
-		return feasibility(path.Liquid, path.EmergencyFund.TargetAmount), nil
+		return e, nil
 	}
 
 	sum := &Optimization{
@@ -140,12 +200,20 @@ func optimizeTarget(cfg *config.Config, scIdx, evIdx int) (*Optimization, error)
 		Original:        original,
 		OriginalDisplay: displayValue(field, original),
 	}
-	report := func(e evalResult) {
-		sum.Floor = e.floor
-		sum.MinimumCash = e.minCash
-		sum.MinimumCashMonth = cfg.Simulation.ResolvedStart + config.Month(e.minMonth)
-		sum.Headroom = e.headroom
-		sum.Guardrail = e.guardrail
+	report := func(e evalResult) { sum.report(cfg.Simulation.ResolvedStart, e) }
+	keepOriginal := func(e evalResult, notes ...string) *Optimization {
+		sum.Value = original
+		sum.ValueDisplay = displayValue(field, original)
+		report(e)
+		sum.Notes = notes
+		return sum
+	}
+	if lo > hi {
+		asWritten, err := evaluate(original)
+		if err != nil {
+			return nil, err
+		}
+		return keepOriginal(asWritten, none), nil
 	}
 
 	anchor := snapClamp(original)
@@ -199,17 +267,23 @@ func optimizeTarget(cfg *config.Config, scIdx, evIdx int) (*Optimization, error)
 		if hiEval.better(loEval) {
 			best = hiEval
 		}
-		sum.Value = original
-		sum.ValueDisplay = displayValue(field, original)
-		report(best)
-		sum.Converged = false
-		bounds := fmt.Sprintf("within bounds %s to %s", displayValue(field, lo), displayValue(field, hi))
+		var note string
 		if g := o.ResolvedGuardrail; g != nil {
-			sum.Notes = append(sum.Notes, fmt.Sprintf("unable to hold guardrail “%s” %s", g.Name, bounds))
+			note = fmt.Sprintf("unable to hold guardrail “%s” within bounds %s", g.Name, bounds)
 		} else {
-			sum.Notes = append(sum.Notes, fmt.Sprintf("unable to satisfy minimum cash %s %s", money.Format(best.floor), bounds))
+			note = fmt.Sprintf("unable to satisfy minimum cash %s within bounds %s", money.Format(best.floor), bounds)
 		}
-		return sum, nil
+		switch {
+		case refused == nil:
+		case refused.guardrail == nil:
+			note += " without falling below the emergency fund, which an earlier adjustment is held to"
+		default:
+			note += fmt.Sprintf(" without breaking guardrail “%s”, which an earlier adjustment is held to", refused.guardrail.Name)
+		}
+		if untried != "" {
+			return keepOriginal(best, note, untried), nil
+		}
+		return keepOriginal(best, note), nil
 	}
 
 	best := candidates[0]

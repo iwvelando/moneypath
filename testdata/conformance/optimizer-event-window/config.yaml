@@ -1,0 +1,28 @@
+version: 2
+simulation:
+  startDate: 2027-01
+  endDate: 2027-03
+  startingCash: 1000.00
+recommendations:
+  emergencyFundMonths: 0
+guardrails:
+  - name: Reserve
+    kind: cashFloor
+    amount: 800.00
+  - name: Some left
+    kind: cashFloor
+    amount: 400.00
+scenarios:
+  - name: skipping it is no answer
+    events:
+      - name: Lessons
+        amount: -500.00
+        startDate: 2027-01
+        endDate: 2027-02
+        optimize: {field: startDate, minDate: 2027-01, maxDate: 2027-03, guardrail: Reserve}
+  - name: a month that remains
+    events:
+      - name: Lessons
+        amount: -500.00
+        startDate: 2027-01
+        optimize: {field: startDate, minDate: 2027-01, maxDate: 2027-08, guardrail: Some left}
