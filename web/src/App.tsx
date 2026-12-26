@@ -11,13 +11,14 @@ import {
 } from './config/adjustments';
 import { keepFlippedScenario } from './config/choices';
 import { currentMonth } from './config/month';
-import { fromConfigDocument, refreshIds, toConfigYaml } from './config/serialize';
+import { fromConfigDocument, refreshIds, toConfigDocument, toConfigYaml } from './config/serialize';
 import { starterConfig } from './config/starter';
-import { planUpload } from './config/upload';
+import { inFile, lostOnLoad, planUpload } from './config/upload';
 import type { ConfigModel } from './config/types';
 import { loadEngine, type EngineStatus } from './engine';
 import {
   EngineError,
+  problemText,
   type BreakingPointAnswer,
   type BreakingPointRequest,
   type EarliestAnswer,
@@ -100,9 +101,12 @@ export function App() {
 
   /* ---- engine ---- */
 
+  // Resolves once the engine has loaded or failed to; an upload can come first.
+  const engineSettled = useRef<Promise<EngineStatus> | null>(null);
   useEffect(() => {
     let cancelled = false;
-    void loadEngine().then((status) => {
+    engineSettled.current = loadEngine();
+    void engineSettled.current.then((status) => {
       if (cancelled) return;
       setEngineStatus(status);
       // Browser tests wait on this rather than guessing when the engine is up.
@@ -266,7 +270,7 @@ export function App() {
   // A forecast never edits the plan on its own; this is the deliberate step
   // that moves the optimizer's chosen values into it.
   const statusOf = useCallback(
-    (adjustment: Adjustment) => adjustmentStatus(config, adjustment),
+    (adjustment: Adjustment) => adjustmentStatus(config, adjustment, ranConfig.current ?? config),
     [config],
   );
 
@@ -286,7 +290,8 @@ export function App() {
     (adjustments: Adjustment[]) => {
       if (adjustments.length === 0) return;
       // Each adjustment then reads "Applied to your plan" where it is listed.
-      setConfig((current) => applyAdjustments(current, adjustments));
+      const ran = ranConfig.current;
+      if (ran) setConfig((current) => applyAdjustments(current, adjustments, ran));
     },
     [],
   );
@@ -392,9 +397,40 @@ export function App() {
         return;
       }
 
-      setConfig(refreshIds(fromConfigDocument(plan.document)));
+      const loaded = refreshIds(fromConfigDocument(plan.document));
+      // The editor holds only settings it has fields for. A value it would
+      // drop makes another plan of the file, so the file is refused; a setting
+      // nobody knows changes nothing, so it is only named.
+      const status = await engineSettled.current;
+      let lost: Problem[] = [];
+      if (status?.state === 'ready') {
+        try {
+          const now = currentMonth();
+          lost = lostOnLoad(text, plan.document, toConfigDocument(loaded), (yaml) => status.engine.validate(yaml, { now }));
+        } catch (error) {
+          // Unchecked, the file could lose something unsaid.
+          setBusyLabel(null);
+          setToolbarError(`${file.name} was not loaded, since it could not be checked. ${String(error)}`);
+          return;
+        }
+      }
+      const errors = lost.filter((problem) => problem.level === 'error');
+      if (errors.length > 0) {
+        const more = errors.length - 1;
+        setBusyLabel(null);
+        setToolbarError(
+          `${file.name} was not loaded. ${inFile(errors[0]!)}${
+            more === 0 ? '' : ` ${more} more ${more === 1 ? 'value' : 'values'} in it cannot be used either.`
+          }`,
+        );
+        return;
+      }
+
+      setConfig(loaded);
       setPlanId((current) => current + 1);
-      setBusyLabel(`Loaded ${file.name} into the editor.`);
+      setBusyLabel(
+        `Loaded ${file.name} into the editor.${lost.length === 0 ? '' : ` Left out: ${lost.map(problemText).join(' ')}`}`,
+      );
     },
     [],
   );

@@ -1,0 +1,71 @@
+description: >-
+  Two optimizer targets in one scenario, held to different floors. Tools is
+  chosen first and may spend all $150 it is allowed, which leaves the $800
+  reserve $40 to spare beside the $10 trip as written. The trip alone could
+  then spend $700 and keep its own $100 minimum, but the reserve still binds, so
+  it spends the $50 that is left. Both adjustments report the final forecast,
+  where the reserve holds exactly. In the second scenario the trip may spend no
+  less than $600, which only the reserve refuses: it keeps its $10, reports the
+  better bound, $600, and Tools keeps its reserve.
+normative: true
+optimize: true
+tolerance: 0.01
+expectedMetrics:
+  - scenario: both fit
+    optimizations:
+      - targetName: Tools
+        field: amount
+        original: -10.00
+        value: -150.00
+        originalDisplay: "-$10.00"
+        valueDisplay: "-$150.00"
+        floor: 800.00
+        minimumCash: 800.00
+        headroom: 0.00
+        guardrail: {name: Reserve, kind: cashFloor, result: holds, tightestDate: "2027-02", margin: 0.00}
+        iterations: 0
+        converged: true
+      - targetName: Trip
+        field: amount
+        original: -10.00
+        value: -50.00
+        originalDisplay: "-$10.00"
+        valueDisplay: "-$50.00"
+        floor: 100.00
+        minimumCash: 800.00
+        headroom: 700.00
+        guardrail: {name: Minimum, kind: cashFloor, result: holds, tightestDate: "2027-02", margin: 700.00}
+        iterations: 16
+        converged: true
+    guardrails:
+      - {name: Reserve, kind: cashFloor, result: holds, tightestDate: "2027-02", margin: 0.00}
+      - {name: Minimum, kind: cashFloor, result: holds, tightestDate: "2027-02", margin: 700.00}
+  - scenario: the second cannot
+    optimizations:
+      - targetName: Tools
+        field: amount
+        original: -10.00
+        value: -150.00
+        originalDisplay: "-$10.00"
+        valueDisplay: "-$150.00"
+        floor: 800.00
+        minimumCash: 840.00
+        headroom: 40.00
+        guardrail: {name: Reserve, kind: cashFloor, result: holds, tightestDate: "2027-02", margin: 40.00}
+        iterations: 0
+        converged: true
+      - targetName: Trip
+        field: amount
+        original: -10.00
+        value: -10.00
+        originalDisplay: "-$10.00"
+        valueDisplay: "-$10.00"
+        floor: 100.00
+        minimumCash: 250.00
+        headroom: 150.00
+        guardrail: {name: Minimum, kind: cashFloor, result: holds, tightestDate: "2027-02", margin: 150.00}
+        iterations: 0
+        converged: false
+    guardrails:
+      - {name: Reserve, kind: cashFloor, result: holds, tightestDate: "2027-02", margin: 40.00}
+      - {name: Minimum, kind: cashFloor, result: holds, tightestDate: "2027-02", margin: 740.00}

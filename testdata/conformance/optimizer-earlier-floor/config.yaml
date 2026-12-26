@@ -1,0 +1,39 @@
+version: 2
+simulation:
+  startDate: 2027-01
+  endDate: 2027-03
+  startingCash: 1000.00
+recommendations:
+  emergencyFundMonths: 0
+guardrails:
+  - name: Reserve
+    kind: cashFloor
+    amount: 800.00
+  - name: Minimum
+    kind: cashFloor
+    amount: 100.00
+scenarios:
+  - name: both fit
+    events:
+      - name: Tools
+        amount: -10.00
+        startDate: 2027-01
+        endDate: 2027-01
+        optimize: {field: amount, min: -150, max: 0, guardrail: Reserve}
+      - name: Trip
+        amount: -10.00
+        startDate: 2027-02
+        endDate: 2027-02
+        optimize: {field: amount, min: -700, max: 0, guardrail: Minimum}
+  - name: the second cannot
+    events:
+      - name: Tools
+        amount: -10.00
+        startDate: 2027-01
+        endDate: 2027-01
+        optimize: {field: amount, min: -150, max: 0, guardrail: Reserve}
+      - name: Trip
+        amount: -10.00
+        startDate: 2027-02
+        endDate: 2027-02
+        optimize: {field: amount, min: -700, max: -600, guardrail: Minimum}

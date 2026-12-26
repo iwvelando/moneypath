@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatMoney, isNegativeMoney } from './format';
+import { formatMoney, formatMoneyShort, isNegativeMoney } from './format';
 
 describe('formatMoney', () => {
   it('groups thousands and keeps two decimals', () => {
@@ -25,5 +25,19 @@ describe('isNegativeMoney', () => {
     expect(isNegativeMoney(-0.004)).toBe(false);
     expect(isNegativeMoney(0)).toBe(false);
     expect(isNegativeMoney(10)).toBe(false);
+  });
+});
+
+describe('formatMoneyShort', () => {
+  it('shortens thousands, millions and billions', () => {
+    expect(formatMoneyShort(320)).toBe('$320');
+    expect(formatMoneyShort(-45_000)).toBe('-$45.0k');
+    expect(formatMoneyShort(1_200_000)).toBe('$1.2M');
+  });
+
+  it('never shows a negative zero', () => {
+    expect(formatMoneyShort(0.3 - 0.1 - 0.1 - 0.1)).toBe('$0');
+    expect(formatMoneyShort(-0.4)).toBe('$0');
+    expect(formatMoneyShort(-0.6)).toBe('-$1');
   });
 });

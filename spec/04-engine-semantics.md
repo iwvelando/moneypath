@@ -492,6 +492,11 @@ Setup:
   funded from investments, cash rises with an event's amount, so rounding up moves a
   candidate toward more cash. A bound that is not itself a whole cent is used as
   written, and a `tolerance` below one cent buys no extra precision.
+- A month that would put an event's start after its end (§2, defaults included) is not a
+  candidate, since the plan it makes is not valid (chapter 03). So a `startDate` search
+  ends at the event's end month, and an `endDate` search begins at its start month,
+  where the bounds as written reach past it. The search moves the one field the block
+  names: an event with one occurrence keeps its other month where it is.
 
 Feasibility of a candidate value `v`: write `v` into the event's field and run the full
 forecast. Then read the target scenario's path:
@@ -509,6 +514,12 @@ forecast. Then read the target scenario's path:
   first reached, cash never dips below it). `minCash` = the minimum liquid over that
   suffix (over every month when the floor is never reached); `headroom = minCash − floor`.
 
+**Earlier targets of the scenario.** A target's candidate changes the path that the
+targets chosen before it were held on. So a candidate is feasible only if, besides
+holding its own target's floor, it leaves every earlier converged target of the same
+scenario feasible against that target's own floor, read from the same forecast. An
+earlier target that did not converge is held to nothing.
+
 These comparisons are made in whole cents (`round2` on both sides, per the preamble).
 `minCash` and `headroom` are reported unrounded, so a headroom can sit a fraction of a
 cent either side of zero.
@@ -516,8 +527,8 @@ cent either side of zero.
 **What the search guarantees.** Every value the search chooses is one it evaluated,
 snapped and clamped: the anchor, a bound, a bisection midpoint or a value of the scan.
 The chosen value is therefore always feasible when the target is reported converged, and
-the figures reported with it describe its own forecast, which is the final forecast's.
-That holds for every floor.
+it stays so in the final forecast, whatever the later targets of its scenario choose.
+The figures reported with it are the final forecast's. That holds for every floor.
 
 Feasibility can change more than once between the anchor and a bound. A threshold payoff
 funded from investments (§3.5) fires earlier as cash grows, and it can draw cash down to
@@ -539,7 +550,7 @@ scenario's floor and written back to one place in the plan.
 
 Search, per target (each target optimized in turn — scenario order, then event order —
 with earlier targets' chosen values left in place, so a later target's floor reflects
-them):
+them and its choice keeps their floors, as above):
 
 1. Set the search anchor to the lower bound for a negative original `amount`, otherwise
    to the original value (snapped, clamped). Evaluate the anchor and both bounds.
@@ -568,6 +579,19 @@ them):
      bound with a cleared month is better than one without, and of two with one, the
      greater `marginMonths` is better. Report that bound's figures and guardrail result,
      with the note `unable to hold guardrail “<name>” within bounds <min> to <max>`.
+   - When some value tried holds the target's own floor and only an earlier target's
+     floor refuses it, the note goes on to name that floor:
+     ` without breaking guardrail “<name>”, which an earlier adjustment is held to`, or
+     ` without falling below the emergency fund, which an earlier adjustment is held to`.
+   - When months of the bounds were left out because the event would start after it
+     ends, the bounds compared are those of the months tried, the note above still gives
+     the bounds as written, and a second note says so: `start months after <month> were
+     not tried, since the event would start after it ends`, or `end months before
+     <month> were not tried, since the event would end before it starts`. When that
+     leaves no month at all, the figures are those of the plan with the original value,
+     and the one note is `every start month from <min> to <max> is after the event ends
+     (<month>)` or `every end month from <min> to <max> is before the event starts
+     (<month>)`.
 5. Choose the candidate (across the one or two directions) minimizing
    |candidate − anchor|, ties to the smaller value. `converged = true`;
    `iterations` = total midpoint evaluations. `maxIterations` caps those midpoints only:
@@ -578,9 +602,10 @@ Applying results: chosen values are written into the config (the exported/echoed
 reflects them), the final forecast runs on the adjusted config, and each target yields a
 summary attached to its scenario's metrics: target event name, field, original and chosen
 values (raw numeric and display-formatted — currency for amounts, integer for frequency,
-`YYYY-MM` for dates), the chosen value's floor, minCash, headroom, iterations,
+`YYYY-MM` for dates), the floor, minCash and headroom of the final forecast, iterations,
 converged, notes. A target held to a guardrail also carries the guardrail's result (§10)
-on the chosen value's forecast, or on the reported bound's when it did not converge, and
+on the final forecast. When a target did not converge, these figures are the reported
+bound's instead, and
 a `debtFree` target carries no floor, minCash or headroom.
 
 ## 8. Key figures

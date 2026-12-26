@@ -283,7 +283,7 @@ function EffectFields({ effect, index, names, onChange, onRemove }: EffectFields
             field="growth"
             label="Growth"
             help={HELP.effectUnused}
-            text={effect.growth.mode === 'inflation' ? 'Follows inflation' : `${effect.growth.rate ?? ''}% a year`}
+            text={effect.growth.mode === 'inflation' ? 'Follows inflation' : effect.growth.mode === 'rate' ? `${effect.growth.rate ?? ''}% a year` : effect.growth.mode}
             onRemove={() => patch({ growth: emptyGrowth() })}
           />
         ) : null}

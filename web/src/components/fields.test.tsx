@@ -135,3 +135,55 @@ describe('what the engine says about a field', () => {
     expect(reported.at(-1)).toEqual(['common.investments.0.withdrawalTaxRate', 'Enter a number.']);
   });
 });
+
+describe('an amount pasted into a number field', () => {
+  function paste(text: string): { box: string; last: number | null | undefined; error: string | undefined } {
+    let last: number | null | undefined;
+    act(() => {
+      render(null, host);
+      render(<NumberField label="Amount" help="" value={600} onChange={(next) => (last = next)} />, host);
+    });
+    const input = host.querySelector('input')!;
+    act(() => {
+      input.value = text;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    return { box: input.value, last, error: host.querySelector('.field__message.is-error')?.textContent ?? undefined };
+  }
+
+  it('is taken without its marks when they only group it', () => {
+    expect(paste('$1,234.56')).toEqual({ box: '1234.56', last: 1234.56, error: undefined });
+    expect(paste('(1,234.56)')).toEqual({ box: '-1234.56', last: -1234.56, error: undefined });
+  });
+
+  it('stays in the box with an error when it could be another amount', () => {
+    for (const text of ['1,25', '(€12,50)', '1%2', '5k']) {
+      expect(paste(text)).toEqual({ box: text, last: undefined, error: 'Enter a number.' });
+    }
+  });
+});
+
+describe('the arrow keys in a number field', () => {
+  function press(value: number, step: number, key: string, shiftKey = false): number | null {
+    let latest: number | null = null;
+    act(() => {
+      render(null, host);
+      render(<NumberField label="Amount" help="" value={value} step={step} onChange={(next) => (latest = next)} />, host);
+    });
+    act(() => {
+      host.querySelector('input')!.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey, bubbles: true }));
+    });
+    return latest;
+  }
+
+  it('move the value by the step and keep its cents', () => {
+    expect(press(1234.56, 50, 'ArrowUp')).toBe(1284.56);
+    expect(press(1234.56, 500, 'ArrowDown')).toBe(734.56);
+    expect(press(-1234.56, 1000, 'ArrowUp', true)).toBe(8765.44);
+  });
+
+  it('leave no floating-point tail', () => {
+    expect(press(0.1, 0.2, 'ArrowUp')).toBe(0.3);
+    expect(press(6.35, 0.05, 'ArrowUp')).toBe(6.4);
+  });
+});

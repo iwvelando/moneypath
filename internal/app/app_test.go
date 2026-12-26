@@ -308,3 +308,38 @@ func TestProblemsJSON(t *testing.T) {
 		t.Errorf("an unreadable file gives %s, want one error", out)
 	}
 }
+
+// Spec chapter 02, Results JSON: values are index-aligned with scenarios, so a
+// plan with none active has an empty list in every row, not a missing one.
+func TestResultsJSONWithNoActiveScenario(t *testing.T) {
+	out := runPlan(t, `
+version: 2
+simulation: {startDate: 2025-01, endDate: 2025-02, startingCash: 100}
+scenarios: [{name: a, active: false}]
+`, false)
+	rows, _ := out["rows"].([]any)
+	if len(rows) != 2 {
+		t.Fatalf("got %d rows, want 2", len(rows))
+	}
+	if values, ok := rows[0].(map[string]any)["values"].([]any); !ok || len(values) != 0 {
+		t.Errorf("values = %v, want an empty list", rows[0].(map[string]any)["values"])
+	}
+}
+
+// A forecast that outgrows what a number can hold says so in words.
+func TestResultsJSONTooLargeToReport(t *testing.T) {
+	now, _ := config.ParseMonth("2025-01")
+	f, err := RunForecast(ForecastInput{Now: now, ConfigYAML: []byte(`
+version: 2
+simulation: {startDate: 2025-01, endDate: 2030-12, startingCash: 0}
+scenarios: [{name: a, investments: [{name: Fund, startingValue: 1000, annualReturnRate: 1e9}]}]
+`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = ResultsJSON(f, "test")
+	want := "The amounts in this forecast grow too large to report. Check the plan’s rates and amounts."
+	if err == nil || err.Error() != want {
+		t.Errorf("error = %v, want %q", err, want)
+	}
+}

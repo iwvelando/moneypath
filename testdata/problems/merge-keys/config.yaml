@@ -1,0 +1,9 @@
+version: 2
+simulation: {startDate: 2025-01, endDate: 2030-01, startingCash: 0}
+common:
+  events:
+    - &monthly {name: Rent, amount: -1500, frequency: 1}
+    - {<<: *monthly, name: Gym, amount: -60}
+    - {<<: [*monthly, {color: green}], name: Club, frequency: 0}
+scenarios:
+  - name: plan

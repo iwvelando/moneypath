@@ -37,6 +37,10 @@ with choices.
   higher. Nothing about them is applied a twelfth at a time.
 - Unknown top-level or nested keys SHOULD produce a validation warning naming the key
   (catches typos), but MUST NOT be a hard error.
+- A YAML merge key (`<<`) is read: an entry takes the keys of the mapping it names, and
+  its own keys come before them. The plan as echoed has them written out.
+- **Numbers are finite.** YAML's `.nan` and `.inf` are validation errors wherever a
+  number belongs.
 - **Whole numbers** (`version`, `frequency`, `term`, `maxIterations`, a shock's
   `months`) take no fraction:
   `1.5` where a whole number belongs is a validation error, never rounded.

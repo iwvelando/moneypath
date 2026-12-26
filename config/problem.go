@@ -3,7 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
-	"regexp"
+	"reflect"
 	"strconv"
 	"strings"
 
@@ -184,9 +184,9 @@ func child(node *yaml.Node, key string) *yaml.Node {
 	if node == nil || node.Kind != yaml.MappingNode {
 		return nil
 	}
-	for i := 0; i+1 < len(node.Content); i += 2 {
-		if node.Content[i].Value == key {
-			return node.Content[i+1]
+	for _, pair := range pairsOf(node) {
+		if pair.key.Value == key {
+			return pair.value
 		}
 	}
 	return nil
@@ -200,46 +200,41 @@ func item(node *yaml.Node, index int) *yaml.Node {
 	return node.Content[index]
 }
 
-// A yaml.v3 type error: the line, the value as written and the Go type the
-// field wanted.
-var typeError = regexp.MustCompile("^line (\\d+): cannot unmarshal \\S+ `(.*)` into (\\S+)$")
-
-// kindSentence says what a field takes, from the Go type that refused a value.
-func kindSentence(goType string) string {
-	switch {
-	case strings.HasPrefix(goType, "int"):
+// kindSentence says what a field of a Go type takes.
+func kindSentence(t reflect.Type) string {
+	switch t.Kind() {
+	case reflect.Int:
 		return "This must be a whole number."
-	case strings.HasPrefix(goType, "float"):
+	case reflect.Float64:
 		return "This must be a number."
-	case goType == "bool":
+	case reflect.Bool:
 		return "This must be either true or false."
-	case goType == "string":
+	case reflect.String:
 		return "This must be text."
+	case reflect.Slice:
+		return "This must be a list."
 	}
-	return "This value is not the kind its field takes."
+	return "This must be a group of settings."
 }
 
-// decodeProblems turns a decoding failure into problems. A value of the wrong
-// kind is placed at its field, found under root (whose own path is base) by
-// the line and spelling yaml reports; anything else is about the document.
-func decodeProblems(err error, root *yaml.Node, base string) []Problem {
+// decodeProblems turns a failure to decode root, written at base, into type t
+// into problems. A value of the wrong kind is placed at its field; anything
+// else is about the document.
+func decodeProblems(err error, root *yaml.Node, t reflect.Type, base string) []Problem {
 	var typed *yaml.TypeError
 	if !errors.As(err, &typed) {
 		return []Problem{{Level: LevelError, Message: sentence(strings.TrimPrefix(err.Error(), "yaml: "))}}
 	}
+	if base == "" && resolved(root).Kind != yaml.MappingNode {
+		return []Problem{{Level: LevelError, Message: "This file is not a moneypath plan."}}
+	}
 	var out []Problem
+	misfits(root, t, base, &out)
+	placed := len(out) > 0
 	for _, line := range typed.Errors {
-		m := typeError.FindStringSubmatch(line)
-		if m == nil {
+		if !placed || !strings.Contains(line, "cannot unmarshal") {
 			out = append(out, Problem{Level: LevelError, Path: base, Message: sentence(line)})
-			continue
 		}
-		at, _ := strconv.Atoi(m[1])
-		path, found := findScalar(root, base, at, m[2])
-		if !found {
-			path = base
-		}
-		out = append(out, Problem{Level: LevelError, Path: path, Message: kindSentence(m[3])})
 	}
 	return out
 }
@@ -255,37 +250,4 @@ func sentence(s string) string {
 		s += "."
 	}
 	return "This file could not be read as a plan. " + s
-}
-
-// findScalar finds the value written as text on the given line under node,
-// and returns its path.
-func findScalar(node *yaml.Node, path string, line int, text string) (string, bool) {
-	if node == nil {
-		return "", false
-	}
-	switch node.Kind {
-	case yaml.DocumentNode:
-		for _, c := range node.Content {
-			if p, ok := findScalar(c, path, line, text); ok {
-				return p, true
-			}
-		}
-	case yaml.MappingNode:
-		for i := 0; i+1 < len(node.Content); i += 2 {
-			if p, ok := findScalar(node.Content[i+1], join(path, node.Content[i].Value), line, text); ok {
-				return p, true
-			}
-		}
-	case yaml.SequenceNode:
-		for i, c := range node.Content {
-			if p, ok := findScalar(c, join(path, i), line, text); ok {
-				return p, true
-			}
-		}
-	case yaml.ScalarNode:
-		if node.Line == line && node.Value == text {
-			return path, true
-		}
-	}
-	return "", false
 }

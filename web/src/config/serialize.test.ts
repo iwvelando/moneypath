@@ -179,6 +179,12 @@ describe('editor model -> config document', () => {
     expect(serializeLoan(loan)).toMatchObject({ sellProperty: true, sellPrice: 195000, sellCostsNet: 9500 });
   });
 
+  it('sends a secured loan’s leftover sale fields, for the engine to refuse', () => {
+    const loan = { ...emptyLoan(), name: 'Car', asset: 'Car', sellPrice: 9000, sellCostsNet: 100 };
+    expect(serializeLoan(loan)).toMatchObject({ asset: 'Car', sellPrice: 9000, sellCostsNet: 100 });
+    expect(serializeLoan(loan)).not.toHaveProperty('sellProperty');
+  });
+
   it('produces a string that parses as YAML (JSON is valid YAML)', () => {
     const yaml = toConfigYaml(model());
     const parsed = parseYaml(yaml) as Record<string, unknown>;

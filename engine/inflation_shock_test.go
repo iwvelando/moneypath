@@ -2,6 +2,7 @@ package engine
 
 import (
 	"math"
+	"strings"
 	"testing"
 
 	"github.com/iwvelando/moneypath/config"
@@ -270,5 +271,28 @@ scenarios:
 		if got := plain[at(tc.month)]; !toTheCent(got, tc.base) {
 			t.Errorf("%s: the loan takes %.2f unshocked, want %.2f", tc.month, got, tc.base)
 		}
+	}
+}
+
+// An inflation change longer than any plan lasts to the plan's end. The month
+// after its last one must not overflow, which would leave prices alone.
+func TestInflationShockLongerThanAnyPlan(t *testing.T) {
+	const doc = `
+version: 2
+simulation: {startDate: 2027-01, endDate: 2030-12, startingCash: 0}
+recommendations: {emergencyFundMonths: 0}
+shocks: [{name: Surge, effects: [{kind: inflation, inflationRate: 10, months: MONTHS}]}]
+scenarios: [{name: a, events: [{name: Rent, amount: -100, growth: inflation}]}]
+`
+	ending := func(months string) float64 {
+		cfg := loadConfig(t, strings.Replace(doc, "MONTHS", months, 1))
+		res, err := Run(cfg, Options{Shocks: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.Scenarios[0].Shocks[0].Path.KeyFigures.EndingCash
+	}
+	if got, want := ending("9223372036854775807"), ending("48"); got != want {
+		t.Errorf("ending cash = %v, want %v, as for a surge over the whole plan", got, want)
 	}
 }

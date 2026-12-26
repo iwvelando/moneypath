@@ -181,7 +181,7 @@ func TestShockProblemsNameTheirField(t *testing.T) {
 			"shocks.0.effects.0.inflationRate", "Shock “Prices”, effect 1", "The inflation rate must be more than -100.", LevelError},
 		{"inflation that is not a number",
 			"[{name: Prices, effects: [{kind: inflation, inflationRate: .nan, months: 12}]}]",
-			"shocks.0.effects.0.inflationRate", "Shock “Prices”, effect 1", "The inflation rate must be more than -100.", LevelError},
+			"shocks.0.effects.0.inflationRate", "Shock “Prices”, effect 1", "This must be a number.", LevelError},
 		{"inflation without a rate",
 			"[{name: Prices, effects: [{kind: inflation, months: 12}]}]",
 			"shocks.0.effects.0.inflationRate", "Shock “Prices”, effect 1", "The inflation rate is required.", LevelError},

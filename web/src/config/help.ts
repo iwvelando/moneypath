@@ -367,8 +367,14 @@ export const HELP = {
   ),
   optimizeMin: 'Required lower bound for amount or frequency. For frequency it must be an integer of at least 1.',
   optimizeMax: 'Required upper bound for amount or frequency; it must be greater than the lower bound.',
-  optimizeMinDate: 'Required inclusive lower bound month for a start- or end-month search.',
-  optimizeMaxDate: 'Required inclusive upper bound month; it must not be before the lower bound.',
+  optimizeMinDate: tiered(
+    'Required inclusive lower bound month for a start- or end-month search.',
+    'An end-month search never tries a month before the event starts, even when this bound is earlier.',
+  ),
+  optimizeMaxDate: tiered(
+    'Required inclusive upper bound month; it must not be before the lower bound.',
+    'A start-month search never tries a month after the event ends, or after the plan does when the event has no end, even when this bound is later.',
+  ),
   optimizeTolerance: tiered(
     'Optional. How close the search must get before stopping.',
     'Defaults to 0.01 for amount and 1 (month or count) otherwise. Amounts are searched in whole cents, so asking for less than a cent changes nothing.',
@@ -379,7 +385,7 @@ export const HELP = {
   ),
   optimizeGuardrail: tiered(
     'What the value is held to.',
-    'The emergency fund keeps cash at or above this scenario’s emergency-fund target once it is reached. A guardrail must hold in every month it checks, on this scenario.',
+    'The emergency fund keeps cash at or above this scenario’s emergency-fund target once it is reached. A guardrail must hold in every month it checks, on this scenario. When a scenario has several optimized events, each one also keeps what those listed before it are held to.',
   ),
 
   /* earliest month */
