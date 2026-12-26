@@ -82,6 +82,17 @@ func TestOptimizerNamesTheEarlierFloor(t *testing.T) {
 	}
 }
 
+// A target that breaks its own floor everywhere names only that one, though
+// the same values break an earlier target's floor too.
+func TestOptimizerBlamesItsOwnFloorFirst(t *testing.T) {
+	_, sc := optimized(t, strings.NewReplacer("min: -700", "min: -990", "BMAX", "-950").Replace(twoTargets))
+	b := sc.Optimizations[1]
+	want := []string{"unable to hold guardrail “Minimum” within bounds -$990.00 to -$950.00"}
+	if b.Converged || !slices.Equal(b.Notes, want) {
+		t.Errorf("B converged %v notes %q, want %q", b.Converged, b.Notes, want)
+	}
+}
+
 // The emergency fund is a floor like any other for the targets that follow.
 func TestOptimizerLaterTargetKeepsTheEmergencyFund(t *testing.T) {
 	doc := `

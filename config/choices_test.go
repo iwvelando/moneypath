@@ -663,3 +663,35 @@ scenarios: [{name: a, select: {Home: MoveSELECT}}]
 		t.Errorf("without a merge: %+v, want none", problems)
 	}
 }
+
+// A mapping that contains itself has no settings to read. Following it would
+// never end, so it is refused in a pick and in a change.
+func TestSelfContainingMappingIsRefused(t *testing.T) {
+	const doc = `
+version: 2
+simulation: {startDate: 2025-01, endDate: 2030-01, startingCash: 0}
+common: {events: [{name: Rent, amount: -5}]}
+choices:
+  - {name: Home, options: [{name: Stay}, {name: Move, change: {events: [{name: Rent, set: SET}]}}]}
+scenarios: [{name: a, select: SELECT}]
+`
+	const pick, set = "{Home: Move}", "{frequency: 3}"
+	for _, tc := range []struct{ name, set, pick string }{
+		{"a pick that merges itself", set, "&s {<<: *s, Home: Move}"},
+		{"a pick of itself", set, "&s {Home: *s}"},
+		{"a change that merges itself", "&s {<<: *s, frequency: 3}", pick},
+		{"a change to itself", "&s {frequency: *s}", pick},
+		{"a list inside itself", "{frequency: &s [*s]}", pick},
+	} {
+		text := strings.NewReplacer("SET", tc.set, "SELECT", tc.pick).Replace(doc)
+		_, problems := Load([]byte(text), mustMonth(t, "2025-01"))
+		if err := firstError(problems); err == nil || !strings.Contains(err.Error(), "contains itself") {
+			t.Errorf("%s: problems = %+v, want it refused", tc.name, problems)
+		}
+	}
+	// Using one mapping twice, side by side, is not a loop.
+	shared := strings.NewReplacer("SET", "{<<: [&s {frequency: 3}, *s]}", "SELECT", pick).Replace(doc)
+	if _, problems := Load([]byte(shared), mustMonth(t, "2025-01")); len(problems) != 0 {
+		t.Errorf("a mapping used twice: %+v, want none", problems)
+	}
+}

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -142,13 +143,17 @@ func isMerge(n *yaml.Node) bool {
 	return n.Kind == yaml.ScalarNode && n.Value == "<<" && n.ShortTag() == "!!merge"
 }
 
-// checkMerges refuses a merge key under n that names no mapping, as the decoder
-// does. A type that reads its own node calls it, since the decoder does not
-// look inside.
-func checkMerges(n *yaml.Node) error {
+// checkReferences refuses, as the decoder does, a merge key under n that names
+// no mapping and a value that contains itself, which could be followed without
+// end. A type that reads its own node calls it, since the decoder does not look
+// inside. within are the values n is written in.
+func checkReferences(n *yaml.Node, within ...*yaml.Node) error {
 	n = resolved(n)
 	if n == nil {
 		return nil
+	}
+	if slices.Contains(within, n) {
+		return fmt.Errorf("line %d: this value contains itself", n.Line)
 	}
 	if n.Kind == yaml.MappingNode {
 		for i := 0; i+1 < len(n.Content); i += 2 {
@@ -166,8 +171,9 @@ func checkMerges(n *yaml.Node) error {
 			}
 		}
 	}
+	within = append(within, n)
 	for _, c := range n.Content {
-		if err := checkMerges(c); err != nil {
+		if err := checkReferences(c, within...); err != nil {
 			return err
 		}
 	}

@@ -61,7 +61,7 @@ func (c *EntryChange[T]) UnmarshalYAML(n *yaml.Node) error {
 	if err := n.Decode(&raw); err != nil {
 		return err
 	}
-	if err := checkMerges(&raw.Set); err != nil {
+	if err := checkReferences(&raw.Set); err != nil {
 		return err
 	}
 	canonicalNode(&raw.Set)
@@ -187,7 +187,7 @@ func (s *Select) UnmarshalYAML(n *yaml.Node) error {
 	if n.Kind != yaml.MappingNode {
 		return fmt.Errorf("line %d: select must give one option for each choice, as \"choice name: option name\"", n.Line)
 	}
-	if err := checkMerges(n); err != nil {
+	if err := checkReferences(n); err != nil {
 		return err
 	}
 	out := Select{}

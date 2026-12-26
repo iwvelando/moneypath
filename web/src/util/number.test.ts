@@ -52,6 +52,17 @@ describe('text that is not only a number', () => {
     }
   });
 
+  it('is not joined into a number many times its size', () => {
+    // No thousands start with a zero, so this comma is a decimal one.
+    expect(sanitizeNumberInput('0,125')).toBe('0,125');
+    expect(sanitizeNumberInput('(0,250)')).toBe('(0,250)');
+    // One number groups with one mark: after a space or an apostrophe, a comma is the decimal one.
+    expect(sanitizeNumberInput('1 000,500')).toBe('1 000,500');
+    expect(sanitizeNumberInput("1'234,567")).toBe("1'234,567");
+    // Two cells of a spreadsheet.
+    expect(sanitizeNumberInput('5\t100')).toBe('5\t100');
+  });
+
   it('loses only the marks around a number', () => {
     expect(sanitizeNumberInput("1'000")).toBe('1000');
     expect(sanitizeNumberInput('$12,345,678.9')).toBe('12345678.9');
